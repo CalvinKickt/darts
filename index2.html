@@ -2645,7 +2645,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v1</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v2</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -2962,12 +2962,13 @@ const L = (function () {
   function ticker(g, cls) {
     const tr = g.tour; if (!tr || g.mode !== 'x01') return '';
     const car = tr.k === 'career' || tr.k === 'next', cc = car ? carAt(tr.s) : null, t = car ? (tr.k === 'next' && cc && cc.next ? cc.next.tour : cc && cc.tour) : S.data.tour;
-    if (!t || !t.rounds[tr.r]) return '';
+    let RR = t && t.rounds; if (t && !RR[tr.r] && cc && cc.duo) { try { RR = projAhead(t).V; } catch (e) {} } /* vorausgespielte Runde: Spiele der anderen aus der Vorausberechnung */
+    if (!t || !RR || !RR[tr.r]) return '';
     const RK = cc && !t.wc ? rankBy(cc, oom) : null, rk = i => (RK ? RK.findIndex(x => x.p.id === t.players[i].id) + 1 : 0);
     const key = M => (RK ? Math.min(rk(M.a), rk(M.b)) : -Math.max(t.players[M.a].bot || 0, t.players[M.b].bot || 0));
-    const all = t.rounds[tr.r].map((M, i) => ({ M, i })).filter(x => x.i !== tr.m && x.M.w >= 0 && x.M.s).sort((x, y) => key(x.M) - key(y.M));
-    const ingr = t.gr && tr.r < t.gr.md, myM = t.rounds[tr.r][tr.m], myG = ingr ? t.gr.groups.find(G => G.indexOf(myM.a) >= 0) : null;
-    const sib = ingr ? t.rounds[tr.r].findIndex((m, i) => i !== tr.m && myG && myG.indexOf(m.a) >= 0) : t.seeds && tr.r === 0 ? -1 : tr.m ^ 1, nxo = all.find(x => x.i === sib);
+    const all = RR[tr.r].map((M, i) => ({ M, i })).filter(x => x.i !== tr.m && x.M.a >= 0 && x.M.b >= 0 && x.M.w >= 0 && x.M.s).sort((x, y) => key(x.M) - key(y.M));
+    const ingr = t.gr && tr.r < t.gr.md, myM = RR[tr.r][tr.m], myG = ingr ? t.gr.groups.find(G => G.indexOf(myM.a) >= 0) : null;
+    const sib = ingr ? RR[tr.r].findIndex((m, i) => i !== tr.m && myG && myG.indexOf(m.a) >= 0) : t.seeds && tr.r === 0 ? -1 : tr.m ^ 1, nxo = all.find(x => x.i === sib);
     const oth = nxo ? [nxo].concat(all.filter(x => x !== nxo).slice(0, 7)) : all.slice(0, 8);
     if (!oth.length) return '';
     const cfg = L.tourCfg(t, tr.r), sets = cfg.sets > 1, fk = tr.k + ':' + tr.r + ':' + tr.m;
@@ -2983,7 +2984,7 @@ const L = (function () {
       run = S.tkA.k < S.tkA.max; k = run ? S.tkA.k : 1e9;
     } if (!S.tickF || S.tickF.id !== fk) S.tickF = { id: fk, k: k, at: 0 }; else if (S.tickF.k !== k) { S.tickF.at = k > S.tickF.k ? Date.now() : 0; S.tickF.k = k; }
     const el = Date.now() - S.tickF.at, glow = el < 2600 && k > 0;
-    let h = '<div class="tick ' + (cls || '') + '"><h3>' + (car && cc ? evLogo(EVENTS[cc.idx]).replace('class="evlg"', 'class="evlg tki"') : '') + (oth.length < t.rounds[tr.r].length - 1 ? 'Topspiele' : 'Andere Spiele') + ' · ' + esc(tRn(t, tr.r)) + '<small>' + (run ? '<em class="lvd">●</em> wird zu Ende gespielt' : g.over ? 'Endstände' : k ? 'Stand nach ' + k + (k === 1 ? ' Leg' : ' Legs') : 'gerade gestartet') + '</small></h3><div class="tickg">';
+    let h = '<div class="tick ' + (cls || '') + '"><h3>' + (car && cc ? evLogo(EVENTS[cc.idx]).replace('class="evlg"', 'class="evlg tki"') : '') + (oth.length < RR[tr.r].length - 1 ? 'Topspiele' : 'Andere Spiele') + ' · ' + esc(tRn(t, tr.r)) + '<small>' + (run ? '<em class="lvd">●</em> wird zu Ende gespielt' : g.over ? 'Endstände' : k ? 'Stand nach ' + k + (k === 1 ? ' Leg' : ' Legs') : 'gerade gestartet') + '</small></h3><div class="tickg">';
     for (const x of oth) {
       const M = x.M, q = L.legSeq(M, cfg, tr.r * 1000 + x.i), sc = L.scoreAt(q, cfg, k), fin = sc.over, v = sets ? sc.s : sc.l;
       const ch = glow && k < 1e9 && k <= q.length && !L.scoreAt(q, cfg, k - 1).over ? +q[k - 1] : -1, gl = o => (ch === o ? ' class="tkg" style="animation-delay:-' + el + 'ms"' : '');
