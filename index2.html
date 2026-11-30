@@ -578,7 +578,11 @@ h2{margin:16px 0 8px;font-size:13px}
 #fbg button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border-radius:14px;border:1px solid #34d399;background:#34d399;color:#04130d;font:600 18px Barlow,system-ui,sans-serif;cursor:pointer}
 #fbg button.sec{background:transparent;color:#eef1f6;border-color:#2a3140}
 #fbg .err{color:#ff6b6b}
-#fbg[hidden]{display:none}
+#fbf{width:100%;display:flex;flex-direction:column;gap:10px}
+#fbg[hidden],#fbg button[hidden],#fbg [hidden]{display:none}
+#fbg input{width:100%;min-height:50px;border-radius:14px;border:1px solid #2a3140;background:#141821;color:#eef1f6;padding:0 14px;font:16px Barlow,system-ui,sans-serif}
+#fbg .or{color:#8b95a8;font-size:13px;margin:4px 0}
+#fbg .row2{display:flex;gap:8px;width:100%}#fbg .row2 button{flex:1}
 </style>
 <script>
 /* Ersatz für die Claude-Datenbank: dieselbe Schnittstelle (db, user, tts), dahinter Firebase */
@@ -610,11 +614,10 @@ h2{margin:16px 0 8px;font-size:13px}
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
-const OWNER = 'calvinbraem99@gmail.com';
-const ALLOWED = [OWNER, 'mirko.braem@gmail.com', 'aidannicolaes4@gmail.com'];
+const nameMail = n => n.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '@spieler.mirko-darts.app';
 const app = initializeApp({
   apiKey: 'AIzaSyAdoNKEVew9GNOa_oO72pmx7-uYc-HYgZk',
   authDomain: 'mirko-darts.firebaseapp.com',
@@ -661,7 +664,7 @@ const db = {
 
 /* Anmeldebildschirm */
 const ov = document.createElement('div'); ov.id = 'fbg';
-ov.innerHTML = '<div class="bx"><h1>Darts<br><span>Counter</span></h1><p id="fbm">Lädt …</p><button id="fbin" hidden>Mit Google anmelden</button><button id="fbout" class="sec" hidden>Anderes Konto</button></div>';
+ov.innerHTML = '<div class="bx"><h1>Darts<br><span>Counter</span></h1><p id="fbm">Lädt …</p><div id="fbf" hidden><input id="fbn" placeholder="Name" autocomplete="username" autocapitalize="words"><input id="fbp" type="password" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password"><div class="row2"><button id="fblog">Anmelden</button><button id="fbreg" class="sec">Neu registrieren</button></div><p class="or">oder</p><button id="fbin" class="sec">Mit Google anmelden</button></div></div>';
 document.body.appendChild(ov);
 const $ = id => document.getElementById(id);
 const msg = (t, bad) => { $('fbm').textContent = t; $('fbm').className = bad ? 'err' : ''; };
@@ -673,7 +676,11 @@ $('fbin').onclick = async () => {
     else if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') msg('Anmeldung fehlgeschlagen: ' + (e.code || e.message), 1);
   }
 };
-$('fbout').onclick = () => signOut(auth);
+const errTxt = e => ({ 'auth/invalid-credential': 'Name oder Passwort falsch.', 'auth/wrong-password': 'Name oder Passwort falsch.', 'auth/user-not-found': 'Diesen Namen gibt es noch nicht. Tippe auf „Neu registrieren“.', 'auth/email-already-in-use': 'Diesen Namen gibt es schon. Tippe auf „Anmelden“.', 'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.', 'auth/invalid-email': 'Bitte einen Namen eingeben.', 'auth/too-many-requests': 'Zu viele Versuche, bitte kurz warten.', 'auth/network-request-failed': 'Keine Internetverbindung.' }[e && e.code] || ('Fehler: ' + (e && (e.code || e.message))));
+const creds = () => { const n = $('fbn').value.trim(), p = $('fbp').value; if (!n) { msg('Bitte einen Namen eingeben.', 1); return null; } if (p.length < 6) { msg('Das Passwort braucht mindestens 6 Zeichen.', 1); return null; } return { n, p, m: nameMail(n) }; };
+$('fblog').onclick = async () => { const c = creds(); if (!c) return; try { await signInWithEmailAndPassword(auth, c.m, c.p); } catch (e) { msg(errTxt(e), 1); } };
+$('fbreg').onclick = async () => { const c = creds(); if (!c) return; try { const r = await createUserWithEmailAndPassword(auth, c.m, c.p); try { await updateProfile(r.user, { displayName: c.n }); } catch (e) {} } catch (e) { msg(errTxt(e), 1); } };
+$('fbp').addEventListener('keydown', e => { if (e.key === 'Enter') $('fblog').click(); });
 window.fbSignOut = () => signOut(auth).then(() => location.reload());
 getRedirectResult(auth).catch(e => msg('Anmeldung fehlgeschlagen: ' + (e.code || e.message), 1));
 
@@ -681,16 +688,13 @@ let started = false;
 onAuthStateChanged(auth, u => {
   if (!u) {
     if (started) { location.reload(); return; }
-    ov.hidden = false; msg('Melde dich mit deinem Google-Konto an, um zu spielen. Dein Spielstand wird online gespeichert.'); $('fbin').hidden = false; $('fbout').hidden = true; return;
-  }
-  const em = (u.email || '').toLowerCase();
-  if (!ALLOWED.includes(em)) {
-    ov.hidden = false; msg('Das Konto ' + em + ' hat keinen Zugang. Frag Mirko, ob er dich freischaltet.', 1); $('fbin').hidden = true; $('fbout').hidden = false; return;
+    ov.hidden = false; msg('Melde dich an, um zu spielen. Beim ersten Mal wählst du einen Namen und ein Passwort und tippst auf „Neu registrieren“.'); $('fbf').hidden = false; return;
   }
   ov.hidden = true;
   if (started) return; started = true;
-  window.FB_EMAIL = em;
-  window.__fbReady({ db, user: { id: async () => u.uid, isOwner: async () => em === OWNER, email: em } });
+  const em = (u.email || '').toLowerCase();
+  window.FB_EMAIL = u.displayName || (em.endsWith('@spieler.mirko-darts.app') ? em.split('@')[0] : em);
+  window.__fbReady({ db, user: { id: async () => u.uid, isOwner: async () => true, email: em } });
 });
 </script>
 
