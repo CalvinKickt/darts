@@ -615,9 +615,10 @@ h2{margin:16px 0 8px;font-size:13px}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, getDocFromServer, setDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit, where } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 const DOM = '@spieler.mirko-darts.app';
+const ADMINS = ['gw2bGhmDifeeSFtrtXg36Q14HAr1', '0ScXutKY4yMYAgBd6uyBAm4MhAs1']; /* Konten von Calvin Braem */
 const slugOf = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const nameMail = n => slugOf(n) + DOM;
 const app = initializeApp({
@@ -691,14 +692,20 @@ window.fbSignOut = () => signOut(auth).then(() => location.reload());
 getRedirectResult(auth).catch(e => msg('Anmeldung fehlgeschlagen: ' + (e.code || e.message), 1));
 
 let started = false;
-onAuthStateChanged(auth, u => {
+onAuthStateChanged(auth, async u => {
   if (!u) {
     if (started) { location.reload(); return; }
     ov.hidden = false; msg('Melde dich an, um zu spielen. Beim ersten Mal wählst du einen Namen und ein Passwort und tippst auf „Neu registrieren“.'); $('fbf').hidden = false; return;
   }
+  const em = (u.email || '').toLowerCase();
+  if (!started) {
+    /* gesperrt? */
+    let blocked = false;
+    try { blocked = (await getDocFromServer(doc(fs, 'blocked', u.uid))).exists(); } catch (e) { try { blocked = (await getDoc(doc(fs, 'blocked', u.uid))).exists(); } catch (e2) {} }
+    if (blocked) { ov.hidden = false; $('fbf').hidden = true; msg('Dein Zugang wurde vom Admin entfernt.', 1); setTimeout(() => signOut(auth), 4000); return; }
+  }
   ov.hidden = true;
   if (started) return; started = true;
-  const em = (u.email || '').toLowerCase();
   const pw = em.endsWith(DOM);
   window.FB_EMAIL = u.displayName || (pw ? em.split('@')[0] : em);
   /* Konto bearbeiten: nur bei Name + Passwort */
@@ -713,13 +720,35 @@ onAuthStateChanged(auth, u => {
         if (!d.exists()) await setDoc(nref(sl), { uid: u.uid, mail: em });
         try { const o = await getDoc(nref(old)); if (o.exists() && o.data().uid === u.uid && old + DOM !== em) await deleteDoc(nref(old)); } catch (e) {}
       }
-      await updateProfile(u, { displayName: nn }); window.FB_EMAIL = nn; return nn;
+      await updateProfile(u, { displayName: nn }); window.FB_EMAIL = nn; setDoc(doc(fs, 'players', u.uid), { name: nn }, { merge: true }).catch(() => {}); return nn;
     },
     async changePw(oldP, newP) {
       if (String(newP || '').length < 6) throw new Error('Das neue Passwort braucht mindestens 6 Zeichen.');
       try { await reauthenticateWithCredential(u, EmailAuthProvider.credential(em, oldP)); } catch (e) { throw new Error(e && (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password') ? 'Das alte Passwort stimmt nicht.' : errTxt(e)); }
       try { await updatePassword(u, newP); } catch (e) { throw new Error(errTxt(e)); }
     }
+  } : null;
+  /* Spielerliste für den Admin: zuletzt angemeldet */
+  setDoc(doc(fs, 'players', u.uid), { name: window.FB_EMAIL, mail: em, last: Date.now(), g: pw ? 0 : 1 }, { merge: true }).catch(() => {});
+  window.fbAdmin = ADMINS.includes(u.uid) ? {
+    me: u.uid,
+    async list() {
+      const out = {};
+      (await getDocs(collection(fs, 'players'))).forEach(d => { const x = d.data(); out[d.id] = { uid: d.id, name: x.name || '?', last: x.last || 0, google: !!x.g }; });
+      try { (await getDocs(collection(fs, 'names'))).forEach(d => { const x = d.data(); if (x.uid && !out[x.uid]) out[x.uid] = { uid: x.uid, name: d.id, last: 0 }; }); } catch (e) {}
+      try { (await getDocs(collection(fs, 'blocked'))).forEach(d => { if (out[d.id]) out[d.id].blocked = 1; else out[d.id] = { uid: d.id, name: (d.data().name || '?'), last: 0, blocked: 1 }; }); } catch (e) {}
+      return Object.values(out).sort((a, b) => (b.last || 0) - (a.last || 0));
+    },
+    async remove(uid, name) {
+      if (ADMINS.includes(uid)) throw new Error('Das eigene Konto kann nicht entfernt werden.');
+      await setDoc(doc(fs, 'blocked', uid), { name: name || '', ts: Date.now() });
+      const P = 'users/' + uid + '/';
+      try { (await getDocs(collection(fs, P + 'games'))).forEach(d => { deleteDoc(d.ref).catch(() => {}); }); } catch (e) {}
+      for (const p of ['app/data', 'app/current', 'app/replay', 'backup/pre-replay']) { try { await deleteDoc(doc(fs, P + p)); } catch (e) {} }
+      try { (await getDocs(query(collection(fs, 'names'), where('uid', '==', uid)))).forEach(d => { deleteDoc(d.ref).catch(() => {}); }); } catch (e) {}
+      try { await deleteDoc(doc(fs, 'players', uid)); } catch (e) {}
+    },
+    async unblock(uid) { await deleteDoc(doc(fs, 'blocked', uid)); }
   } : null;
   /* ältere Konten ohne Namenseintrag nachtragen, damit niemand denselben Namen bekommt */
   if (pw) { const sl0 = slugOf(window.FB_EMAIL); getDoc(nref(sl0)).then(d => { if (!d.exists()) return setDoc(nref(sl0), { uid: u.uid, mail: em }); }).catch(() => {}); }
@@ -2986,7 +3015,7 @@ const L = (function () {
       '<h2>Ton</h2><div class="list">' + sw('fx', 'Soundeffekte', 'Kurze Töne bei Wurf, Bust und Sieg') + sw('caller', 'Caller-Ansagen', 'Eine Stimme sagt die Aufnahme an') + '</div>' +
       '<h2>Sprache der Ansagen</h2>' + setChips('lang', [['en', 'Englisch'], ['de', 'Deutsch']]) +
       '<h2>Darstellung</h2><div class="list">' + sw('anim', 'Einblendungen und Konfetti', 'Große Effekte bei 180, Bust und Sieg') + '</div><h2>Spielhilfen</h2><div class="list">' + sw('hints', 'Checkout-Vorschläge', 'Zeigt den Finish-Weg ab 170 Rest') + '</div>' +
-      vStore() + '<h2>Daten</h2><div class="list">' + (window.FBX ? '<div class="li"><div><b>Angemeldet als ' + esc(window.FB_EMAIL || '') + '</b><span>' + (window.fbAcct ? 'Name und Passwort kannst du hier ändern' : 'Über Google angemeldet') + '</span></div><div class="row">' + (window.fbAcct ? '<button class="btn sm" data-a="acName">Name ändern</button><button class="btn sm" data-a="acPw">Passwort ändern</button>' : '') + '<button class="btn sm" data-a="fbOut">Abmelden</button></div></div><div class="li"><div><b>Spielstand importieren</b><span>Karrieren, Spieler und Statistiken aus einem Export übernehmen</span></div><button class="btn sm" data-a="xIn">Importieren</button></div>' : '') + '<div class="li"><div><b>Spielstand exportieren</b><span>Kopie von Karrieren, Spielern und allen Spielen, z. B. für eine andere Seite</span></div><button class="btn sm" data-a="xOut">Exportieren</button></div><div class="li"><div><b>Statistiken zurücksetzen</b><span>Löscht alle ' + S.games.length + ' gespeicherten Spiele</span></div><button class="btn sm dng" data-a="wipe">Löschen</button></div></div></main>' + nav('settings');
+      vStore() + '<h2>Daten</h2><div class="list">' + (window.FBX ? '<div class="li"><div><b>Angemeldet als ' + esc(window.FB_EMAIL || '') + '</b><span>' + (window.fbAcct ? 'Name und Passwort kannst du hier ändern' : 'Über Google angemeldet') + '</span></div><div class="row">' + (window.fbAcct ? '<button class="btn sm" data-a="acName">Name ändern</button><button class="btn sm" data-a="acPw">Passwort ändern</button>' : '') + '<button class="btn sm" data-a="fbOut">Abmelden</button></div></div>' + (window.fbAdmin ? '<div class="li"><div><b>Spieler verwalten</b><span>Wer sich schon angemeldet hat, Spieler entfernen</span></div><button class="btn sm" data-a="adList">Öffnen</button></div>' : '') + '<div class="li"><div><b>Spielstand importieren</b><span>Karrieren, Spieler und Statistiken aus einem Export übernehmen</span></div><button class="btn sm" data-a="xIn">Importieren</button></div>' : '') + '<div class="li"><div><b>Spielstand exportieren</b><span>Kopie von Karrieren, Spielern und allen Spielen, z. B. für eine andere Seite</span></div><button class="btn sm" data-a="xOut">Exportieren</button></div><div class="li"><div><b>Statistiken zurücksetzen</b><span>Löscht alle ' + S.games.length + ' gespeicherten Spiele</span></div><button class="btn sm dng" data-a="wipe">Löschen</button></div></div></main>' + nav('settings');
   }
   function genChips(act, key, opts, cur) {
     return '<div class="chips">' + opts.map(o => '<button data-a="' + act + '" data-k="' + key + '" data-val="' + esc(JSON.stringify(o[0])) + '" class="chip ' + (JSON.stringify(o[0]) === JSON.stringify(cur) ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>';
@@ -3606,6 +3635,7 @@ const L = (function () {
     else if (m.t === 'menu') h += '<div class="col"><button class="btn" data-a="mNo">Weiterspielen</button><button class="btn" data-a="mUndo">↶ Letzten Wurf zurücknehmen</button><button class="btn" data-a="pause">Pausieren (später fortsetzen)</button><button class="btn dng" data-a="abort">Spiel abbrechen</button></div>';
     else if (m.t === 'xport') h += '<p><b>Spielstand exportieren</b></p><p class="note">Alles markieren und kopieren, dann auf der anderen Seite unter Einstellungen → Importieren einfügen.</p><textarea id="xta" readonly style="width:100%;height:140px;margin-top:10px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px;font:12px monospace">' + esc(m.json) + '</textarea><div class="row c"><button class="btn" data-a="mNo">Schließen</button><button class="btn pri" data-a="xCopy">' + (m.ok ? 'Kopiert ✓' : 'Kopieren') + '</button></div>';
     else if (m.t === 'acct') h += '<p><b>' + (m.k === 'pw' ? 'Passwort ändern' : 'Name ändern') + '</b></p><div class="col" style="margin-top:10px;text-align:left">' + (m.k === 'pw' ? '<input id="ac1" type="password" placeholder="Altes Passwort" autocomplete="current-password"><input id="ac2" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"><input id="ac3" type="password" placeholder="Neues Passwort wiederholen" autocomplete="new-password">' : '<input id="ac1" placeholder="Neuer Name" value="' + esc(window.fbAcct ? window.fbAcct.name() : '') + '" autocapitalize="words"><p class="note">Ab jetzt meldest du dich mit dem neuen Namen an. Das Passwort bleibt gleich.</p>') + '</div>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + (m.ok ? '<p class="note good">' + esc(m.ok) + '</p>' : '') + '<div class="row c"><button class="btn" data-a="mNo">' + (m.ok ? 'Schließen' : 'Abbrechen') + '</button>' + (m.ok ? '' : '<button class="btn pri" data-a="acDo"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'Speichert …' : 'Speichern') + '</button>') + '</div>';
+    else if (m.t === 'admin') { const fmt = t => (t ? new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'unbekannt'); h += '<p><b>Spieler verwalten</b></p>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + (m.list ? '<div class="list" style="text-align:left;max-height:50vh;overflow:auto">' + (m.list.length ? m.list.map(x => '<div class="li"><div><b>' + esc(x.name) + (x.uid === window.fbAdmin.me ? ' (du)' : '') + (x.google ? ' · Google' : '') + '</b><span>' + (x.blocked ? 'Entfernt' : 'Zuletzt angemeldet: ' + fmt(x.last)) + '</span></div>' + (x.uid === window.fbAdmin.me ? '' : x.blocked ? '<button class="btn sm" data-a="adUnb" data-u="' + esc(x.uid) + '">Wieder zulassen</button>' : '<button class="btn sm dng" data-a="adRem" data-u="' + esc(x.uid) + '" data-n="' + esc(x.name) + '"' + (m.busy ? ' disabled' : '') + '>Entfernen</button>') + '</div>').join('') : '<p class="note">Noch keine Spieler.</p>') + '</div>' : '<p class="note">Lädt …</p>') + '<p class="note">Entfernen löscht den Spielstand dieses Spielers und sperrt seinen Zugang.</p><div class="row c"><button class="btn" data-a="mNo">Schließen</button></div>'; }
     else if (m.t === 'iport') h += '<p><b>Spielstand importieren</b></p><p class="note">Füge hier den kopierten Export ein. Karrieren und Spieler werden übernommen, Spiele kommen dazu. Es wird nichts gelöscht.</p><textarea id="ita" style="width:100%;height:140px;margin-top:10px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px;font:12px monospace"></textarea>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + '<div class="row c"><button class="btn" data-a="mNo">Abbrechen</button><button class="btn pri" data-a="xDo">Importieren</button></div>';
     else if (m.t === 'darts') h += '<p>Checkout! Mit wie vielen Darts?</p><div class="row c">' + [1, 2, 3].map(n => '<button class="btn pri" data-a="coN" data-n="' + n + '">' + n + '</button>').join('') + '</div><div class="row c"><button class="btn" data-a="mNo">Abbrechen</button></div>';
     return h + '</div></div>';
@@ -3841,6 +3871,12 @@ const L = (function () {
       S.modal = { t: 'confirm', text: 'Import fertig: ' + d.careers.filter(Boolean).length + ' Karrieren, ' + d.players.length + ' Spieler, ' + add.length + ' Spiele übernommen.', yes: 'OK', fn() {} }; render();
     },
     fbOut() { if (window.fbSignOut) window.fbSignOut(); },
+    async adList() { if (!window.fbAdmin) return; const m = { t: 'admin' }; S.modal = m; render(); try { m.list = await window.fbAdmin.list(); } catch (e) { m.err = 'Liste konnte nicht geladen werden.'; } if (S.modal === m) render(); },
+    adRem(d) {
+      const uid = d.u, name = d.n;
+      S.modal = { t: 'confirm', text: '„' + esc(name) + '“ entfernen? Sein Spielstand wird gelöscht und er kann sich nicht mehr anmelden.', yes: 'Entfernen', dng: true, fn() { const m = { t: 'admin', busy: 1 }; setTimeout(async () => { S.modal = m; render(); try { await window.fbAdmin.remove(uid, name); } catch (e) { m.err = (e && e.message) || 'Entfernen hat nicht geklappt.'; } try { m.list = await window.fbAdmin.list(); } catch (e) {} m.busy = 0; if (S.modal === m) render(); }, 0); } }; render();
+    },
+    async adUnb(d) { const m = S.modal; try { await window.fbAdmin.unblock(d.u); m.list = await window.fbAdmin.list(); } catch (e) { m.err = 'Hat nicht geklappt.'; } if (S.modal === m) render(); },
     acName() { if (!window.fbAcct) return; S.modal = { t: 'acct', k: 'name' }; render(); },
     acPw() { if (!window.fbAcct) return; S.modal = { t: 'acct', k: 'pw' }; render(); },
     async acDo() {
