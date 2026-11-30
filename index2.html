@@ -773,6 +773,8 @@ onAuthStateChanged(auth, async u => {
     uninvite: to => deleteDoc(doc(fs, 'invites', to)).catch(() => {}),
     async accept() { const i = window.fbInv; if (!i) return; await setDoc(refDoc, { id: i.duo }); await deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {}); location.reload(); },
     decline: () => deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {}),
+    pubLive: (duoId, o) => setDoc(doc(fs, 'duos', duoId, 'live', u.uid), { j: JSON.stringify(o), ts: Date.now() }).catch(() => {}),
+    listenLive: (duoId, uid2, cb) => onSnapshot(doc(fs, 'duos', duoId, 'live', uid2), sn => { try { cb(sn.exists() ? JSON.parse(sn.data().j) : null); } catch (e) {} }, () => {}),
     pubSt: (duoId, o) => setDoc(doc(fs, 'duos', duoId, 'st', u.uid), { j: JSON.stringify(o), ts: Date.now() }).catch(() => {}),
     async getSt(duoId, uid2) { try { const d = await getDocFromServer(doc(fs, 'duos', duoId, 'st', uid2)); return d.exists() ? JSON.parse(d.data().j) : null; } catch (e) { try { const d = await getDoc(doc(fs, 'duos', duoId, 'st', uid2)); return d.exists() ? JSON.parse(d.data().j) : null; } catch (e2) { return null; } } }
   };
@@ -1566,6 +1568,28 @@ const L = (function () {
     apply(S.duo); saveDuo(apply);
     setTimeout(duoPubSt, 1500);
   }
+  /* gemeinsame Karriere: eigenes laufendes Match für die Mitspieler veröffentlichen, deren Matches abonnieren */
+  let liveT = null, liveLast = 0;
+  function duoLivePush() {
+    try {
+      if (!window.fbDuo || !S.duo || !S.g || !S.g.tour || S.g.mode !== 'x01') return;
+      const tr = S.g.tour; if (tr.s !== DUO || (tr.k !== 'career' && tr.k !== 'next') || tr.duel) return;
+      const c = S.duo, t = tr.k === 'next' && c.next ? c.next.tour : c.tour; if (!t) return;
+      const o = { t: t.name, stf: t.stf || 0, se: c.season, r: tr.r, sets: S.g.cfg.sets > 1, over: !!S.g.over, w: S.g.over ? S.g.winner : -1, ps: S.g.ps.map(p => ({ id: p.id, name: p.name, sc: p.score, l: p.legs, s: p.sets })), ts: Date.now() };
+      const send = () => { liveT = null; liveLast = Date.now(); window.fbDuo.pubLive(DUOP.split('/')[1], o); };
+      clearTimeout(liveT); if (o.over || Date.now() - liveLast > 1500) send(); else liveT = setTimeout(send, 700);
+    } catch (e) {}
+  }
+  const liveSubs = {};
+  function duoLiveSub() {
+    try {
+      const c = S.duo; if (!window.fbDuo || !c || !c.duo) return;
+      [c.duo.a.uid].concat(duoMems(c).map(m => m.uid)).forEach(u2 => {
+        if (!u2 || u2 === ME_UID || liveSubs[u2]) return;
+        liveSubs[u2] = window.fbDuo.listenLive(DUOP.split('/')[1], u2, d => { (S.live || (S.live = {}))[u2] = d; if (S.view === 'game' && S.g) document.querySelectorAll('.tick:not(.tcen)').forEach(el => { const sc = el.scrollTop, cls = el.classList.contains('tside') ? 'tside' : 'tmain'; el.outerHTML = ticker(S.g, cls); const n = document.querySelector('.tick.' + cls); if (n) n.scrollTop = sc; }); });
+      });
+    } catch (e) {}
+  }
   function duelPush() {
     if (!db || !S.g || !S.g.tour || !S.g.tour.duel) return;
     S.g.seq = Math.max(S.g.seq || 0, S.duel && S.duel.g ? S.duel.g.seq || 0 : 0) + 1;
@@ -1600,7 +1624,7 @@ const L = (function () {
       if (!snap.metadata.fromCache) S.duoOk = 1;
       if (!snap.exists) { if (S.duo && !snap.metadata.fromCache && !duoBusy) { S.duo = null; S.duoBase = 0; S.duoLast = ''; } soft(); return; }
       const d = snap.data(); if (S.duo && (d.rev || 0) === S.duoBase) return;
-      S.duo = clone(d); S.duoBase = d.rev || 0; S.duoLast = duoJSON(S.duo); soft();
+      S.duo = clone(d); S.duoBase = d.rev || 0; S.duoLast = duoJSON(S.duo); duoLiveSub(); soft();
     }, () => { if (window.fbDuo && DUOP !== 'duos/' + ME_UID) { window.fbDuo.clearRef().then(() => location.reload()); return; } S.duoErr = 1; S.duoOk = 1; soft(); });
     db.doc(DUELP).onSnapshot(snap => {
       if (snap.metadata.hasPendingWrites || !snap.exists) return;
@@ -1786,6 +1810,7 @@ const L = (function () {
     }
     if (!S.g.over && matchDart(S.g)) { const key = S.g.legNo + ':' + S.g.cur + ':' + S.g.ps[S.g.cur].score + ':' + S.g.ps.map(p => p.st.turns).join(','); if (S.mdKey !== key) { S.mdKey = key; if (!ev.some(e => e.t === 'bust' || e.t === 'turn' || e.t === 'leg' || e.t === 'set')) { /* während der Aufnahme: nur Einblendung */ } else setTimeout(() => say(S.data.settings.lang === 'de' ? 'Matchdart' : 'Match dart'), 900); } }
     if (S.g && S.g.tour && S.g.tour.duel) duelPush();
+    duoLivePush();
     saveCurrent(); render();
   }
   const botTurn = () => !!(S.g && !S.g.over && S.g.ps[S.g.cur].bot);
@@ -1812,6 +1837,7 @@ const L = (function () {
     S.g = JSON.parse(S.hist.pop());
     while (S.hist.length && S.g.ps[S.g.cur].bot) S.g = JSON.parse(S.hist.pop()); S.shown = null; S.gts = Date.now(); S.mod = 1; S.sum = '';
     if (S.g.tour && S.g.tour.duel) duelPush();
+    duoLivePush();
     saveCurrent(); render();
   }
   function startGame(cfg, players, tour) {
@@ -2645,7 +2671,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v3</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v5</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -2976,7 +3002,9 @@ const L = (function () {
     const isHu = x => huIds.indexOf(t.players[x.M.a].id) >= 0 || huIds.indexOf(t.players[x.M.b].id) >= 0;
     const mates = all.filter(x => x !== nxo && isHu(x));
     const oth = (nxo ? [nxo] : []).concat(mates, all.filter(x => x !== nxo && !isHu(x)).slice(0, Math.max(0, 8 - (nxo ? 1 : 0) - mates.length)));
-    if (!oth.length) return '';
+    /* Live: laufende Matches der Mitspieler in derselben Runde */
+    const lives = cc && cc.duo && S.live ? Object.values(S.live).filter(lv => lv && lv.t === t.name && (lv.stf || 0) === (t.stf || 0) && lv.se === cc.season && lv.r === tr.r && (lv.over || Date.now() - lv.ts < 10 * 60000)).filter(lv => !(lv.over && all.some(x => { const A = t.players[x.M.a].id, B = t.players[x.M.b].id; return lv.ps.some(p => p.id === A) && lv.ps.some(p => p.id === B); }))) : [];
+    if (!oth.length && !lives.length) return '';
     const cfg = L.tourCfg(t, tr.r), sets = cfg.sets > 1, fk = tr.k + ':' + tr.r + ':' + tr.m;
     let k = g.legNo - 1, run = false;
     if (!g.over) { if (S.tkA) { clearInterval(S.tkA.tm); clearTimeout(S.tkA.op); S.tkA = null; tkOv(false); } }
@@ -2991,14 +3019,22 @@ const L = (function () {
     } if (!S.tickF || S.tickF.id !== fk) S.tickF = { id: fk, k: k, at: 0 }; else if (S.tickF.k !== k) { S.tickF.at = k > S.tickF.k ? Date.now() : 0; S.tickF.k = k; }
     const el = Date.now() - S.tickF.at, glow = el < 2600 && k > 0;
     let h = '<div class="tick ' + (cls || '') + '"><h3>' + (car && cc ? evLogo(EVENTS[cc.idx]).replace('class="evlg"', 'class="evlg tki"') : '') + (oth.length < RR[tr.r].length - 1 ? 'Topspiele' : 'Andere Spiele') + ' · ' + esc(tRn(t, tr.r)) + '<small>' + (run ? '<em class="lvd">●</em> wird zu Ende gespielt' : g.over ? 'Endstände' : k ? 'Stand nach ' + k + (k === 1 ? ' Leg' : ' Legs') : 'gerade gestartet') + '</small></h3><div class="tickg">';
+    const liveRow = lv => { const sets = lv.sets, v = sets ? lv.ps.map(p => p.s) : lv.ps.map(p => p.l), lead = lv.over ? (lv.w === 0 ? 0 : 1) : v[0] !== v[1] ? (v[0] > v[1] ? 0 : 1) : -1;
+      const lg = o => (sets ? lv.ps[o].s + '|' + lv.ps[o].l : lv.ps[o].l);
+      const nm = (o) => '<span class="' + (lead === o ? 'ld' : '') + '">' + (o === 0 ? fl(lv.ps[o].id) + esc(lv.ps[o].name) + (lv.over ? '' : ' <small>(' + lg(o) + ')</small>') : (lv.over ? '' : '<small>(' + lg(o) + ')</small> ') + fl(lv.ps[o].id) + esc(lv.ps[o].name)) + '</span>';
+      const big = o => (lv.over ? v[o] : lv.ps[o].sc);
+      return '<div class="tk nxo' + (lv.over ? ' fin' : '') + '">' + nm(0) + '<b><s>' + big(0) + '</s><u>:</u><s>' + big(1) + '</s></b>' + nm(1) + '<em>' + (lv.over ? 'Ende' : '<span class="lvd">●</span>Live') + '</em><p>▲ Dein Mitspieler spielt gerade · ' + (lv.over ? 'Endstand' : 'Rest groß, ' + (sets ? 'Sätze|Legs' : 'Legs') + ' in Klammern') + '</p></div>'; };
+    let livesDone = false;
     for (const x of oth) {
       const M = x.M, q = L.legSeq(M, cfg, tr.r * 1000 + x.i), sc = L.scoreAt(q, cfg, k), fin = sc.over, v = sets ? sc.s : sc.l;
       const ch = glow && k < 1e9 && k <= q.length && !L.scoreAt(q, cfg, k - 1).over ? +q[k - 1] : -1, gl = o => (ch === o ? ' class="tkg" style="animation-delay:-' + el + 'ms"' : '');
       const lead = fin ? (M.w === M.a ? 0 : 1) : v[0] !== v[1] ? (v[0] > v[1] ? 0 : 1) : sets && sc.l[0] !== sc.l[1] ? (sc.l[0] > sc.l[1] ? 0 : 1) : -1;
       const fv = fin ? M.s : v;
       const nm = (i, o) => '<span class="' + (lead === o ? 'ld' : '') + '">' + fl(t.players[i].id) + esc(t.players[i].name) + (fin && M.v && M.v[o] ? ' <small>Ø ' + (M.v[o] / 10).toFixed(1) + '</small>' : RK ? ' <small>#' + rk(i) + '</small>' : '') + '</span>';
+      if (!livesDone && x !== nxo) { livesDone = true; lives.forEach(lv => { h += liveRow(lv); }); }
       h += '<div class="tk ' + (fin ? 'fin' : '') + (x === nxo || mates.indexOf(x) >= 0 ? ' nxo' : '') + '">' + nm(M.a, 0) + '<b><s' + gl(0) + '>' + fv[0] + (sets && !fin ? '<i>' + sc.l[0] + '</i>' : '') + '</s><u>:</u><s' + gl(1) + '>' + fv[1] + (sets && !fin ? '<i>' + sc.l[1] + '</i>' : '') + '</s></b>' + nm(M.b, 1) + '<em>' + (fin ? 'Ende' : '') + '</em>' + (x === nxo ? '<p>' + (ingr ? '▲ Das andere Spiel in deiner Gruppe' : '▲ Der Sieger ist dein nächster Gegner') + '</p>' : mates.indexOf(x) >= 0 ? '<p>▲ Spiel deines Mitspielers</p>' : '') + '</div>';
     }
+    if (!livesDone) lives.forEach(lv => { h += liveRow(lv); });
     return h + '</div>' + (sets ? '<p>Große Zahl: Sätze · kleine Zahl: Legs im laufenden Satz</p>' : '') + '</div>';
   }
   function gTourHead(g) { /* Turnierlogo + Turniername + Runde für die Kopfzeile im Spiel */
