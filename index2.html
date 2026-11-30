@@ -636,7 +636,7 @@ catch (e) { fs = initializeFirestore(app, {}); }
 
 /* Werte als JSON ablegen: Firestore kennt keine verschachtelten Listen, die Karriere hat viele */
 const enc = v => { const o = { j: JSON.stringify(v === undefined ? null : v), ts: (v && typeof v.ts === 'number') ? v.ts : 0 };
-  if (v && v.duo && v.duo.a) o.mem = [v.duo.a.uid, v.duo.b && v.duo.b.uid, v.duo.inv].filter(Boolean); /* gemeinsame Karriere: wer mitlesen darf */
+  if (v && v.duo && v.duo.a) o.mem = [v.duo.a.uid, v.duo.b && v.duo.b.uid, v.duo.inv].concat((v.duo.x || []).map(m => m.uid)).filter(Boolean); /* gemeinsame Karriere: wer mitlesen darf */
   return o; };
 const dec = d => { if (!d) return null; try { return JSON.parse(d.j); } catch (e) { return null; } };
 const wrapDoc = s => ({ exists: s.exists(), id: s.id, data: () => dec(s.data()), metadata: s.metadata });
@@ -1456,12 +1456,16 @@ const L = (function () {
   function tagGame(doc, g) {
     const tr = g && g.tour; if (!tr || (tr.k !== 'career' && tr.k !== 'next') || !(tr.s >= 0)) return;
     const c = carAt(tr.s); if (!c) return; if (!c.cid) c.cid = uid(); doc.car = c.cid;
-    const b = c.duo && c.duo.b; if (b && b.lp && myPid() === b.pid) { doc.ps.forEach(p => { if (p.id === b.pid) p.id = b.lp; }); if (doc.winner === b.pid) doc.winner = b.lp; } /* Mitspieler: Spiele unter seinem eigenen Spieler verbuchen */
+    const b = c.duo && duoMems(c).find(m => m.pid === myPid()); if (b && b.lp && myPid() === b.pid) { doc.ps.forEach(p => { if (p.id === b.pid) p.id = b.lp; }); if (doc.winner === b.pid) doc.winner = b.lp; } /* Mitspieler: Spiele unter seinem eigenen Spieler verbuchen */
   }
   /* ---------- Gemeinsame Karriere: zwei Spieler in einer Tour, gespeichert unter shared/ (nie in den privaten Spielständen) ---------- */
-  function myPid() { const D = S.duo; if (!D || !D.duo || !ME_UID) return null; if (D.duo.a && D.duo.a.uid === ME_UID) return D.me.id; if (D.duo.b && D.duo.b.uid === ME_UID) return D.duo.b.pid; return null; }
+  function myPid() { const D = S.duo; if (!D || !D.duo || !ME_UID) return null; if (D.duo.a && D.duo.a.uid === ME_UID) return D.me.id; if (D.duo.b && D.duo.b.uid === ME_UID) return D.duo.b.pid; const xm = (D.duo.x || []).find(z => z.uid === ME_UID); return xm ? xm.pid : null; }
   function duoB(c) { return c && c.duo && c.duo.b ? c.pros.find(p => p.id === c.duo.b.pid && p.hu) || null : null; }
-  function huIn(c, field) { const b = duoB(c); return field.indexOf(c.me) >= 0 || (!!b && field.indexOf(b) >= 0); }
+  function duoMems(c) { return c && c.duo ? [c.duo.b].concat(c.duo.x || []).filter(Boolean) : []; } /* alle Mitspieler außer dem Ersteller */
+  function duoHum(c) { return duoMems(c).map(m => c.pros.find(p => p.id === m.pid && p.hu)).filter(Boolean); }
+  const duoFull = c => !!(c && c.duo && c.duo.b && (c.duo.x || []).length >= 1); /* höchstens drei Spieler */
+  function duoFreePro(c) { const inT = {}; [c.tour, c.next && c.next.tour].forEach(t => { if (t) t.players.forEach(p => { inT[p.id] = 1; }); }); const R = rankBy(c, oom).map(x => x.p).filter(p => p && /^pro:/.test(p.id) && !p.hu && !inT[p.id]); return R[R.length - 1] || null; }
+  function huIn(c, field) { return field.indexOf(c.me) >= 0 || duoHum(c).some(p => field.indexOf(p) >= 0); }
   const remoteTurn = () => !!(S.g && !S.g.over && S.g.tour && S.g.tour.duel && S.g.ps[S.g.cur].id !== myPid());
   function projAhead(t) { /* gemeinsame Karriere: Turnierbaum über die laufende Runde hinaus vorausberechnen; Bot-Matches werden einmal simuliert und in t.ahead gemerkt */
     if (!t || t.done || !t.rounds.length) return { V: t ? t.rounds : [], ch: false };
@@ -1522,7 +1526,7 @@ const L = (function () {
     c.next = { idx: c.idx + 1, tour: t, side: cc.side || [], sideA: cc.sideA || null, pl: cc.pl || null };
     saveData(); S.tv = 'next'; S.view = 'tour'; render();
   }
-  function duelKeyFor(c, t, pm) { if (!c || !c.duo || !c.duo.b || !pm) return ''; const M = t.rounds[pm.r][pm.m], ids = [c.me.id, c.duo.b.pid], A = t.players[M.a], B = t.players[M.b]; return ids.indexOf(A.id) >= 0 && ids.indexOf(B.id) >= 0 && !A.bot && !B.bot ? [c.season, t.name, t.stf || 0, t.qual ? 'q' : 'h', pm.r, pm.m].join(':') : ''; }
+  function duelKeyFor(c, t, pm) { if (!c || !c.duo || !c.duo.b || !pm) return ''; const M = t.rounds[pm.r][pm.m], ids = [c.me.id].concat(duoMems(c).map(m => m.pid)), A = t.players[M.a], B = t.players[M.b]; return ids.indexOf(A.id) >= 0 && ids.indexOf(B.id) >= 0 && !A.bot && !B.bot ? [c.season, t.name, t.stf || 0, t.qual ? 'q' : 'h', pm.r, pm.m].join(':') : ''; }
   function duoQuiet(c) { if (c && c.duo && myPid() !== c.me.id) { S.gain = null; S.seasonEnd = null; S.plShow = 0; } }
   const duoJSON = c => { const r = c.rec; c.rec = undefined; const s = JSON.stringify(c); c.rec = r; return s; }; /* eigene Statistik wird je Gerät berechnet und nicht geteilt */
   let duoBusy = false, duoAgain = false;
@@ -1573,12 +1577,12 @@ const L = (function () {
     try {
       const snap = await db.doc(DUOP).get(); if (!snap.exists) return;
       const c = clone(snap.data());
-      if (window.fbDuo && c.duo && !c.duo.b && c.duo.a.uid !== ME_UID && c.duo.inv !== ME_UID) { S.pcMsg = '<p class="note pcm">Du bist zu dieser Karriere nicht eingeladen.</p>'; render(); return; }
-      if (!(c.duo && (c.duo.b || c.duo.a.uid === ME_UID))) {
-        const p = c.pros.find(x => x.id === 'pro:127'); if (!p) return;
+      if (window.fbDuo && c.duo && c.duo.a.uid !== ME_UID && !duoMems(c).some(m => m.uid === ME_UID) && c.duo.inv !== ME_UID) { S.pcMsg = '<p class="note pcm">Du bist zu dieser Karriere nicht eingeladen.</p>'; render(); return; }
+      if (!(c.duo && (c.duo.a.uid === ME_UID || duoMems(c).some(m => m.uid === ME_UID) || duoFull(c)))) {
+        const p = !c.duo.b ? c.pros.find(x => x.id === 'pro:127') : duoFreePro(c); if (!p) return;
         const nat = (S.dj && S.dj.nat) || ''; let lp = S.data.players.find(x => x.name === n); if (!lp) { lp = { id: uid(), name: n }; S.data.players.push(lp); lsSet('data', S.data); if (db) W.data(clone(S.data)); }
         p.name = n; p.hu = 1; delete p.ph; p.c = nat; p.m = zeros(); p.cs = c.season; p.sk = r1(myAvg(lp.id));
-        c.duo.b = { uid: ME_UID, pid: 'pro:127', name: n, c: nat, lp: lp.id };
+        { const mm = { uid: ME_UID, pid: p.id, name: n, c: nat, lp: lp.id }; if (!c.duo.b) c.duo.b = mm; else (c.duo.x || (c.duo.x = [])).push(mm); delete c.duo.inv; delete c.duo.invName; }
         c.rev = (c.rev || 0) + 1; await db.doc(DUOP).set(c);
       }
       S.duo = c; S.duoBase = c.rev || 0; S.duoLast = duoJSON(c); selSlot(DUO); S.cv = 'career'; render();
@@ -1613,7 +1617,7 @@ const L = (function () {
   }
   function invCard() {
     const iv = window.fbInv; if (!iv || !window.fbDuo || DUOP === 'duos/' + iv.duo) return '';
-    const mine = S.duo && S.duo.duo && (S.duo.duo.a.uid === ME_UID || (S.duo.duo.b && S.duo.duo.b.uid === ME_UID));
+    const mine = S.duo && S.duo.duo && (S.duo.duo.a.uid === ME_UID || duoMems(S.duo).some(m => m.uid === ME_UID));
     return '<div class="slot duo">' + '<span>Einladung</span><b>' + esc(iv.fromName || 'Ein Spieler') + ' lädt dich ein</b><small>' + esc(iv.fromName || 'Ein Spieler') + ' möchte mit dir eine gemeinsame Karriere spielen.' + (mine ? ' Du spielst schon eine gemeinsame Karriere. Lösche sie zuerst, wenn du dieser beitreten willst.' : '') + '</small><div class="row">' + (mine ? '' : '<button class="btn pri" data-a="invAcc">Annehmen</button>') + '<button class="btn" data-a="invDec">Ablehnen</button></div></div>';
   }
   function duoCard() { return invCard() + duoCard0(); }
@@ -1623,11 +1627,11 @@ const L = (function () {
     if (!S.duoOk) return '<div class="slot empty duoj">' + tag + '<b>Lädt …</b></div>';
     if (S.duoErr && !D) return '<div class="slot empty duoj">' + tag + '<b>Kein Zugriff</b><small>Bitte den Besitzer, dir die Seite mit Mitspiel-Rechten freizugeben.</small></div>';
     if (!D) return S.guest ? '<div class="slot empty duoj">' + tag + '<b>Noch nicht gestartet</b><small>Mirko startet die gemeinsame Karriere. Danach kannst du hier beitreten.</small></div>' : '<button class="slot empty duoj" data-a="duoNew">' + tag + '<b>Zu zweit spielen</b><small>Du und dein Mitspieler in derselben Tour, jeder spielt bei sich zu Hause. Trefft ihr aufeinander, spielt ihr live gegeneinander.</small><em>+ Starten</em></button>';
-    const b = D.duo.b;
-    if (!my && !b) return '<div class="slot duoj">' + tag + '<b>Beitreten</b><small>' + esc(D.pname) + ' hat eine gemeinsame Karriere gestartet. Wähle Nationalität und Namen, du startest mit Tour Card und £0.</small><div class="chips">' + NATS.map(n => '<button class="chip ' + (((S.dj && S.dj.nat) || '') === n[0] ? 'on' : '') + '" data-a="djNat" data-c="' + n[0] + '">' + flag(n[0]) + n[1] + '</button>').join('') + '</div><form class="add" data-f="duoJoin"><input name="n" maxlength="20" placeholder="Dein Name" autocomplete="off"><button class="btn pri">Beitreten</button></form></div>';
-    if (!my) return '<div class="slot empty duoj">' + tag + '<b>Schon voll</b><small>' + esc(D.pname) + ' und ' + esc(b.name) + ' spielen diese Karriere bereits.</small></div>';
+    const b = D.duo.b, xs = D.duo.x || [], ms = duoMems(D);
+    if (!my && !duoFull(D) && (!window.fbDuo || D.duo.inv === ME_UID)) return '<div class="slot duoj">' + tag + '<b>Beitreten</b><small>' + esc(D.pname) + ' hat eine gemeinsame Karriere gestartet. Wähle Nationalität und Namen, du startest mit Tour Card und £0.</small><div class="chips">' + NATS.map(n => '<button class="chip ' + (((S.dj && S.dj.nat) || '') === n[0] ? 'on' : '') + '" data-a="djNat" data-c="' + n[0] + '">' + flag(n[0]) + n[1] + '</button>').join('') + '</div><form class="add" data-f="duoJoin"><input name="n" maxlength="20" placeholder="Dein Name" autocomplete="off"><button class="btn pri">Beitreten</button></form></div>';
+    if (!my) return '<div class="slot empty duoj">' + tag + '<b>Schon voll</b><small>' + esc([D.pname].concat(ms.map(m => m.name)).join(', ')) + ' spielen diese Karriere bereits.</small></div>';
     const R = rankBy(D, oom), ra = R.findIndex(x => x.p.me) + 1, rb = b ? R.findIndex(x => x.p.id === b.pid) + 1 : 0, ev = EVENTS[D.idx];
-    return '<div class="slot duo"><span>Gemeinsame Karriere · ' + DIFF[D.diff][0] + ' · ' + LEN[D.len] + '</span><b>' + flag(D.me.c) + esc(D.pname) + ' &amp; ' + (b ? flag(b.c) + esc(b.name) : '…') + '</b><div class="sst"><div><b>' + ra + '.</b><i>' + esc(D.pname) + '</i></div><div><b>' + (rb ? rb + '.' : '–') + '</b><i>' + (b ? esc(b.name) : 'Mitspieler fehlt') + '</i></div><div><b>' + D.season + '</b><i>Saison</i></div><div><b>' + (D.idx + 1) + '/' + NSLOT + '</b><i>Turnier</i></div></div><small>' + (D.tour ? 'Läuft: ' : 'Als Nächstes: ') + (ev ? ev.name : '') + (b ? '' : window.fbDuo ? (D.duo.inv ? ' · Eingeladen: ' + esc(D.duo.invName || '') + ', wartet auf Beitritt' : ' · Lade einen Mitspieler ein') : ' · Dein Mitspieler tritt über den geteilten Link bei') + '</small><div class="row"><button class="btn pri" data-a="cOpen" data-i="' + DUO + '">Weiterspielen</button>' + (window.fbDuo && !b && D.duo.a.uid === ME_UID ? '<button class="btn" data-a="invOpen">' + (D.duo.inv ? 'Andere einladen' : 'Mitspieler einladen') + '</button>' : '') + '</div></div>';
+    return '<div class="slot duo"><span>Gemeinsame Karriere · ' + DIFF[D.diff][0] + ' · ' + LEN[D.len] + '</span><b>' + flag(D.me.c) + esc(D.pname) + ' &amp; ' + (b ? flag(b.c) + esc(b.name) : '…') + xs.map(m => ' &amp; ' + flag(m.c) + esc(m.name)).join('') + '</b><div class="sst"><div><b>' + ra + '.</b><i>' + esc(D.pname) + '</i></div><div><b>' + (rb ? rb + '.' : '–') + '</b><i>' + (b ? esc(b.name) : 'Mitspieler fehlt') + '</i></div>' + xs.map(m => { const r3 = R.findIndex(x => x.p.id === m.pid) + 1; return '<div><b>' + (r3 ? r3 + '.' : '–') + '</b><i>' + esc(m.name) + '</i></div>'; }).join('') + '<div><b>' + D.season + '</b><i>Saison</i></div><div><b>' + (D.idx + 1) + '/' + NSLOT + '</b><i>Turnier</i></div></div><small>' + (D.tour ? 'Läuft: ' : 'Als Nächstes: ') + (ev ? ev.name : '') + (b && !D.duo.inv ? '' : window.fbDuo ? (D.duo.inv ? ' · Eingeladen: ' + esc(D.duo.invName || '') + ', wartet auf Beitritt' : ' · Lade einen Mitspieler ein') : ' · Dein Mitspieler tritt über den geteilten Link bei') + '</small><div class="row"><button class="btn pri" data-a="cOpen" data-i="' + DUO + '">Weiterspielen</button>' + (window.fbDuo && !duoFull(D) && D.duo.a.uid === ME_UID ? '<button class="btn" data-a="invOpen">' + (D.duo.inv ? 'Andere einladen' : b ? '3. Spieler einladen' : 'Mitspieler einladen') + '</button>' : '') + '</div></div>';
   }
   /* mehrere laufende Spiele parallel: je Karriere-Slot, Schnellturnier und freies Spiel ein eigener Spielstand */
   const gkey = g => (g && g.tour ? (g.tour.k === 'career' ? 'c' + g.tour.s : String(g.tour.k)) : 'free');
@@ -2272,13 +2276,14 @@ const L = (function () {
     const D = c && c.duo; if (!D || !ME_UID) return null;
     const RO = rankBy(c, oom);
     if (D.a && D.a.uid === ME_UID) { const ro = RO.findIndex(x => x.p.me) + 1; return { name: c.pname, flag: c.me.c, pid: c.me.id, ro, best: Math.min.apply(null, [ro].concat((c.hist || []).map(x => x.rank))), money: oom(c.me), titles: c.titles, majors: c.majors, wcw: c.wcw || 0, rec: c.rec }; }
-    if (D.b && D.b.uid === ME_UID) { const pr = c.pros.find(x => x.id === D.b.pid) || {}, ro = RO.findIndex(x => x.p.id === D.b.pid) + 1, rb = duoRecB(c), ti = (rb && rb.ti) || []; return { name: D.b.name, flag: D.b.c, pid: D.b.pid, ro, best: ro, money: oom(pr), titles: ti.filter(x => { const e = EVENTS[x[1]]; return e && (e.t === 'pc' || e.t === 'et'); }).length, majors: ti.filter(x => { const e = EVENTS[x[1]]; return e && e.t !== 'pc' && e.t !== 'et'; }).length, wcw: 0, rec: rb }; }
+    const MB = duoMems(c).find(m => m.uid === ME_UID);
+    if (MB) { const pr = c.pros.find(x => x.id === MB.pid) || {}, ro = RO.findIndex(x => x.p.id === MB.pid) + 1, rb = duoRecB(c, MB), ti = (rb && rb.ti) || []; return { name: MB.name, flag: MB.c, pid: MB.pid, ro, best: ro, money: oom(pr), titles: ti.filter(x => { const e = EVENTS[x[1]]; return e && (e.t === 'pc' || e.t === 'et'); }).length, majors: ti.filter(x => { const e = EVENTS[x[1]]; return e && e.t !== 'pc' && e.t !== 'et'; }).length, wcw: 0, rec: rb }; }
     return null;
   }
   /* Statistik aus Sicht des Mitspielers B: seine Spiele, seine Matches im Protokoll (Nr. 127 und -1 getauscht) */
-  function duoRecB(c) {
+  function duoRecB(c, b) {
     try {
-      const b = c.duo.b, key = (c.rev || 0) + ':' + S.games.length; if (S.recB && S.recB.k === key) return S.recB.r;
+      const key = (c.rev || 0) + ':' + S.games.length + ':' + b.pid; if (S.recB && S.recB.k === key) return S.recB.r;
       const pr = c.pros.find(x => x.id === b.pid); if (!pr || !b.lp) return null;
       const n = +String(b.pid).split(':')[1], sw = k => (k === -1 ? n : k === n ? -1 : k);
       const cc = Object.assign({}, c, { pid: b.lp, rec: undefined, pname: b.name, titles: 0, majors: 0, hist: [],
@@ -2292,8 +2297,8 @@ const L = (function () {
   function vMyStats() {
     const c0 = curCar(); if (!c0) return '';
     const mine = c0.duo ? duoMine(c0) : null, PV = c0.duo ? (S.msWho === 'p' ? S.duoSt : mine) : null;
-    const pD = c0.duo && c0.duo.b ? (c0.duo.a.uid === ME_UID ? { name: c0.duo.b.name } : { name: c0.pname }) : null;
-    const whoChips = pD ? '<div class="chips" style="margin-top:12px"><button class="chip ' + (S.msWho !== 'p' ? 'on' : '') + '" data-a="msWho" data-w="">Ich</button><button class="chip ' + (S.msWho === 'p' ? 'on' : '') + '" data-a="msWho" data-w="p">' + esc(pD.name) + '</button></div>' : '';
+    const oth = c0.duo ? [{ uid: c0.duo.a.uid, name: c0.pname }].concat(duoMems(c0).map(m => ({ uid: m.uid, name: m.name }))).filter(x => x.uid !== ME_UID) : [], pD = S.msWho === 'p' ? oth.find(x => x.uid === S.msUid) : null;
+    const whoChips = oth.length ? '<div class="chips" style="margin-top:12px"><button class="chip ' + (S.msWho !== 'p' ? 'on' : '') + '" data-a="msWho" data-w="">Ich</button>' + oth.map(x => '<button class="chip ' + (S.msWho === 'p' && S.msUid === x.uid ? 'on' : '') + '" data-a="msWho" data-w="p" data-u="' + esc(x.uid) + '">' + esc(x.name) + '</button>').join('') + '</div>' : '';
     if (S.msWho === 'p' && !PV) return '<div class="pf"><div class="pfh"><div><b>' + esc(pD ? pD.name : 'Mitspieler') + '</b><small>Statistik deines Mitspielers</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>' + whoChips + '<p class="note">' + (S.duoStLoad ? 'Lädt …' : 'Dein Mitspieler hat noch keine Statistik geteilt. Sie erscheint, sobald er ein Match gespielt oder seine Statistik geöffnet hat.') + '</p></div>';
     const c = PV ? Object.assign({}, c0, { rec: PV.rec, me: Object.assign({}, c0.me, { c: PV.flag, id: PV.pid }), pname: PV.name, titles: PV.titles, majors: PV.majors, hist: [], wcw: PV.wcw || 0 }) : c0;
     if (!c || !c.rec) return '';
@@ -3463,7 +3468,7 @@ const L = (function () {
     h += '<section class="cs s-ov">';
     h += '<div class="tiles big"><div class="tile gold"><b>' + me + '.</b><span>Weltrangliste (von 128)</span></div>' + tile('Preisgeld, 2 Saisons', gbp(oom(c.me))) + tile('ProTour-Rangliste', mp + '.') +
       '<div class="tile ' + (safe || me <= 64 ? '' : 'warn') + '"><b>' + (safe ? 'Sicher' : me <= 64 ? 'Top 64' : 'In Gefahr') + '</b><span>Tour Card ' + (safe ? 'bis Ende Saison ' + (c.me.cs + 1) : me <= 64 ? 'wird verlängert' : 'geht ohne Top 64 verloren') + '</span></div></div>';
-    if (c.duo) { const db9 = c.duo.b, pb = db9 ? c.pros.find(x => x.id === db9.pid) : null, rb = pb ? RO.findIndex(x => x.p === pb) + 1 : 0; h += '<h2>Gemeinsame Karriere</h2><div class="tiles">' + tile(esc(c.pname) + ' · Weltrangliste', me + '. <small>' + gbp(oom(c.me)) + '</small>') + tile((pb ? esc(pb.name) : 'Mitspieler') + ' · Weltrangliste', pb ? rb + '. <small>' + gbp(oom(pb)) + '</small>' : '–') + '</div>' + (pb ? '' : '<p class="note">Teile den Link zu dieser Seite mit deinem Mitspieler. Er öffnet „Karriere“ und tritt der gemeinsamen Karriere bei.</p>') + '<p class="note">Die großen Kacheln oben und die Statistik zeigen die Sicht von ' + esc(c.pname) + '.</p>'; }
+    if (c.duo) { const db9 = c.duo.b, pb = db9 ? c.pros.find(x => x.id === db9.pid) : null, rb = pb ? RO.findIndex(x => x.p === pb) + 1 : 0; h += '<h2>Gemeinsame Karriere</h2><div class="tiles">' + tile(esc(c.pname) + ' · Weltrangliste', me + '. <small>' + gbp(oom(c.me)) + '</small>') + tile((pb ? esc(pb.name) : 'Mitspieler') + ' · Weltrangliste', pb ? rb + '. <small>' + gbp(oom(pb)) + '</small>' : '–') + (c.duo.x || []).map(m => { const p3 = c.pros.find(x => x.id === m.pid), r3 = p3 ? RO.findIndex(x => x.p === p3) + 1 : 0; return tile(esc(m.name) + ' · Weltrangliste', p3 ? r3 + '. <small>' + gbp(oom(p3)) + '</small>' : '–'); }).join('') + '</div>' + (pb ? '' : '<p class="note">Teile den Link zu dieser Seite mit deinem Mitspieler. Er öffnet „Karriere“ und tritt der gemeinsamen Karriere bei.</p>') + '<p class="note">Die großen Kacheln oben und die Statistik zeigen die Sicht von ' + esc(c.pname) + '.</p>'; }
     if (last && c.idx === 0 && !c.tour) h += '<p class="lead">Saison ' + last.season + ' beendet auf Platz ' + last.rank + '. ' + (last.lost ? 'Du standest nach zwei Saisons nicht in den Top 64 und hast die Tour Card verloren. Über die Q-School hast du eine neue geholt und startest wieder bei £0.' : last.rank <= 64 ? 'Als Top-64-Spieler behältst du deine Tour Card.' : 'Deine Tour Card gilt noch eine Saison.') + '</p>';
     let act = '';
     if (c.tour) act = '<button class="btn pri" data-a="cTour">Zum Turnierbaum</button>' + (c.duo ? duoNextBtn(c) : '');
@@ -3771,9 +3776,9 @@ const L = (function () {
     go(d) { if (S.g && !S.g.over && S.view === 'game') { park(S.g); S.g = null; saveCurrent(); } if (d.v === 'career' && !d.keep) S.cv = 'slots'; S.view = d.v; S.modal = null; render(); },
     cOpen(d) { selSlot(+d.i); S.cs = null; S.rk = 'oom'; S.cv = 'career'; saveData(); render(); },
     cSlots() { S.cv = 'slots'; render(); },
-    async invOpen() { if (!window.fbDuo || !S.duo) return; const m = { t: 'invite' }; S.modal = m; render(); try { m.list = await window.fbDuo.players(); } catch (e) { m.err = 'Spielerliste konnte nicht geladen werden.'; } if (S.modal === m) render(); },
+    async invOpen() { if (!window.fbDuo || !S.duo) return; const m = { t: 'invite' }; S.modal = m; render(); try { m.list = (await window.fbDuo.players()).filter(x => !duoMems(S.duo).some(z => z.uid === x.uid)); } catch (e) { m.err = 'Spielerliste konnte nicht geladen werden.'; } if (S.modal === m) render(); },
     async invPick(d) {
-      const m = S.modal, D = S.duo; if (!m || !D || !D.duo || D.duo.a.uid !== ME_UID || D.duo.b) return;
+      const m = S.modal, D = S.duo; if (!m || !D || !D.duo || D.duo.a.uid !== ME_UID || duoFull(D)) return;
       m.busy = 1; render();
       try {
         if (D.duo.inv && D.duo.inv !== d.u) await window.fbDuo.uninvite(D.duo.inv);
@@ -3910,7 +3915,7 @@ const L = (function () {
     cNew() { if (!S.cs.pid) return; newCareer(S.cs.pid, S.cs.diff, S.cs.len, S.cs.nat); render(); },
     cSet() { S.modal = { t: 'cset' }; render(); },
     cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.msWho = ''; S.duoSt = null; S.modal = { t: 'mystat' }; render(); if (c.duo) duoPubSt(); },
-    async msWho(d) { S.msWho = d.w === 'p' ? 'p' : ''; render(); const c = curCar(); if (S.msWho !== 'p' || !c || !c.duo || !window.fbDuo) return; const o = c.duo.a.uid === ME_UID ? c.duo.b && c.duo.b.uid : c.duo.a.uid; if (!o) return; S.duoStLoad = 1; render(); S.duoSt = await window.fbDuo.getSt(DUOP.split('/')[1], o); S.duoStLoad = 0; if (S.modal && S.modal.t === 'mystat') render(); },
+    async msWho(d) { S.msWho = d.w === 'p' ? 'p' : ''; S.msUid = d.u || ''; S.duoSt = null; render(); const c = curCar(); if (S.msWho !== 'p' || !c || !c.duo || !window.fbDuo) return; const o = d.u; if (!o) return; S.duoStLoad = 1; render(); const st9 = await window.fbDuo.getSt(DUOP.split('/')[1], o); if (S.msUid === o) S.duoSt = st9; S.duoStLoad = 0; if (S.modal && S.modal.t === 'mystat') render(); },
     cQual(d) { S.modal = { t: 'qrace', i: +d.i }; render(); },
     msRes() { S.msRes = !S.msRes; render(); },
     msTi() { S.msTi = !S.msTi; render(); },
