@@ -772,7 +772,9 @@ onAuthStateChanged(auth, async u => {
     invite: (to, duoId) => setDoc(doc(fs, 'invites', to), { from: u.uid, fromName: window.FB_EMAIL, duo: duoId, ts: Date.now() }),
     uninvite: to => deleteDoc(doc(fs, 'invites', to)).catch(() => {}),
     async accept() { const i = window.fbInv; if (!i) return; await setDoc(refDoc, { id: i.duo }); await deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {}); location.reload(); },
-    decline: () => deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {})
+    decline: () => deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {}),
+    pubSt: (duoId, o) => setDoc(doc(fs, 'duos', duoId, 'st', u.uid), { j: JSON.stringify(o), ts: Date.now() }).catch(() => {}),
+    async getSt(duoId, uid2) { try { const d = await getDocFromServer(doc(fs, 'duos', duoId, 'st', uid2)); return d.exists() ? JSON.parse(d.data().j) : null; } catch (e) { try { const d = await getDoc(doc(fs, 'duos', duoId, 'st', uid2)); return d.exists() ? JSON.parse(d.data().j) : null; } catch (e2) { return null; } } }
   };
   onSnapshot(doc(fs, 'invites', u.uid), sn => { window.fbInv = sn.exists() ? sn.data() : null; if (window.__onInv) window.__onInv(); }, () => {});
   /* ältere Konten ohne Namenseintrag nachtragen, damit niemand denselben Namen bekommt */
@@ -1558,6 +1560,7 @@ const L = (function () {
       else { const k = tr.r + ':' + Math.min(pa[0], pa[1]) + ':' + Math.max(pa[0], pa[1]); if (T.ahead && T.ahead[k]) return; (T.ahead || (T.ahead = {}))[k] = { a: pa[0], w: w === 0 ? pa[0] : pa[1], s: legs, v }; } /* vorausgespielt: wird übernommen, sobald die Runde für alle feststeht */
       c.rec = undefined; };
     apply(S.duo); saveDuo(apply);
+    setTimeout(duoPubSt, 1500);
   }
   function duelPush() {
     if (!db || !S.g || !S.g.tour || !S.g.tour.duel) return;
@@ -2264,16 +2267,44 @@ const L = (function () {
     if (!t.qual) { t.md = t.md || [0, 0]; t.md[0] += me.st.points || 0; t.md[1] += me.st.darts || 0; }
     recBoth(c, { stf: t.stf || 0, sets: sets, won: g.winner === mi, lw: me.st.legsWon || 0, ll: op.st.legsWon || 0, s: me.st, opp: pnum(op.id), se: c.season, idx: c.idx, r: tr.r + (t.qual ? 100 : 0), ork: RK.findIndex(x => x.p.id === op.id) + 1, av: av(me), oav: av(op), f: sets ? me.sets : me.legs, a: sets ? op.sets : op.legs });
   }
+  /* eigene Werte in der gemeinsamen Karriere (A = Ersteller, B = Mitspieler) */
+  function duoMine(c) {
+    const D = c && c.duo; if (!D || !ME_UID) return null;
+    const RO = rankBy(c, oom);
+    if (D.a && D.a.uid === ME_UID) { const ro = RO.findIndex(x => x.p.me) + 1; return { name: c.pname, flag: c.me.c, pid: c.me.id, ro, best: Math.min.apply(null, [ro].concat((c.hist || []).map(x => x.rank))), money: oom(c.me), titles: c.titles, majors: c.majors, wcw: c.wcw || 0, rec: c.rec }; }
+    if (D.b && D.b.uid === ME_UID) { const pr = c.pros.find(x => x.id === D.b.pid) || {}, ro = RO.findIndex(x => x.p.id === D.b.pid) + 1, rb = duoRecB(c), ti = (rb && rb.ti) || []; return { name: D.b.name, flag: D.b.c, pid: D.b.pid, ro, best: ro, money: oom(pr), titles: ti.filter(x => { const e = EVENTS[x[1]]; return e && (e.t === 'pc' || e.t === 'et'); }).length, majors: ti.filter(x => { const e = EVENTS[x[1]]; return e && e.t !== 'pc' && e.t !== 'et'; }).length, wcw: 0, rec: rb }; }
+    return null;
+  }
+  /* Statistik aus Sicht des Mitspielers B: seine Spiele, seine Matches im Protokoll (Nr. 127 und -1 getauscht) */
+  function duoRecB(c) {
+    try {
+      const b = c.duo.b, key = (c.rev || 0) + ':' + S.games.length; if (S.recB && S.recB.k === key) return S.recB.r;
+      const pr = c.pros.find(x => x.id === b.pid); if (!pr || !b.lp) return null;
+      const n = +String(b.pid).split(':')[1], sw = k => (k === -1 ? n : k === n ? -1 : k);
+      const cc = Object.assign({}, c, { pid: b.lp, rec: undefined, pname: b.name, titles: 0, majors: 0, hist: [],
+        me: Object.assign({}, c.me, { id: c.me.id, c: b.c, m: pr.m }),
+        pros: c.pros.map(x => (x.id === b.pid ? Object.assign({}, x, { name: c.pname, c: c.me.c, m: c.me.m }) : x)),
+        log: (c.log || []).map(x => { const y = x.slice(); y[3] = sw(y[3]); y[4] = sw(y[4]); return y; }), tour: null });
+      recInit(cc); S.recB = { k: key, r: cc.rec || null }; return S.recB.r;
+    } catch (e) { return null; }
+  }
+  function duoPubSt() { try { const c = S.duo; if (!c || !window.fbDuo || !c.duo) return; if (!c.rec) recInit(c); const m = duoMine(c); if (m && m.rec) window.fbDuo.pubSt(DUOP.split('/')[1], m); } catch (e) {} }
   function vMyStats() {
-    const c = curCar(); if (!c || !c.rec) return '';
+    const c0 = curCar(); if (!c0) return '';
+    const mine = c0.duo ? duoMine(c0) : null, PV = c0.duo ? (S.msWho === 'p' ? S.duoSt : mine) : null;
+    const pD = c0.duo && c0.duo.b ? (c0.duo.a.uid === ME_UID ? { name: c0.duo.b.name } : { name: c0.pname }) : null;
+    const whoChips = pD ? '<div class="chips" style="margin-top:12px"><button class="chip ' + (S.msWho !== 'p' ? 'on' : '') + '" data-a="msWho" data-w="">Ich</button><button class="chip ' + (S.msWho === 'p' ? 'on' : '') + '" data-a="msWho" data-w="p">' + esc(pD.name) + '</button></div>' : '';
+    if (S.msWho === 'p' && !PV) return '<div class="pf"><div class="pfh"><div><b>' + esc(pD ? pD.name : 'Mitspieler') + '</b><small>Statistik deines Mitspielers</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>' + whoChips + '<p class="note">' + (S.duoStLoad ? 'Lädt …' : 'Dein Mitspieler hat noch keine Statistik geteilt. Sie erscheint, sobald er ein Match gespielt oder seine Statistik geöffnet hat.') + '</p></div>';
+    const c = PV ? Object.assign({}, c0, { rec: PV.rec, me: Object.assign({}, c0.me, { c: PV.flag, id: PV.pid }), pname: PV.name, titles: PV.titles, majors: PV.majors, hist: [], wcw: PV.wcw || 0 }) : c0;
+    if (!c || !c.rec) return '';
     const sns = Object.keys(c.rec.se).map(Number).sort((x, y) => y - x); if (sns.indexOf(c.season) < 0) sns.unshift(c.season);
     const tab = S.msTab === 'all' || sns.indexOf(+S.msTab) >= 0 ? S.msTab : c.season, all = tab === 'all', R = all ? c.rec.all : c.rec.se[tab] || REC0();
-    const RO = rankBy(c, oom), ro = RO.findIndex(x => x.p.me) + 1, best = Math.min.apply(null, [ro].concat((c.hist || []).map(x => x.rank)));
+    let RO = rankBy(c0, oom), ro = RO.findIndex(x => x.p.me) + 1, best = Math.min.apply(null, [ro].concat((c.hist || []).map(x => x.rank))); if (PV) { ro = PV.ro; best = PV.best; }
     const pOf = k => (k < 0 ? c.me : c.pros.find(x => x.id === 'pro:' + k)) || { id: '', name: '?' };
     const rnm = e => evRn(EVENTS[e[3]], e[4]);
     const n = R.w + R.l, pct = (a, b) => (b ? Math.round(a / b * 100) + ' %' : '–');
-    let h = '<div class="pf"><div class="pfh"><span class="pff">' + flag(c.me.c) + '</span><div><b>' + esc(c.pname) + '</b><small>Meine Statistik · Karriere</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
-    h += '<div class="tiles">' + tile('Weltrangliste', ro + '.') + tile('Beste Platzierung', best + '.') + tile('Preisgeld, 2 Saisons', gbp(oom(c.me))) + '<div class="tile clk tsel' + (S.msTi ? ' on' : '') + '" data-a="msTi"><b>' + c.titles + '</b><span>Turniersiege ›</span></div><div class="tile clk tsel' + (S.msTi ? ' on' : '') + '" data-a="msTi"><b>' + c.majors + '</b><span>Major-Siege ›</span></div>' + tile('Saisons', c.season) + (c.wcw ? tile('World-Cup-Siege', c.wcw) : '') + '</div>';
+    let h = '<div class="pf"><div class="pfh"><span class="pff">' + flag(c.me.c) + '</span><div><b>' + esc(c.pname) + '</b><small>' + (S.msWho === 'p' && PV ? 'Statistik deines Mitspielers' : 'Meine Statistik · Karriere') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>' + whoChips;
+    h += '<div class="tiles">' + tile('Weltrangliste', ro + '.') + tile('Beste Platzierung', best + '.') + tile('Preisgeld, 2 Saisons', gbp(PV ? PV.money : oom(c.me))) + '<div class="tile clk tsel' + (S.msTi ? ' on' : '') + '" data-a="msTi"><b>' + c.titles + '</b><span>Turniersiege ›</span></div><div class="tile clk tsel' + (S.msTi ? ' on' : '') + '" data-a="msTi"><b>' + c.majors + '</b><span>Major-Siege ›</span></div>' + tile('Saisons', c.season) + (c.wcw ? tile('World-Cup-Siege', c.wcw) : '') + '</div>';
     if (S.msTi) {
       const ti = (c.rec.ti || []).slice().sort((x, y) => y[0] * NSLOT + y[1] - (x[0] * NSLOT + x[1]));
       h += '<h2>Turniersiege</h2>' + (ti.length ? '<div class="list sm">' + ti.map(x => { const e = EVENTS[x[1]], mj = e.t !== 'pc' && e.t !== 'et', o = pOf(x[3]); return '<div class="li"><div><b>' + (mj ? '🏆 ' : '') + evNm(x[1], x[10]) + ' <small class="mut2">Saison ' + x[0] + '</small></b><span>Finale gegen ' + (o.id ? fl(o.id) : '') + esc(o.name) + ' · ' + x[4] + ':' + x[5] + (x[8] ? ' Sätze' : '') + (x[6] ? ' · Ø ' + (x[6] / 10).toFixed(1) + ' gegen ' + (x[7] / 10).toFixed(1) : '') + '</span></div><div class="r"><span class="gold">' + (x[2] ? 'Ø ' + (x[2] / 10).toFixed(1) : '–') + '</span><br><span>im Turnier</span></div></div>'; }).join('') + '</div>' : '<p class="note">Noch kein Turniersieg.</p>') +
@@ -2291,7 +2322,7 @@ const L = (function () {
     const row = (lb, e, val) => '<div class="li"><div><b>' + lb + '</b><span>' + (e ? (pOf(e[1]).id ? fl(pOf(e[1]).id) : '') + esc(pOf(e[1]).name) + (e[5] ? ' (#' + e[5] + (e[8] ? ' heute' : '') + ')' : '') + ' · ' + evNm(e[3], e[11]) + ' · ' + rnm(e) + (all ? ' · Saison ' + e[2] : '') : 'noch keiner') + '</span></div><div class="r">' + (e ? '<span class="gold">' + val(e) + '</span><br><span>' + e[9] + ':' + e[10] + (e[6] ? ' · Ø ' + (e[6] / 10).toFixed(1) + ' gegen ' + (e[7] / 10).toFixed(1) : '') + '</span>' : '–') + '</div></div>';
     h += '<h2>Rekorde</h2><div class="list sm">' + row('Höchster Sieg (bestplatzierter Gegner)', R.bw, e => '#' + e[5]) + row('Tiefste Niederlage (schlechtestplatzierter Gegner)', R.wl, e => '#' + e[5]) + row('Niedrigster Average bei einem Sieg', R.la, e => 'Ø ' + (e[6] / 10).toFixed(1)) + row('Höchster Average bei einer Niederlage', R.hl, e => 'Ø ' + (e[6] / 10).toFixed(1)) + row('Höchster Average in einem Match', R.ha, e => 'Ø ' + (e[6] / 10).toFixed(1)) + row('Tiefster Average in einem Match', R.lo, e => 'Ø ' + (e[6] / 10).toFixed(1)) + '</div>';
     if (c.rec.est) h += '<p class="note">Matches von vor diesem Update sind nachgetragen: Bei ihnen steht der heutige Ranglistenplatz des Gegners („heute“), und die Wurfdaten stammen aus allen gespeicherten Spielen dieses Spielers gegen Profis.</p>';
-    return h + '<div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + c.me.id + '">Form und letzte Spiele</button></div></div>';
+    return h + (S.msWho === 'p' ? '</div>' : '<div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + c.me.id + '">Form und letzte Spiele</button></div></div>');
   }
   function logTour(c, t, idx) {
     if (t.wc) return;
@@ -3878,7 +3909,8 @@ const L = (function () {
     csOpt(d) { S.cs[d.k] = JSON.parse(d.val); render(); },
     cNew() { if (!S.cs.pid) return; newCareer(S.cs.pid, S.cs.diff, S.cs.len, S.cs.nat); render(); },
     cSet() { S.modal = { t: 'cset' }; render(); },
-    cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.modal = { t: 'mystat' }; render(); },
+    cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.msWho = ''; S.duoSt = null; S.modal = { t: 'mystat' }; render(); if (c.duo) duoPubSt(); },
+    async msWho(d) { S.msWho = d.w === 'p' ? 'p' : ''; render(); const c = curCar(); if (S.msWho !== 'p' || !c || !c.duo || !window.fbDuo) return; const o = c.duo.a.uid === ME_UID ? c.duo.b && c.duo.b.uid : c.duo.a.uid; if (!o) return; S.duoStLoad = 1; render(); S.duoSt = await window.fbDuo.getSt(DUOP.split('/')[1], o); S.duoStLoad = 0; if (S.modal && S.modal.t === 'mystat') render(); },
     cQual(d) { S.modal = { t: 'qrace', i: +d.i }; render(); },
     msRes() { S.msRes = !S.msRes; render(); },
     msTi() { S.msTi = !S.msTi; render(); },
