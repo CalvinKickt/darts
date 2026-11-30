@@ -688,7 +688,9 @@ $('fbreg').onclick = async () => { const c = creds(); if (!c) return; if (!slugO
   try { const d = await getDoc(nref(slugOf(c.n))); if (d.exists()) { msg('Diesen Namen gibt es schon. Tippe auf „Anmelden“.', 1); return; } } catch (e) {}
   try { const r = await createUserWithEmailAndPassword(auth, c.m, c.p); try { await updateProfile(r.user, { displayName: c.n }); } catch (e) {} try { await setDoc(nref(slugOf(c.n)), { uid: r.user.uid, mail: c.m }); } catch (e) {} } catch (e) { msg(errTxt(e), 1); } };
 $('fbp').addEventListener('keydown', e => { if (e.key === 'Enter') $('fblog').click(); });
-window.fbSignOut = () => signOut(auth).then(() => location.reload());
+/* Lokale Zwischenspeicher gehören immer genau einem Konto */
+const clearLocal = keepOwner => { try { Object.keys(localStorage).forEach(k => { if (k.indexOf('darts.') === 0 && !(keepOwner && k === 'darts.owner')) localStorage.removeItem(k); }); } catch (e) {} };
+window.fbSignOut = () => { clearLocal(false); signOut(auth).then(() => location.reload()); };
 getRedirectResult(auth).catch(e => msg('Anmeldung fehlgeschlagen: ' + (e.code || e.message), 1));
 
 let started = false;
@@ -699,6 +701,14 @@ onAuthStateChanged(auth, async u => {
   }
   const em = (u.email || '').toLowerCase();
   if (!started) {
+    /* anderes Konto als beim letzten Mal in diesem Browser: lokale Daten verwerfen und neu laden, damit nichts vom vorherigen Konto übernommen wird */
+    let prevOwner = null, hasLocal = false;
+    try { prevOwner = localStorage.getItem('darts.owner'); hasLocal = Object.keys(localStorage).some(k => k.indexOf('darts.') === 0 && k !== 'darts.owner'); } catch (e) {}
+    if (prevOwner !== u.uid) {
+      clearLocal(false);
+      try { localStorage.setItem('darts.owner', u.uid); } catch (e) {}
+      if (hasLocal) { location.reload(); return; }
+    }
     /* gesperrt? */
     let blocked = false;
     try { blocked = (await getDocFromServer(doc(fs, 'blocked', u.uid))).exists(); } catch (e) { try { blocked = (await getDoc(doc(fs, 'blocked', u.uid))).exists(); } catch (e2) {} }
