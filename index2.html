@@ -2645,7 +2645,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v2</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v3</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -2964,12 +2964,18 @@ const L = (function () {
     const car = tr.k === 'career' || tr.k === 'next', cc = car ? carAt(tr.s) : null, t = car ? (tr.k === 'next' && cc && cc.next ? cc.next.tour : cc && cc.tour) : S.data.tour;
     let RR = t && t.rounds; if (t && !RR[tr.r] && cc && cc.duo) { try { RR = projAhead(t).V; } catch (e) {} } /* vorausgespielte Runde: Spiele der anderen aus der Vorausberechnung */
     if (!t || !RR || !RR[tr.r]) return '';
+    if (cc && cc.duo && t.ahead) { /* schon vorausgespielte Matches der Mitspieler in dieser Runde einblenden */
+      RR = RR.slice(); RR[tr.r] = RR[tr.r].map(m => { if (m.w >= 0 || m.a < 0 || m.b < 0) return m; const ak = t.ahead[tr.r + ':' + Math.min(m.a, m.b) + ':' + Math.max(m.a, m.b)]; if (!ak) return m; const fl = ak.a !== m.a; return Object.assign({}, m, { w: ak.w, s: fl ? [ak.s[1], ak.s[0]] : ak.s.slice(), v: ak.v ? (fl ? [ak.v[1], ak.v[0]] : ak.v.slice()) : m.v, q: ak.q ? (fl ? ak.q.replace(/[01]/g, ch => (ch === '0' ? '1' : '0')) : ak.q) : m.q }); });
+    }
+    const huIds = cc && cc.duo ? [cc.me.id].concat(duoMems(cc).map(m => m.pid)).filter(id => id !== myPid()) : [];
     const RK = cc && !t.wc ? rankBy(cc, oom) : null, rk = i => (RK ? RK.findIndex(x => x.p.id === t.players[i].id) + 1 : 0);
     const key = M => (RK ? Math.min(rk(M.a), rk(M.b)) : -Math.max(t.players[M.a].bot || 0, t.players[M.b].bot || 0));
     const all = RR[tr.r].map((M, i) => ({ M, i })).filter(x => x.i !== tr.m && x.M.a >= 0 && x.M.b >= 0 && x.M.w >= 0 && x.M.s).sort((x, y) => key(x.M) - key(y.M));
     const ingr = t.gr && tr.r < t.gr.md, myM = RR[tr.r][tr.m], myG = ingr ? t.gr.groups.find(G => G.indexOf(myM.a) >= 0) : null;
     const sib = ingr ? RR[tr.r].findIndex((m, i) => i !== tr.m && myG && myG.indexOf(m.a) >= 0) : t.seeds && tr.r === 0 ? -1 : tr.m ^ 1, nxo = all.find(x => x.i === sib);
-    const oth = nxo ? [nxo].concat(all.filter(x => x !== nxo).slice(0, 7)) : all.slice(0, 8);
+    const isHu = x => huIds.indexOf(t.players[x.M.a].id) >= 0 || huIds.indexOf(t.players[x.M.b].id) >= 0;
+    const mates = all.filter(x => x !== nxo && isHu(x));
+    const oth = (nxo ? [nxo] : []).concat(mates, all.filter(x => x !== nxo && !isHu(x)).slice(0, Math.max(0, 8 - (nxo ? 1 : 0) - mates.length)));
     if (!oth.length) return '';
     const cfg = L.tourCfg(t, tr.r), sets = cfg.sets > 1, fk = tr.k + ':' + tr.r + ':' + tr.m;
     let k = g.legNo - 1, run = false;
@@ -2991,7 +2997,7 @@ const L = (function () {
       const lead = fin ? (M.w === M.a ? 0 : 1) : v[0] !== v[1] ? (v[0] > v[1] ? 0 : 1) : sets && sc.l[0] !== sc.l[1] ? (sc.l[0] > sc.l[1] ? 0 : 1) : -1;
       const fv = fin ? M.s : v;
       const nm = (i, o) => '<span class="' + (lead === o ? 'ld' : '') + '">' + fl(t.players[i].id) + esc(t.players[i].name) + (fin && M.v && M.v[o] ? ' <small>Ø ' + (M.v[o] / 10).toFixed(1) + '</small>' : RK ? ' <small>#' + rk(i) + '</small>' : '') + '</span>';
-      h += '<div class="tk ' + (fin ? 'fin' : '') + (x === nxo ? ' nxo' : '') + '">' + nm(M.a, 0) + '<b><s' + gl(0) + '>' + fv[0] + (sets && !fin ? '<i>' + sc.l[0] + '</i>' : '') + '</s><u>:</u><s' + gl(1) + '>' + fv[1] + (sets && !fin ? '<i>' + sc.l[1] + '</i>' : '') + '</s></b>' + nm(M.b, 1) + '<em>' + (fin ? 'Ende' : '') + '</em>' + (x === nxo ? '<p>' + (ingr ? '▲ Das andere Spiel in deiner Gruppe' : '▲ Der Sieger ist dein nächster Gegner') + '</p>' : '') + '</div>';
+      h += '<div class="tk ' + (fin ? 'fin' : '') + (x === nxo || mates.indexOf(x) >= 0 ? ' nxo' : '') + '">' + nm(M.a, 0) + '<b><s' + gl(0) + '>' + fv[0] + (sets && !fin ? '<i>' + sc.l[0] + '</i>' : '') + '</s><u>:</u><s' + gl(1) + '>' + fv[1] + (sets && !fin ? '<i>' + sc.l[1] + '</i>' : '') + '</s></b>' + nm(M.b, 1) + '<em>' + (fin ? 'Ende' : '') + '</em>' + (x === nxo ? '<p>' + (ingr ? '▲ Das andere Spiel in deiner Gruppe' : '▲ Der Sieger ist dein nächster Gegner') + '</p>' : mates.indexOf(x) >= 0 ? '<p>▲ Spiel deines Mitspielers</p>' : '') + '</div>';
     }
     return h + '</div>' + (sets ? '<p>Große Zahl: Sätze · kleine Zahl: Legs im laufenden Satz</p>' : '') + '</div>';
   }
