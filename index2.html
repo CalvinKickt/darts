@@ -1310,7 +1310,7 @@ const L = (function () {
   }
   function natOf(id) {
     if (/^team:/.test(id)) return id.slice(5);
-    if (/^pro:\d+$/.test(id)) { const r = ROSTER[+id.slice(4)]; if (r) return r[1]; const c0 = curCar(), p0 = c0 && c0.pros && c0.pros.find(x => x.id === id); return (p0 && p0.c) || ''; }
+    if (/^pro:\d+$/.test(id)) { const c0 = curCar(), p0 = c0 && c0.pros && c0.pros.find(x => x.id === id); if (p0 && p0.hu) return p0.c || ''; const r = ROSTER[+id.slice(4)]; if (r) return r[1]; return (p0 && p0.c) || ''; }
     const c = curCar();
     return c && c.me && c.me.id === id ? (c.me.c || '') : '';
   }
@@ -1624,7 +1624,9 @@ const L = (function () {
       if (!snap.metadata.fromCache) S.duoOk = 1;
       if (!snap.exists) { if (S.duo && !snap.metadata.fromCache && !duoBusy) { S.duo = null; S.duoBase = 0; S.duoLast = ''; } soft(); return; }
       const d = snap.data(); if (S.duo && (d.rev || 0) === S.duoBase) return;
-      S.duo = clone(d); S.duoBase = d.rev || 0; S.duoLast = duoJSON(S.duo); duoLiveSub(); soft();
+      S.duo = clone(d); S.duoBase = d.rev || 0; S.duoLast = duoJSON(S.duo); duoLiveSub();
+      try { if (S.duo.duo && S.duo.duo.a.uid === ME_UID && duoFixGone(S.duo)) { S.duoLast = ''; saveDuo(c9 => { duoFixGone(c9); }); } } catch (e) {}
+      soft();
     }, () => { if (window.fbDuo && DUOP !== 'duos/' + ME_UID) { window.fbDuo.clearRef().then(() => location.reload()); return; } S.duoErr = 1; S.duoOk = 1; soft(); });
     db.doc(DUELP).onSnapshot(snap => {
       if (snap.metadata.hasPendingWrites || !snap.exists) return;
@@ -2671,7 +2673,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v7</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v8</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3674,12 +3676,22 @@ const L = (function () {
     if (isA) return '<h2>Mitspieler</h2>' + (ms.length ? '<div class="list" style="margin-top:0">' + ms.map(m => '<div class="li"><div><b>' + flag(m.c) + esc(m.name) + '</b><span>Spielt in dieser Karriere mit</span></div><button class="btn sm dng" style="width:auto;flex:none" data-a="duoKick" data-u="' + esc(m.uid) + '" data-n="' + esc(m.name) + '">Entfernen</button></div>').join('') + '</div>' : '<p class="note" style="margin-top:0">Noch keine Mitspieler.</p>');
     return '<h2>Gemeinsame Karriere</h2><div class="list" style="margin-top:0"><div class="li"><div><b>Karriere verlassen</b><span>Du spielst dann nicht mehr mit. Dein Spieler wird zu einem Bot.</span></div><button class="btn sm dng" style="width:auto;flex:none" data-a="duoLeave">Verlassen</button></div></div>';
   }
+  function duoRestorePro(c, p) { /* Platz eines Aussteigers: wieder der ursprüngliche Profi bzw. der freie Mitspieler-Platz, ohne seine Preisgelder */
+    const r = ROSTER[+String(p.id).slice(4)];
+    p.name = r ? r[0] : 'Mitspieler'; delete p.c; if (!r) p.ph = 1; p.m = zeros(); p.cs = c.season;
+    [c.tour, c.next && c.next.tour].forEach(t => { if (t) t.players.forEach(q => { if (q.id === p.id) q.name = p.name; }); });
+  }
+  function duoFixGone(c) { /* frühere Aussteiger, die noch unter ihrem Namen als Bot geführt werden */
+    if (!c || !c.duo || !c.pros) return false; const mem = {}; duoMems(c).forEach(m => { mem[m.pid] = 1; }); let ch = false;
+    c.pros.forEach(p => { if (p.hu || mem[p.id]) return; const r = ROSTER[+String(p.id).slice(4)]; if (r ? p.name !== r[0] : !p.ph && p.name !== 'Mitspieler') { duoRestorePro(c, p); ch = true; } });
+    return ch;
+  }
   function duoRemoveMem(c, u2) { /* Mitspieler entfernen: sein Profi spielt ab jetzt als Bot weiter */
     const D = c && c.duo; if (!D) return; let m = null;
     if (D.b && D.b.uid === u2) { m = D.b; D.b = D.x && D.x.length ? D.x.shift() : null; }
     else if (D.x) { const i = D.x.findIndex(z => z.uid === u2); if (i >= 0) { m = D.x[i]; D.x.splice(i, 1); } }
     if (!m) return;
-    const p = c.pros.find(x => x.id === m.pid); if (p) delete p.hu;
+    const p = c.pros.find(x => x.id === m.pid); if (p) { delete p.hu; duoRestorePro(c, p); }
     [c.tour, c.next && c.next.tour].forEach(t => { if (!t) return; t.players.forEach(q => { if (q.id === m.pid) q.bot = p ? p.sk : 45; }); try { L.tourAdvance(t); } catch (e) {} });
   }
   function vCSet() {
