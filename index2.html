@@ -618,7 +618,7 @@ import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signI
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, getDocFromServer, setDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit, where } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 const DOM = '@spieler.mirko-darts.app';
-const ADMINS = ['gw2bGhmDifeeSFtrtXg36Q14HAr1', '0ScXutKY4yMYAgBd6uyBAm4MhAs1']; /* Konten von Calvin Braem */
+const ADMINS = ['0ScXutKY4yMYAgBd6uyBAm4MhAs1']; /* Konten von Calvin Braem */
 const slugOf = n => String(n || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const nameMail = n => slugOf(n) + DOM;
 const app = initializeApp({
