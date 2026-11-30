@@ -272,7 +272,7 @@ body{background:radial-gradient(50% 55% at 18% 0,rgba(245,197,66,.10),transparen
 @keyframes boomf{0%,75%{opacity:1}100%{opacity:0}}
 .cf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear both}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
-@media (max-width:700px){.scrow{flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(3,1fr);flex:none;width:100%}}
+@media (max-width:700px){.scrow{flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(4,1fr);flex:none;width:100%}}
 @media (max-width:520px){.stats div{min-width:0;padding:5px 2px}.stats b{font-size:18px}.stats span{font-size:9px;letter-spacing:0}.scrow{gap:8px}.stats{justify-content:flex-start}.pc.tv .pn{font-size:18px}.now{display:none}}
 
 /* Wettbewerb */
@@ -2709,7 +2709,7 @@ const L = (function () {
       }
       const log = (p.log || []).slice(-8).map(x => '<span class="' + (x.b ? 'bu' : x.t >= 100 ? 'hi' : '') + '">' + (x.b ? 'Bust' : x.t) + '</span>').join('');
       h += '<section class="pc tv ' + (act ? 'act' : '') + (i === S.flash ? ' pop' : '') + '"><div class="pn"><span>' + (i === g.starter ? '<i class="st" title="Beginnt das Leg"></i>' : '') + fl(p.id) + esc(p.name) + (p.mn ? ' <small class="thr">' + esc(thr(p)) + '</small>' : '') + (p.bot ? '<i class="botb">Bot ' + Math.round(p.bot) + '</i>' : '') + '</span><span class="bds">' + (act ? '<span class="now">Am Wurf</span>' : '') + legBadges(g, p) + '</span></div>' +
-        '<div class="scrow"><div class="sc">' + p.score + '</div><div class="stats"><div><b>' + avg(st) + '</b><span>Average</span></div><div><b>' + st.darts + '</b><span>Darts</span></div><div><b>' + (st.hiTurn || '–') + '</b><span>Beste</span></div></div></div>' +
+        '<div class="scrow"><div class="sc">' + p.score + '</div><div class="stats"><div><b>' + avg(st) + '</b><span>Average</span></div><div><b>' + (p.legDarts ? fmt((g.cfg.start - p.score) / p.legDarts * 3) : '–') + '</b><span>Leg-Avg</span></div><div><b>' + (p.legDarts || 0) + '</b><span>Leg-Darts</span></div><div><b>' + (st.hiTurn || '–') + '</b><span>Beste</span></div></div></div>' +
         (act && md ? '<div class="mdart"><i></i>Match Dart</div>' : '') + (act && curInput() !== 'sum' ? turnChips(g) : '') + '<div class="log">' + (log || '<em>Noch keine Aufnahme</em>') + '</div>' + hint + '</section>';
     });
     return h + '</div>';
