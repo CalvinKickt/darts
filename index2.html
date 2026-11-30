@@ -1168,7 +1168,7 @@ const L = (function () {
     for (let i = 0; i < idx.length; i += 2) r0.push({ a: idx[i], b: idx[i + 1], w: -1, s: null });
     return Object.assign({}, o, { rounds: [r0], done: false, champ: -1 });
   }
-  const tourTotal = t => (t.gr ? t.gr.md + Math.round(Math.log2(t.gr.ko.length * 2)) : Math.ceil(Math.log2(t.players.length) - 1e-9));
+  const tourTotal = t => (t.qk ? t.qk : t.gr ? t.gr.md + Math.round(Math.log2(t.gr.ko.length * 2)) : Math.ceil(Math.log2(t.players.length) - 1e-9));
   /* Gruppenphase: gr = { groups: [[Spielerindex,…],…], ko: [[Ref, Ref],…], adv }, Ref = { g, p } (Gruppe, Platz) oder { i } (gesetzt) */
   function grInit(gr) {
     const size = gr.groups[0].length, days = size === 4 ? [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]] : [[[0, 1]], [[0, 2]], [[1, 2]]];
@@ -1239,7 +1239,7 @@ const L = (function () {
       if (wait) return;
       if (t.gr && r < t.gr.md - 1) { t.rounds.push(t.gr.sched[r + 1].map(x => ({ a: x[0], b: x[1], w: -1, s: null }))); continue; }
       if (t.gr && r === t.gr.md - 1) { const T = grTable(t), rs = x => (x.i !== undefined ? x.i : T[x.g][x.p].i); t.rounds.push(t.gr.ko.map(k => ({ a: rs(k[0]), b: rs(k[1]), w: -1, s: null }))); continue; }
-      if (R.length === 1) { t.done = true; t.champ = R[0].w; return; }
+      if (R.length === 1 || (t.qk && t.rounds.length >= t.qk)) { t.done = true; t.champ = R[0].w; return; } /* qk: mehrere 4er-Qualis, nach 2 Runden fertig */
       const nx = [];
       if (t.seeds && r === 0) R.forEach((m, i) => nx.push({ a: t.seeds[i], b: m.w, w: -1, s: null }));
       else for (let i = 0; i < R.length; i += 2) nx.push({ a: R[i].w, b: R[i + 1].w, w: -1, s: null });
@@ -1515,19 +1515,28 @@ const L = (function () {
     if (c.next) return '<button class="btn" data-a="cNext">Vorgezogen: ' + esc(EVENTS[c.next.idx].name) + ' ›</button>';
     if (c.idx + 1 >= NSLOT) return '';
     const D = duoView(c.tour); if (D && !D.out) return '';
-    return '<button class="btn" data-a="duoPre">' + esc(EVENTS[c.idx + 1].name) + ' schon spielen</button><small>Du hast im laufenden Turnier kein Match mehr. Das nächste Turnier wird jetzt ausgelost, und du spielst, bis du auf deinen Mitspieler triffst.</small>';
+    return '<button class="btn" data-a="duoPre">Nächstes Turnier schon spielen</button><small>Du hast im laufenden Turnier kein Match mehr. Das nächste Turnier, für das du qualifiziert bist, wird jetzt ausgelost, und du spielst, bis du auf deinen Mitspieler triffst. Turniere ohne dich werden übersprungen.</small>';
   }
   function duoPreStart() {
     const c = curCar(), me = myPid(); if (!c || !c.duo || !c.tour || c.next || c.idx + 1 >= NSLOT || !me) return;
     const D = duoView(c.tour); if (D && !D.out) return;
-    const cc = clone(c), g0 = S.gain, s0 = S.seasonEnd, p0 = S.plShow; cc.idx = c.idx + 1; cc.tour = null;
-    try { startEvent(cc); } catch (e) {}
+    const g0 = S.gain, s0 = S.seasonEnd, p0 = S.plShow; let found = null, why = '', skipped = [];
+    for (let j = c.idx + 1; j < NSLOT; j++) {
+      if (EVENTS[j].t === 'wm') { why = 'Die WM kann nicht vorgezogen werden.'; break; }
+      const cc = clone(c); cc.idx = j; cc.tour = null; delete cc.next;
+      try { startEvent(cc); } catch (e) {}
+      const t = cc.tour, inF = !!(t && cc.idx === j && t.players.some(p => p.id === me && !p.bot));
+      if (inF && t.qual) { why = 'Für ' + esc(EVENTS[j].name) + ' musst du erst durch die Qualifikation. Das geht erst, wenn das laufende Turnier beendet ist.'; break; }
+      if (inF) { found = { idx: j, tour: t, side: cc.side || [], sideA: cc.sideA || null, pl: cc.pl || null }; break; }
+      skipped.push(EVENTS[j].name); /* nicht qualifiziert: dieses Turnier überspringen */
+    }
     S.gain = g0; S.seasonEnd = s0; S.plShow = p0;
-    const t = cc.tour;
-    if (!t || t.qual || cc.idx !== c.idx + 1 || !t.players.some(p => p.id === me && !p.bot)) { S.pcMsg = '<p class="note pcm">Für ' + esc(EVENTS[c.idx + 1].name) + ' bist du nach jetzigem Stand nicht im Feld. Es wird erst ausgespielt, wenn das laufende Turnier beendet ist.</p>'; S.view = 'career'; render(); return; }
-    c.next = { idx: c.idx + 1, tour: t, side: cc.side || [], sideA: cc.sideA || null, pl: cc.pl || null };
+    if (!found) { S.pcMsg = '<p class="note pcm">' + (why || 'In dieser Saison gibt es nach jetzigem Stand kein weiteres Turnier, für das du qualifiziert bist.') + '</p>'; S.view = 'career'; render(); return; }
+    c.next = found;
+    if (skipped.length) S.pcMsg = '<p class="note pcm">Übersprungen, weil du nicht qualifiziert bist: ' + esc(skipped.join(', ')) + '.</p>';
     saveData(); S.tv = 'next'; S.view = 'tour'; render();
   }
+
   function duelKeyFor(c, t, pm) { if (!c || !c.duo || !c.duo.b || !pm) return ''; const M = t.rounds[pm.r][pm.m], ids = [c.me.id].concat(duoMems(c).map(m => m.pid)), A = t.players[M.a], B = t.players[M.b]; return ids.indexOf(A.id) >= 0 && ids.indexOf(B.id) >= 0 && !A.bot && !B.bot ? [c.season, t.name, t.stf || 0, t.qual ? 'q' : 'h', pm.r, pm.m].join(':') : ''; }
   function duoQuiet(c) { if (c && c.duo && myPid() !== c.me.id) { S.gain = null; S.seasonEnd = null; S.plShow = 0; } }
   const duoJSON = c => { const r = c.rec; c.rec = undefined; const s = JSON.stringify(c); c.rec = r; return s; }; /* eigene Statistik wird je Gerät berechnet und nicht geteilt */
@@ -2531,6 +2540,16 @@ const L = (function () {
     }
     if (ev.t === 'et') {
       const others = allP(c).filter(p => q.field.indexOf(p) < 0);
+      if (c.duo) { /* gemeinsame Karriere: jeder, der nicht direkt dabei ist, bekommt eine eigene 4er-Quali gegen 3 Bots */
+        const need = [c.me].concat(duoHum(c)).filter(p => q.field.indexOf(p) < 0);
+        if (need.length) {
+          const bots = shuffle(others.filter(p => p !== c.me && !p.hu)), pl = [], lg = LEGS[c.len].pc[0];
+          need.forEach((hp, k) => { pl.push(hp); bots.slice(k * 3, k * 3 + 3).forEach(b => pl.push(b)); });
+          const t = L.mkTour({ name: ev.name + ' · Qualifikation', players: pl.map(tp), order: pl.map((_, i) => i), legs: [lg, lg], start: 501, out: 'double', prize: [0, 0, 0], qual: true, qk: 2, qs: q.seeds.map(p => p.id), qp: q.pt.map(p => p.id) });
+          L.tourAdvance(t); c.tour = t; return;
+        }
+        c.tour = mkET(c, ev, q.seeds, q.pt, pickQ(others.filter(p => !p.hu), 16)); L.tourAdvance(c.tour); return;
+      }
       if (q.field.indexOf(c.me) >= 0) { c.tour = mkET(c, ev, q.seeds, q.pt, pickQ(others, 16)); L.tourAdvance(c.tour); return; }
       const opp = shuffle(others.filter(p => p !== c.me && !p.hu)).slice(0, 3), lg = LEGS[c.len].pc[0];
       const t = L.mkTour({ name: ev.name + ' · Qualifikation', players: [c.me].concat(opp).map(tp), legs: [lg, lg], start: 501, out: 'double', prize: [0, 0, 0], qual: true, qs: q.seeds.map(p => p.id), qp: q.pt.map(p => p.id) });
@@ -2545,11 +2564,13 @@ const L = (function () {
     const t = c.tour, idx = c.idx, ev = EVENTS[idx], mi = t.players.findIndex(p => isMine(c, p));
     if (t.watch) { c.tour = null; closeEvent(c, t, idx); S.gain = null; if (c === curCar()) S.plShow = 1; return; }
     if (t.qual) {
-      const won = t.champ === mi, by = {};
+      const by = {};
       allP(c).forEach(p => { by[p.id] = p; });
       const seeds = t.qs.map(id => by[id]).filter(Boolean), pt = t.qp.map(id => by[id]).filter(Boolean);
-      const others = allP(c).filter(p => p !== c.me && seeds.indexOf(p) < 0 && pt.indexOf(p) < 0), qs = pickQ(others, won ? 15 : 16);
-      if (won) qs.push(c.me);
+      const qwin = t.qk ? (t.rounds[t.qk - 1] || []).map(m => m.w) : [t.champ]; /* Sieger jeder 4er-Quali */
+      const winners = t.players.map((p, i) => ({ p, i })).filter(x => !x.p.bot && qwin.indexOf(x.i) >= 0).map(x => by[x.p.id]).filter(Boolean);
+      const won = winners.indexOf(c.me) >= 0;
+      const others = allP(c).filter(p => p !== c.me && !p.hu && seeds.indexOf(p) < 0 && pt.indexOf(p) < 0), qs = pickQ(others, 16 - winners.length).concat(winners);
       logTour(c, t, idx);
       const m = mkET(c, ev, seeds, pt, qs); m.fromQ = true;
       L.tourAdvance(m); c.tour = null;
@@ -2673,7 +2694,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v8</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v10</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3379,7 +3400,7 @@ const L = (function () {
     if (BA) {
       h += '<div class="tact bra"><span><em class="lvd">●</em> ' + (t.watch ? 'Der Abend läuft – du bist nicht dabei' : 'Das Turnier läuft weiter') + '</span><b>' + rn(BA.r) + '</b><small class="archn">' + (BA.ph === 'adv' ? 'Die Sieger rücken vor' : lenTxt(L.tourCfg(t, BA.r))) + '</small><button class="btn" data-a="brSkip">Überspringen</button></div>';
     } else if (t.done) {
-      const meWon = !t.players[t.champ].bot;
+      const meWon = t.qk ? (t.rounds[t.qk - 1] || []).some(m => { const p9 = t.players[m.w]; return p9 && p9.id === myPid(); }) : !t.players[t.champ].bot;
       h += '<div class="tact"><span>' + (t.qual ? (meWon ? 'Qualifiziert für das Hauptfeld!' : 'Qualifikation verpasst') : t.pl === 1 ? (meWon ? 'Spieltag gewonnen!' : 'Spieltag beendet') : meWon ? 'Turniersieg!' : 'Turnier beendet') + '</span><b>' + (t.qual ? '' : '🏆 ') + nm(t.champ) + '</b>' + (t.arch ? '<small class="archn">' + (t.side ? 'Parallele Staffel dieses Turniers' : 'Archiv') + (!t.side && S.archS ? ' · Saison ' + S.archS : '') + (t.cut ? ' · ab Viertelfinale' : '') + ' · Ranglistenplätze zeigen den heutigen Stand</small>' + '' : S.tv === 'next' ? '<small class="archn">Wird verbucht, sobald das laufende Turnier beendet ist.</small>' : car ? '<button class="btn pri" data-a="cFinish">' + (t.qual ? (meWon ? 'Weiter zum Hauptfeld' : 'Weiter') : t.pl ? 'Weiter zur Tabelle' : 'Preisgeld verbuchen und weiter') + '</button>' : '<button class="btn pri" data-a="tClose">Turnier schließen</button>') + '</div>';
     } else if (pend && duoT && !(DV && DV.play)) {
       const M = t.rounds[pend.r] && t.rounds[pend.r][pend.m], kn = M && M.a >= 0 && M.b >= 0;
