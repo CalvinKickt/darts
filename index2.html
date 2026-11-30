@@ -2671,7 +2671,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v6</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v7</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3668,13 +3668,27 @@ const L = (function () {
     });
     return h + '<p class="note">Die Farbe gilt ab dem nächsten Match des jeweiligen Turniers.</p><button class="btn pri" data-a="cSub" data-s="" style="width:100%;margin-top:10px">Zurück zu den Einstellungen</button></div>';
   }
+  function duoSet(c) {
+    if (!c || !c.duo || !window.fbDuo || !ME_UID) return '';
+    const ms = duoMems(c), isA = c.duo.a.uid === ME_UID;
+    if (isA) return '<h2>Mitspieler</h2>' + (ms.length ? '<div class="list" style="margin-top:0">' + ms.map(m => '<div class="li"><div><b>' + flag(m.c) + esc(m.name) + '</b><span>Spielt in dieser Karriere mit</span></div><button class="btn sm dng" style="width:auto;flex:none" data-a="duoKick" data-u="' + esc(m.uid) + '" data-n="' + esc(m.name) + '">Entfernen</button></div>').join('') + '</div>' : '<p class="note" style="margin-top:0">Noch keine Mitspieler.</p>');
+    return '<h2>Gemeinsame Karriere</h2><div class="list" style="margin-top:0"><div class="li"><div><b>Karriere verlassen</b><span>Du spielst dann nicht mehr mit. Dein Spieler wird zu einem Bot.</span></div><button class="btn sm dng" style="width:auto;flex:none" data-a="duoLeave">Verlassen</button></div></div>';
+  }
+  function duoRemoveMem(c, u2) { /* Mitspieler entfernen: sein Profi spielt ab jetzt als Bot weiter */
+    const D = c && c.duo; if (!D) return; let m = null;
+    if (D.b && D.b.uid === u2) { m = D.b; D.b = D.x && D.x.length ? D.x.shift() : null; }
+    else if (D.x) { const i = D.x.findIndex(z => z.uid === u2); if (i >= 0) { m = D.x[i]; D.x.splice(i, 1); } }
+    if (!m) return;
+    const p = c.pros.find(x => x.id === m.pid); if (p) delete p.hu;
+    [c.tour, c.next && c.next.tour].forEach(t => { if (!t) return; t.players.forEach(q => { if (q.id === m.pid) q.bot = p ? p.sk : 45; }); try { L.tourAdvance(t); } catch (e) {} });
+  }
   function vCSet() {
     const c = curCar(); if (!c) return '';
     if (S.modal && S.modal.sub === 'tv') return vCSetTV();
     const o = c.opt || {}, tv = o.tv || 'mj', col = o.col || 'blue';
     const ch = (k, opts, cur) => '<div class="chips">' + opts.map(x => '<button class="chip ' + (cur === x[0] ? 'on' : '') + '" data-a="cOpt" data-k="' + k + '" data-val="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
     return '<div class="pf"><div class="pfh"><div><b>Einstellungen</b><small>Karriere von ' + esc(c.pname) + ' · ' + slotName() + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>' +
-      '<h2>Name</h2><form class="add" data-f="cName" style="margin-top:0"><input name="n" maxlength="20" value="' + esc(c.pname) + '" aria-label="Name" autocomplete="off"><button class="btn pri">Speichern</button></form>' +
+      duoSet(c) + '<h2>Name</h2><form class="add" data-f="cName" style="margin-top:0"><input name="n" maxlength="20" value="' + esc(c.pname) + '" aria-label="Name" autocomplete="off"><button class="btn pri">Speichern</button></form>' +
       '<h2>Stärke der Gegner</h2><div class="chips">' + Object.keys(DIFF).map(k => '<button class="chip ' + (c.diff === k ? 'on' : '') + '" data-a="cDiff" data-d="' + k + '">' + DIFF[k][0] + '<small> · Ø ' + DIFF[k][1][0] + ' bis ' + DIFF[k][1][1] + '</small></button>').join('') + '</div><p class="note" style="margin:8px 0 0">Average vom schwächsten bis zum besten Profi. Die Änderung gilt sofort für alle Gegner, auch im laufenden Turnier; die Reihenfolge der Spieler untereinander bleibt gleich.</p>' +
       '<h2>Nationalität</h2><div class="chips">' + NATS.map(n => '<button class="chip ' + ((c.me.c || '') === n[0] ? 'on' : '') + '" data-a="cNat" data-c="' + n[0] + '">' + flag(n[0]) + n[1] + '</button>').join('') + '</div>' +
       '<h2>TV-Anzeigetafel verwenden</h2>' + ch('tv', [['mj', 'Nur bei Majors und WM'], ['all', 'Bei allen Karriere-Turnieren'], ['off', 'Nie']], tv) +
@@ -3834,6 +3848,14 @@ const L = (function () {
     },
     async invAcc() { if (window.fbDuo) { try { await window.fbDuo.accept(); } catch (e) { S.pcMsg = '<p class="note pcm">Annehmen hat nicht geklappt. Vielleicht wurde die Karriere gelöscht.</p>'; render(); } } },
     async invDec() { if (window.fbDuo) { await window.fbDuo.decline(); window.fbInv = null; render(); } },
+    duoKick(d) {
+      const c = S.duo; if (!c || !c.duo || c.duo.a.uid !== ME_UID) return; const u2 = d.u, n = d.n;
+      S.modal = { t: 'confirm', text: esc(n) + ' aus der gemeinsamen Karriere entfernen? Sein Spieler spielt dann als Bot weiter.', yes: 'Entfernen', dng: true, fn() { const f = x => duoRemoveMem(x, u2); f(S.duo); S.duoLast = ''; saveDuo(f); } }; render();
+    },
+    duoLeave() {
+      const c = S.duo; if (!c || !c.duo || c.duo.a.uid === ME_UID) return;
+      S.modal = { t: 'confirm', text: 'Die gemeinsame Karriere wirklich verlassen? Dein Spieler spielt dann als Bot weiter.', yes: 'Verlassen', dng: true, fn() { const f = x => duoRemoveMem(x, ME_UID); setTimeout(async () => { f(S.duo); S.duoLast = ''; await saveDuo(f); await window.fbDuo.clearRef(); location.reload(); }, 0); } }; render();
+    },
     duoNew() { if (window.fbDuo && DUOP !== 'duos/' + ME_UID) { window.fbDuo.clearRef().then(() => location.reload()); return; } if (S.guest || !ME_UID) return; selSlot(DUO); S.cs = null; S.cv = 'career'; render(); },
     djNat(d) { S.dj = S.dj || {}; S.dj.nat = d.c; render(); },
     cNext() { S.tv = 'next'; S.view = 'tour'; render(); },
