@@ -635,7 +635,9 @@ try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabMana
 catch (e) { fs = initializeFirestore(app, {}); }
 
 /* Werte als JSON ablegen: Firestore kennt keine verschachtelten Listen, die Karriere hat viele */
-const enc = v => ({ j: JSON.stringify(v === undefined ? null : v), ts: (v && typeof v.ts === 'number') ? v.ts : 0 });
+const enc = v => { const o = { j: JSON.stringify(v === undefined ? null : v), ts: (v && typeof v.ts === 'number') ? v.ts : 0 };
+  if (v && v.duo && v.duo.a) o.mem = [v.duo.a.uid, v.duo.b && v.duo.b.uid, v.duo.inv].filter(Boolean); /* gemeinsame Karriere: wer mitlesen darf */
+  return o; };
 const dec = d => { if (!d) return null; try { return JSON.parse(d.j); } catch (e) { return null; } };
 const wrapDoc = s => ({ exists: s.exists(), id: s.id, data: () => dec(s.data()), metadata: s.metadata });
 const errMap = e => { if (e && e.code === 'permission-denied') e.code = 'not_granted'; return e; };
@@ -760,6 +762,19 @@ onAuthStateChanged(auth, async u => {
     },
     async unblock(uid) { await deleteDoc(doc(fs, 'blocked', uid)); }
   } : null;
+  /* gemeinsame Karriere: Einladungen */
+  const refDoc = doc(fs, 'users', u.uid, 'meta', 'duoref');
+  window.fbDuo = {
+    me: u.uid,
+    async ref() { try { const d = await getDocFromServer(refDoc); return d.exists() ? d.data().id : null; } catch (e) { try { const d = await getDoc(refDoc); return d.exists() ? d.data().id : null; } catch (e2) { return null; } } },
+    clearRef: () => deleteDoc(refDoc).catch(() => {}),
+    async players() { const out = []; (await getDocs(collection(fs, 'players'))).forEach(d => { if (d.id !== u.uid) out.push({ uid: d.id, name: d.data().name || '?', last: d.data().last || 0 }); }); return out.sort((a, b) => a.name.localeCompare(b.name, 'de')); },
+    invite: (to, duoId) => setDoc(doc(fs, 'invites', to), { from: u.uid, fromName: window.FB_EMAIL, duo: duoId, ts: Date.now() }),
+    uninvite: to => deleteDoc(doc(fs, 'invites', to)).catch(() => {}),
+    async accept() { const i = window.fbInv; if (!i) return; await setDoc(refDoc, { id: i.duo }); await deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {}); location.reload(); },
+    decline: () => deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {})
+  };
+  onSnapshot(doc(fs, 'invites', u.uid), sn => { window.fbInv = sn.exists() ? sn.data() : null; if (window.__onInv) window.__onInv(); }, () => {});
   /* ältere Konten ohne Namenseintrag nachtragen, damit niemand denselben Namen bekommt */
   if (pw) { const sl0 = slugOf(window.FB_EMAIL); getDoc(nref(sl0)).then(d => { if (!d.exists()) return setDoc(nref(sl0), { uid: u.uid, mail: em }); }).catch(() => {}); }
   window.__fbReady({ db, user: { id: async () => u.uid, isOwner: async () => true, email: em } });
@@ -1260,7 +1275,7 @@ const L = (function () {
   const DEV = uid();
   const DEF = { players: [], settings: { input: 'pad', fx: true, caller: true, lang: 'en', hints: true, anim: true }, last: {}, tour: null, careers: [null, null, null, null, null], cslot: 0 };
   const norm = d => ({ players: Array.isArray(d.players) ? d.players : [], settings: Object.assign({}, DEF.settings, d.settings || {}), last: d.last || {}, tour: d.tour || null, careers: [0, 1, 2, 3, 4].map(i => migCareer(Array.isArray(d.careers) ? d.careers[i] : (i === 0 ? d.career : null))), cslot: d.cslot >= 0 && d.cslot <= 4 ? d.cslot : 0 });
-  const DUO = 5, DUOP = 'shared/duo', DUELP = 'shared/duel'; /* gemeinsame Karriere: eigener Bereich, getrennt von den privaten Slots */
+  const DUO = 5; let DUOP = 'shared/duo', DUELP = 'shared/duel'; /* gemeinsame Karriere: eigener Bereich, getrennt von den privaten Slots */
   const carAt = i => (i === DUO ? S.duo || null : S.data.careers[i] || null);
   const curSlot = () => (S.inDuo ? DUO : S.data.cslot);
   const curCar = () => carAt(curSlot());
@@ -1555,6 +1570,7 @@ const L = (function () {
     try {
       const snap = await db.doc(DUOP).get(); if (!snap.exists) return;
       const c = clone(snap.data());
+      if (window.fbDuo && c.duo && !c.duo.b && c.duo.a.uid !== ME_UID && c.duo.inv !== ME_UID) { S.pcMsg = '<p class="note pcm">Du bist zu dieser Karriere nicht eingeladen.</p>'; render(); return; }
       if (!(c.duo && (c.duo.b || c.duo.a.uid === ME_UID))) {
         const p = c.pros.find(x => x.id === 'pro:127'); if (!p) return;
         const nat = (S.dj && S.dj.nat) || ''; let lp = S.data.players.find(x => x.name === n); if (!lp) { lp = { id: uid(), name: n }; S.data.players.push(lp); lsSet('data', S.data); if (db) W.data(clone(S.data)); }
@@ -1578,7 +1594,7 @@ const L = (function () {
       if (!snap.exists) { if (S.duo && !snap.metadata.fromCache && !duoBusy) { S.duo = null; S.duoBase = 0; S.duoLast = ''; } soft(); return; }
       const d = snap.data(); if (S.duo && (d.rev || 0) === S.duoBase) return;
       S.duo = clone(d); S.duoBase = d.rev || 0; S.duoLast = duoJSON(S.duo); soft();
-    }, () => { S.duoErr = 1; S.duoOk = 1; soft(); });
+    }, () => { if (window.fbDuo && DUOP !== 'duos/' + ME_UID) { window.fbDuo.clearRef().then(() => location.reload()); return; } S.duoErr = 1; S.duoOk = 1; soft(); });
     db.doc(DUELP).onSnapshot(snap => {
       if (snap.metadata.hasPendingWrites || !snap.exists) return;
       const b = snap.data(); if (!b || b.dev === DEV || !b.g) return;
@@ -1592,7 +1608,13 @@ const L = (function () {
       } else soft();
     }, () => {});
   }
-  function duoCard() {
+  function invCard() {
+    const iv = window.fbInv; if (!iv || !window.fbDuo || DUOP === 'duos/' + iv.duo) return '';
+    const mine = S.duo && S.duo.duo && (S.duo.duo.a.uid === ME_UID || (S.duo.duo.b && S.duo.duo.b.uid === ME_UID));
+    return '<div class="slot duo">' + '<span>Einladung</span><b>' + esc(iv.fromName || 'Ein Spieler') + ' lädt dich ein</b><small>' + esc(iv.fromName || 'Ein Spieler') + ' möchte mit dir eine gemeinsame Karriere spielen.' + (mine ? ' Du spielst schon eine gemeinsame Karriere. Lösche sie zuerst, wenn du dieser beitreten willst.' : '') + '</small><div class="row">' + (mine ? '' : '<button class="btn pri" data-a="invAcc">Annehmen</button>') + '<button class="btn" data-a="invDec">Ablehnen</button></div></div>';
+  }
+  function duoCard() { return invCard() + duoCard0(); }
+  function duoCard0() {
     const D = S.duo, my = myPid(), tag = '<span>Gemeinsame Karriere</span>';
     if (!db || !ME_UID) return '<div class="slot empty duoj">' + tag + '<b>Nur online</b><small>Für die gemeinsame Karriere muss die Seite mit dem Internet verbunden sein.</small></div>';
     if (!S.duoOk) return '<div class="slot empty duoj">' + tag + '<b>Lädt …</b></div>';
@@ -1602,7 +1624,7 @@ const L = (function () {
     if (!my && !b) return '<div class="slot duoj">' + tag + '<b>Beitreten</b><small>' + esc(D.pname) + ' hat eine gemeinsame Karriere gestartet. Wähle Nationalität und Namen, du startest mit Tour Card und £0.</small><div class="chips">' + NATS.map(n => '<button class="chip ' + (((S.dj && S.dj.nat) || '') === n[0] ? 'on' : '') + '" data-a="djNat" data-c="' + n[0] + '">' + flag(n[0]) + n[1] + '</button>').join('') + '</div><form class="add" data-f="duoJoin"><input name="n" maxlength="20" placeholder="Dein Name" autocomplete="off"><button class="btn pri">Beitreten</button></form></div>';
     if (!my) return '<div class="slot empty duoj">' + tag + '<b>Schon voll</b><small>' + esc(D.pname) + ' und ' + esc(b.name) + ' spielen diese Karriere bereits.</small></div>';
     const R = rankBy(D, oom), ra = R.findIndex(x => x.p.me) + 1, rb = b ? R.findIndex(x => x.p.id === b.pid) + 1 : 0, ev = EVENTS[D.idx];
-    return '<div class="slot duo"><span>Gemeinsame Karriere · ' + DIFF[D.diff][0] + ' · ' + LEN[D.len] + '</span><b>' + flag(D.me.c) + esc(D.pname) + ' &amp; ' + (b ? flag(b.c) + esc(b.name) : '…') + '</b><div class="sst"><div><b>' + ra + '.</b><i>' + esc(D.pname) + '</i></div><div><b>' + (rb ? rb + '.' : '–') + '</b><i>' + (b ? esc(b.name) : 'Mitspieler fehlt') + '</i></div><div><b>' + D.season + '</b><i>Saison</i></div><div><b>' + (D.idx + 1) + '/' + NSLOT + '</b><i>Turnier</i></div></div><small>' + (D.tour ? 'Läuft: ' : 'Als Nächstes: ') + (ev ? ev.name : '') + (b ? '' : ' · Dein Mitspieler tritt über den geteilten Link bei') + '</small><div class="row"><button class="btn pri" data-a="cOpen" data-i="' + DUO + '">Weiterspielen</button></div></div>';
+    return '<div class="slot duo"><span>Gemeinsame Karriere · ' + DIFF[D.diff][0] + ' · ' + LEN[D.len] + '</span><b>' + flag(D.me.c) + esc(D.pname) + ' &amp; ' + (b ? flag(b.c) + esc(b.name) : '…') + '</b><div class="sst"><div><b>' + ra + '.</b><i>' + esc(D.pname) + '</i></div><div><b>' + (rb ? rb + '.' : '–') + '</b><i>' + (b ? esc(b.name) : 'Mitspieler fehlt') + '</i></div><div><b>' + D.season + '</b><i>Saison</i></div><div><b>' + (D.idx + 1) + '/' + NSLOT + '</b><i>Turnier</i></div></div><small>' + (D.tour ? 'Läuft: ' : 'Als Nächstes: ') + (ev ? ev.name : '') + (b ? '' : window.fbDuo ? (D.duo.inv ? ' · Eingeladen: ' + esc(D.duo.invName || '') + ', wartet auf Beitritt' : ' · Lade einen Mitspieler ein') : ' · Dein Mitspieler tritt über den geteilten Link bei') + '</small><div class="row"><button class="btn pri" data-a="cOpen" data-i="' + DUO + '">Weiterspielen</button>' + (window.fbDuo && !b && D.duo.a.uid === ME_UID ? '<button class="btn" data-a="invOpen">' + (D.duo.inv ? 'Andere einladen' : 'Mitspieler einladen') + '</button>' : '') + '</div></div>';
   }
   /* mehrere laufende Spiele parallel: je Karriere-Slot, Schnellturnier und freies Spiel ein eigener Spielstand */
   const gkey = g => (g && g.tour ? (g.tour.k === 'career' ? 'c' + g.tour.s : String(g.tour.k)) : 'free');
@@ -1642,6 +1664,7 @@ const L = (function () {
     } catch (e) { /* ohne Nutzerinfo: wie bisher, die Datenbank-Regeln lassen ohnehin nur den Besitzer an die Hauptdaten */ }
     if (!db) { S.sync = 'local'; soft(); return; }
     W.data = writer(DBP + 'app/data'); W.cur = writer(DBP + 'app/current');
+    try { if (window.fbDuo) { const id = (await window.fbDuo.ref()) || ME_UID; DUOP = 'duos/' + id; DUELP = 'duels/' + id; } } catch (e) {}
     try { duoListen(); } catch (e) {}
     S.sync = 'loading'; soft();
     const tm = setTimeout(() => { if (S.sync === 'loading') { S.sync = 'offline'; soft(); } }, 10000);
@@ -3659,6 +3682,7 @@ const L = (function () {
     else if (m.t === 'menu') h += '<div class="col"><button class="btn" data-a="mNo">Weiterspielen</button><button class="btn" data-a="mUndo">↶ Letzten Wurf zurücknehmen</button><button class="btn" data-a="pause">Pausieren (später fortsetzen)</button><button class="btn dng" data-a="abort">Spiel abbrechen</button></div>';
     else if (m.t === 'xport') h += '<p><b>Spielstand exportieren</b></p><p class="note">Alles markieren und kopieren, dann auf der anderen Seite unter Einstellungen → Importieren einfügen.</p><textarea id="xta" readonly style="width:100%;height:140px;margin-top:10px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px;font:12px monospace">' + esc(m.json) + '</textarea><div class="row c"><button class="btn" data-a="mNo">Schließen</button><button class="btn pri" data-a="xCopy">' + (m.ok ? 'Kopiert ✓' : 'Kopieren') + '</button></div>';
     else if (m.t === 'acct') h += '<p><b>' + (m.k === 'pw' ? 'Passwort ändern' : 'Name ändern') + '</b></p><div class="col" style="margin-top:10px;text-align:left">' + (m.k === 'pw' ? '<input id="ac1" type="password" placeholder="Altes Passwort" autocomplete="current-password"><input id="ac2" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"><input id="ac3" type="password" placeholder="Neues Passwort wiederholen" autocomplete="new-password">' : '<input id="ac1" placeholder="Neuer Name" value="' + esc(window.fbAcct ? window.fbAcct.name() : '') + '" autocapitalize="words"><p class="note">Ab jetzt meldest du dich mit dem neuen Namen an. Das Passwort bleibt gleich.</p>') + '</div>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + (m.ok ? '<p class="note good">' + esc(m.ok) + '</p>' : '') + '<div class="row c"><button class="btn" data-a="mNo">' + (m.ok ? 'Schließen' : 'Abbrechen') + '</button>' + (m.ok ? '' : '<button class="btn pri" data-a="acDo"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'Speichert …' : 'Speichern') + '</button>') + '</div>';
+    else if (m.t === 'invite') h += '<p><b>Mitspieler einladen</b></p><p class="note">Wähle, wer bei deiner gemeinsamen Karriere mitspielen soll. Er bekommt eine Einladung und kann dann beitreten.</p>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + (m.list ? (m.list.length ? '<div class="list" style="text-align:left;max-height:45vh;overflow:auto">' + m.list.map(x => '<button class="li" style="width:100%;text-align:left" data-a="invPick" data-u="' + esc(x.uid) + '" data-n="' + esc(x.name) + '"' + (m.busy ? ' disabled' : '') + '><div><b>' + esc(x.name) + '</b><span>' + (S.duo && S.duo.duo && S.duo.duo.inv === x.uid ? 'Schon eingeladen' : 'Einladen') + '</span></div></button>').join('') + '</div>' : '<p class="note">Es gibt noch keine anderen Spieler.</p>') : '<p class="note">Lädt …</p>') + '<div class="row c"><button class="btn" data-a="mNo">Schließen</button></div>';
     else if (m.t === 'iport') h += '<p><b>Spielstand importieren</b></p><p class="note">Füge hier den kopierten Export ein. Karrieren und Spieler werden übernommen, Spiele kommen dazu. Es wird nichts gelöscht.</p><textarea id="ita" style="width:100%;height:140px;margin-top:10px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px;font:12px monospace"></textarea>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + '<div class="row c"><button class="btn" data-a="mNo">Abbrechen</button><button class="btn pri" data-a="xDo">Importieren</button></div>';
     else if (m.t === 'darts') h += '<p>Checkout! Mit wie vielen Darts?</p><div class="row c">' + [1, 2, 3].map(n => '<button class="btn pri" data-a="coN" data-n="' + n + '">' + n + '</button>').join('') + '</div><div class="row c"><button class="btn" data-a="mNo">Abbrechen</button></div>';
     return h + '</div></div>';
@@ -3716,7 +3740,21 @@ const L = (function () {
     go(d) { if (S.g && !S.g.over && S.view === 'game') { park(S.g); S.g = null; saveCurrent(); } if (d.v === 'career' && !d.keep) S.cv = 'slots'; S.view = d.v; S.modal = null; render(); },
     cOpen(d) { selSlot(+d.i); S.cs = null; S.rk = 'oom'; S.cv = 'career'; saveData(); render(); },
     cSlots() { S.cv = 'slots'; render(); },
-    duoNew() { if (S.guest || !ME_UID) return; selSlot(DUO); S.cs = null; S.cv = 'career'; render(); },
+    async invOpen() { if (!window.fbDuo || !S.duo) return; const m = { t: 'invite' }; S.modal = m; render(); try { m.list = await window.fbDuo.players(); } catch (e) { m.err = 'Spielerliste konnte nicht geladen werden.'; } if (S.modal === m) render(); },
+    async invPick(d) {
+      const m = S.modal, D = S.duo; if (!m || !D || !D.duo || D.duo.a.uid !== ME_UID || D.duo.b) return;
+      m.busy = 1; render();
+      try {
+        if (D.duo.inv && D.duo.inv !== d.u) await window.fbDuo.uninvite(D.duo.inv);
+        D.duo.inv = d.u; D.duo.invName = d.n; S.duoLast = ''; await saveDuo();
+        await window.fbDuo.invite(d.u, ME_UID);
+        S.modal = { t: 'confirm', text: esc(d.n) + ' ist eingeladen. Sobald er annimmt, kann er beitreten.', yes: 'OK', fn() {} };
+      } catch (e) { m.busy = 0; m.err = 'Einladen hat nicht geklappt.'; }
+      render();
+    },
+    async invAcc() { if (window.fbDuo) { try { await window.fbDuo.accept(); } catch (e) { S.pcMsg = '<p class="note pcm">Annehmen hat nicht geklappt. Vielleicht wurde die Karriere gelöscht.</p>'; render(); } } },
+    async invDec() { if (window.fbDuo) { await window.fbDuo.decline(); window.fbInv = null; render(); } },
+    duoNew() { if (window.fbDuo && DUOP !== 'duos/' + ME_UID) { window.fbDuo.clearRef().then(() => location.reload()); return; } if (S.guest || !ME_UID) return; selSlot(DUO); S.cs = null; S.cv = 'career'; render(); },
     djNat(d) { S.dj = S.dj || {}; S.dj.nat = d.c; render(); },
     cNext() { S.tv = 'next'; S.view = 'tour'; render(); },
     duoPre() { duoPreStart(); },
@@ -3948,6 +3986,7 @@ const L = (function () {
   S.games = lsGet('games') || [];
   const lc = lsGet('cur'); if (lc && !lc.none) setRes(lc.gs || (lc.g ? [lc.g] : []));
   render();
+  window.__onInv = () => { const iv = window.fbInv; if (iv) { const k = 'darts.inv.' + iv.from + '.' + iv.ts; let seen = false; try { seen = !!localStorage.getItem(k); localStorage.setItem(k, '1'); } catch (e) {} if (!seen && S.view !== 'game' && !S.modal) { S.modal = { t: 'confirm', text: esc(iv.fromName || 'Ein Spieler') + ' lädt dich zu einer gemeinsamen Karriere ein.', yes: 'Ansehen', fn() { S.view = 'career'; S.cv = 'slots'; } }; render(); return; } } soft(); };
   initSync();
   window.__darts = { S, ACT, botNow, L, dbg: { rpRun, RP, pcFix, rankBy, oom, norm, EVENTS, reconPrev, racem, h2h, seedOrder, wmReseed, twBuild } };
 })();
