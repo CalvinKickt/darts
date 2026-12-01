@@ -2170,13 +2170,14 @@ const L = (function () {
     R.lw += m.lw; R.ll += m.ll; if (m.s) recStats(R, m.s);
     R.st = m.won ? R.st + 1 : 0; R.bs = Math.max(R.bs, R.st);
     rsAdd(R, m);
+    { const ev = EVENTS[m.idx], k = m.r >= 100 ? 'Q' : ev && m.r < evMd(ev) ? 'G' : ev ? String(evTot(ev) - 1 - m.r) : ''; if (k !== '') { const x = (R.rd || (R.rd = {}))[k] || (R.rd[k] = [0, 0]); x[m.won ? 0 : 1]++; } }
     const e = [0, m.opp, m.se, m.idx, m.r, m.ork, m.av, m.oav, m.est ? 1 : 0, m.f, m.a, m.stf || 0];
     if (m.ork) { if (m.won && (!R.bw || m.ork < R.bw[5])) R.bw = e; if (!m.won && (!R.wl || m.ork > R.wl[5])) R.wl = e; }
     if (m.av) { if (m.won && (!R.la || m.av < R.la[6])) R.la = e; if (!m.won && (!R.hl || m.av > R.hl[6])) R.hl = e; if (!R.ha || m.av > R.ha[6]) R.ha = e; if (!R.lo || m.av < R.lo[6]) R.lo = e; }
   }
   function hhPut(H, m) { const x = H[m.opp] || (H[m.opp] = [0, 0]); x[m.won ? 0 : 1]++; x.length = 2; x.push(m.se, m.idx, m.r, m.f, m.a, m.av, m.oav, m.sets ? 1 : 0, m.won ? 1 : 0, m.stf || 0); }
   function h2h(c, n) { /* [Siege, Niederlagen, Saison, Turnier, Runde, f, a, Ø, Ø Gegner, Sätze, gewonnen] oder null */
-    if (c.rec && c.rec.rv === 6 && c.rec.hh) return c.rec.hh[n] || null;
+    if (c.rec && c.rec.rv === 7 && c.rec.hh) return c.rec.hh[n] || null;
     const H = {}; (c.log || []).filter(x => (x[3] === -1 && x[4] === n) || (x[4] === -1 && x[3] === n)).sort((x, y) => (x[0] * NSLOT + x[1]) * 1000 + (x[2] >= 100 ? x[2] - 200 : x[2]) - ((y[0] * NSLOT + y[1]) * 1000 + (y[2] >= 100 ? y[2] - 200 : y[2]))).forEach(x => { const sd = x[3] === -1 ? 0 : 1; hhPut(H, { opp: n, won: x[7] === sd, se: x[0], idx: x[1], r: x[2], f: sd ? x[6] : x[5], a: sd ? x[5] : x[6], av: x[8 + sd] || 0, oav: x[9 - sd] || 0, sets: isWM(x[1]) && x[2] < 100 && c.len !== 'pre' }); });
     return H[n] || null;
   }
@@ -2257,8 +2258,8 @@ const L = (function () {
   }
   function recInit(c, skip) { /* einmalig: bisherige Matches aus dem Karriere-Protokoll nachtragen */
     if (c.rec) return false;
-    c.rec = { all: REC0(), se: {}, est: 0, rv: 6, ti: [], hh: {} };
-    try { if (recFromGames(c, skip)) return true; } catch (e) { c.rec = { all: REC0(), se: {}, est: 0, rv: 6, ti: [], hh: {} }; }
+    c.rec = { all: REC0(), se: {}, est: 0, rv: 7, ti: [], hh: {} };
+    try { if (recFromGames(c, skip)) return true; } catch (e) { c.rec = { all: REC0(), se: {}, est: 0, rv: 7, ti: [], hh: {} }; }
     const RK = rankBy(c, oom), rkOf = n => RK.findIndex(x => x.p.id === 'pro:' + n) + 1;
     const mine = (c.log || []).filter(x => x[3] === -1 || x[4] === -1).sort((x, y) => (x[0] * NSLOT + x[1]) * 1000 + (x[2] >= 100 ? x[2] - 200 : x[2]) - ((y[0] * NSLOT + y[1]) * 1000 + (y[2] >= 100 ? y[2] - 200 : y[2])));
     if (c.tour && !mine.some(x => x[0] === c.season && x[1] === c.idx && (x[2] >= 100) === !!c.tour.qual)) { const t = c.tour, mi = t.players.findIndex(p => p.id === c.me.id); t.rounds.forEach((Rr, r) => Rr.forEach(m => { if (m.w >= 0 && m.s && (m.a === mi || m.b === mi)) mine.push([c.season, c.idx, r + (t.qual ? 100 : 0), pnum(t.players[m.a].id), pnum(t.players[m.b].id), m.s[0], m.s[1], m.w === m.a ? 0 : 1, m.v ? m.v[0] : 0, m.v ? m.v[1] : 0, t.stf || 0, t.sets ? 1 : 2]); })); }
@@ -2299,7 +2300,7 @@ const L = (function () {
     c.pc64 = [c.season, c.idx]; delete c.pcFix; saveData(); return run || fin ? 2 : 1;
   }
   function rsFix(c) { /* Statistik aus einer älteren Version: einmal vollständig neu aufbauen */
-    if (c.rec && c.rec.rv !== 6) delete c.rec;
+    if (c.rec && c.rec.rv !== 7) delete c.rec;
   }
   function recLive(c, t, tr, g) {
     rsFix(c); recInit(c, g.docId);
@@ -2354,7 +2355,13 @@ const L = (function () {
     }
     h += '<div class="chips" style="margin-top:16px">' + sns.map(s => '<button class="chip ' + (tab === s ? 'on' : '') + '" data-a="msTab" data-t="' + s + '">Saison ' + s + '</button>').join('') + '<button class="chip ' + (all ? 'on' : '') + '" data-a="msTab" data-t="all">All Time</button></div>';
     if (!n) return h + '<p class="note">In ' + (all ? 'dieser Karriere' : 'Saison ' + tab) + ' sind noch keine Matches gespielt.</p><div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + c.me.id + '">Form und letzte Spiele</button></div></div>';
-    h += '<h2>Bilanz · ' + (all ? 'All Time' : 'Saison ' + tab) + '</h2><div class="tiles">' + '<div class="tile clk tsel' + (S.msRes ? ' on' : '') + '" data-a="msRes"><b>' + R.w + ' : ' + R.l + '</b><span>Siege : Niederlagen · ' + (S.msRes ? 'Ergebnisse ausblenden' : 'Ergebnisse zeigen ›') + '</span></div>' + tile('Siegquote', pct(R.w, n)) + tile('Legs gewonnen : verloren', R.lw + ' : ' + R.ll) + tile('Matches', n) + tile('Längste Siegesserie', R.bs) + tile('Aktuelle Serie', R.st + (R.st === 1 ? ' Sieg' : ' Siege')) + '</div>';
+    h += '<h2>Bilanz · ' + (all ? 'All Time' : 'Saison ' + tab) + '</h2><div class="tiles">' + '<div class="tile clk tsel' + (S.msRes ? ' on' : '') + '" data-a="msRes"><b>' + R.w + ' : ' + R.l + '</b><span>Siege : Niederlagen · ' + (S.msRes ? 'Ergebnisse ausblenden' : 'Ergebnisse zeigen ›') + '</span></div>' + '<div class="tile clk tsel' + (S.msRd ? ' on' : '') + '" data-a="msRd"><b>' + pct(R.w, n) + '</b><span>Siegquote · ' + (S.msRd ? 'Runden ausblenden' : 'nach Runden ›') + '</span></div>' + tile('Legs gewonnen : verloren', R.lw + ' : ' + R.ll) + tile('Matches', n) + tile('Längste Siegesserie', R.bs) + tile('Aktuelle Serie', R.st + (R.st === 1 ? ' Sieg' : ' Siege')) + '</div>';
+    if (S.msRd) { /* Siege links (grün), Niederlagen rechts (rot), je Runde */
+      const LB = { 0: 'Finale', 1: 'Halbfinale', 2: 'Viertelfinale', 3: 'Letzte 16', 4: 'Letzte 32', 5: 'Letzte 64', 6: 'Letzte 128', G: 'Gruppenphase', Q: 'Qualifikation' }, ORD = ['0', '1', '2', '3', '4', '5', '6', 'G', 'Q'];
+      const rd = R.rd || {}, ks = ORD.filter(k => rd[k] && (rd[k][0] || rd[k][1])), mx = Math.max.apply(null, [1].concat(ks.map(k => Math.max(rd[k][0], rd[k][1]))));
+      h += '<div class="rsg" style="grid-template-columns:1fr;gap:6px">' + (ks.length ? '<div style="display:grid;grid-template-columns:34px 1fr 112px 1fr 34px;gap:8px;font:700 12px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mu)"><span style="text-align:right;color:var(--ac)">Siege</span><span></span><span></span><span></span><span style="color:var(--rd)">Nied.</span></div>' + ks.map(k => { const w = rd[k][0], l = rd[k][1];
+        return '<div style="display:grid;grid-template-columns:34px 1fr 112px 1fr 34px;gap:8px;align-items:center"><b style="font:700 18px/1 var(--num);text-align:right;color:var(--ac)">' + w + '</b><i style="display:flex;justify-content:flex-end;height:10px;background:#0006;border-radius:5px;overflow:hidden"><u style="display:block;height:100%;width:' + Math.round(w / mx * 100) + '%;background:var(--ac);border-radius:5px"></u></i><span style="text-align:center;font:600 13px var(--num);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap">' + LB[k] + '<small style="display:block;color:var(--mu);font-size:11px;text-transform:none;letter-spacing:0">' + Math.round(w / (w + l) * 100) + ' %</small></span><i style="display:flex;height:10px;background:#0006;border-radius:5px;overflow:hidden"><u style="display:block;height:100%;width:' + Math.round(l / mx * 100) + '%;background:var(--rd);border-radius:5px"></u></i><b style="font:700 18px/1 var(--num);color:var(--rd)">' + l + '</b></div>'; }).join('') : '<p class="note">Noch keine Matches mit Runde.</p>') + '</div>';
+    }
     if (S.msRes) {
       const ks = Object.keys(R.rs || {}).map(k => { const st = k[0] === 'S', p = (st ? k.slice(1) : k).split(':'); return { k, st, f: +p[0], a: +p[1], n: R.rs[k] }; }), mx = Math.max.apply(null, [1].concat(ks.map(x => x.n)));
       const col = (won) => { const L2 = ks.filter(x => (x.f > x.a) === won).sort((x, y) => y.n - x.n || (won ? x.a - y.a : y.f - x.f)); return '<div class="rsc"><h3>' + (won ? 'Siege' : 'Niederlagen') + '</h3>' + (L2.length ? L2.map(x => '<div class="rsr ' + (won ? 'w' : 'l') + '"><b>' + x.f + ':' + x.a + '</b><small>' + (x.st ? 'Sätze' : 'Legs') + '</small><i><u style="width:' + Math.round(x.n / mx * 100) + '%"></u></i><em>' + x.n + '×</em></div>').join('') : '<p class="note">keine</p>') + '</div>'; };
@@ -2694,7 +2701,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v11</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v12</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4013,6 +4020,7 @@ const L = (function () {
     csOpt(d) { S.cs[d.k] = JSON.parse(d.val); render(); },
     cNew() { if (!S.cs.pid) return; newCareer(S.cs.pid, S.cs.diff, S.cs.len, S.cs.nat); render(); },
     cSet() { S.modal = { t: 'cset' }; render(); },
+    msRd() { S.msRd = !S.msRd; render(); },
     cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.msWho = ''; S.duoSt = null; S.modal = { t: 'mystat' }; render(); if (c.duo) duoPubSt(); },
     async msWho(d) { S.msWho = d.w === 'p' ? 'p' : ''; S.msUid = d.u || ''; S.duoSt = null; render(); const c = curCar(); if (S.msWho !== 'p' || !c || !c.duo || !window.fbDuo) return; const o = d.u; if (!o) return; S.duoStLoad = 1; render(); const st9 = await window.fbDuo.getSt(DUOP.split('/')[1], o); if (S.msUid === o) S.duoSt = st9; S.duoStLoad = 0; if (S.modal && S.modal.t === 'mystat') render(); },
     cQual(d) { S.modal = { t: 'qrace', i: +d.i }; render(); },
