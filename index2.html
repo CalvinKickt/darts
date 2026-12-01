@@ -711,6 +711,8 @@ onAuthStateChanged(auth, async u => {
       try { localStorage.setItem('darts.owner', u.uid); } catch (e) {}
       if (hasLocal) { location.reload(); return; }
     }
+    /* Spielstand wurde vom Admin auf dieses Konto umgezogen: lokale Kopie verwerfen */
+    try { const rs = await getDocFromServer(doc(fs, 'users', u.uid, 'meta', 'reset')); const ts = rs.exists() ? rs.data().ts : 0; if (ts && String(ts) !== localStorage.getItem('darts.reset')) { clearLocal(true); localStorage.setItem('darts.reset', String(ts)); if (hasLocal) { location.reload(); return; } } } catch (e) {}
     /* gesperrt? */
     let blocked = false;
     try { blocked = (await getDocFromServer(doc(fs, 'blocked', u.uid))).exists(); } catch (e) { try { blocked = (await getDoc(doc(fs, 'blocked', u.uid))).exists(); } catch (e2) {} }
@@ -760,7 +762,24 @@ onAuthStateChanged(auth, async u => {
       try { (await getDocs(query(collection(fs, 'names'), where('uid', '==', uid)))).forEach(d => { deleteDoc(d.ref).catch(() => {}); }); } catch (e) {}
       try { await deleteDoc(doc(fs, 'players', uid)); } catch (e) {}
     },
-    async unblock(uid) { await deleteDoc(doc(fs, 'blocked', uid)); }
+    async unblock(uid) { await deleteDoc(doc(fs, 'blocked', uid)); },
+    /* Spielstand eines Kontos auf ein anderes umziehen (z. B. Passwort vergessen), danach altes Konto sperren */
+    async transfer(oldU, newU, oldName) {
+      if (!oldU || !newU || oldU === newU) throw new Error('Bitte ein anderes Konto wählen.');
+      if (ADMINS.includes(oldU)) throw new Error('Das eigene Konto kann nicht umgezogen werden.');
+      const P = (x, p) => doc(fs, 'users/' + x + '/' + p);
+      for (const p of ['app/data', 'app/current', 'app/replay', 'backup/pre-replay']) { const d = await getDoc(P(oldU, p)); if (d.exists()) await setDoc(P(newU, p), d.data()); else await deleteDoc(P(newU, p)).catch(() => {}); }
+      for (const d of (await getDocs(collection(fs, 'users/' + oldU + '/games'))).docs) await setDoc(doc(fs, 'users/' + newU + '/games/' + d.id), d.data());
+      const fix = o => { const D = o && o.duo; if (!D) return o; if (D.a && D.a.uid === oldU) D.a.uid = newU; if (D.b && D.b.uid === oldU) D.b.uid = newU; (D.x || []).forEach(m => { if (m.uid === oldU) m.uid = newU; }); if (D.inv === oldU) D.inv = newU; return o; };
+      const memOf = o => { const D = o.duo; return [D.a.uid, D.b && D.b.uid, D.inv].concat((D.x || []).map(m => m.uid)).filter(Boolean); };
+      for (const d of (await getDocs(query(collection(fs, 'duos'), where('mem', 'array-contains', oldU)))).docs) {
+        const o = fix(JSON.parse(d.data().j)), body = { j: JSON.stringify(o), ts: d.data().ts || 0, mem: memOf(o) };
+        if (d.id === oldU) { await setDoc(doc(fs, 'duos', newU), body); for (const m of memOf(o)) if (m !== newU) await setDoc(doc(fs, 'users', m, 'meta', 'duoref'), { id: newU }); await deleteDoc(d.ref).catch(() => {}); }
+        else { await setDoc(d.ref, body); await setDoc(doc(fs, 'users', newU, 'meta', 'duoref'), { id: d.id }); }
+      }
+      await setDoc(doc(fs, 'users', newU, 'meta', 'reset'), { ts: Date.now() });
+      await this.remove(oldU, oldName);
+    }
   } : null;
   /* gemeinsame Karriere: Einladungen */
   const refDoc = doc(fs, 'users', u.uid, 'meta', 'duoref');
@@ -2701,7 +2720,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v12</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v13</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3800,7 +3819,7 @@ const L = (function () {
     if (m.t === 'admin') {
       const A = window.fbAdmin, fmt = t => (t ? new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'unbekannt');
       const bs = 'style="width:auto;flex:none"';
-      const row = x => { const me = x.uid === A.me, adm = A.admins.indexOf(x.uid) >= 0; return '<div class="li"' + (x.blocked ? ' style="opacity:.7"' : '') + '><div style="min-width:0;flex:1"><b>' + esc(x.name) + (me ? ' (du)' : adm ? ' (Admin)' : '') + (x.google ? ' · Google' : '') + '</b><span>' + (x.blocked ? 'Entfernt' : 'Zuletzt angemeldet: ' + fmt(x.last)) + '</span></div>' + (me || adm ? '' : x.blocked ? '<button class="btn sm" ' + bs + ' data-a="adUnb" data-u="' + esc(x.uid) + '">Wieder zulassen</button>' : '<button class="btn sm dng" ' + bs + ' data-a="adRem" data-u="' + esc(x.uid) + '" data-n="' + esc(x.name) + '"' + (m.busy ? ' disabled' : '') + '>Entfernen</button>') + '</div>'; };
+      const row = x => { const me = x.uid === A.me, adm = A.admins.indexOf(x.uid) >= 0; return '<div class="li"' + (x.blocked ? ' style="opacity:.7"' : '') + '><div style="min-width:0;flex:1"><b>' + esc(x.name) + (me ? ' (du)' : adm ? ' (Admin)' : '') + (x.google ? ' · Google' : '') + '</b><span>' + (x.blocked ? 'Entfernt' : 'Zuletzt angemeldet: ' + fmt(x.last)) + '</span></div>' + (me || adm ? '' : x.blocked ? '<button class="btn sm" ' + bs + ' data-a="adUnb" data-u="' + esc(x.uid) + '">Wieder zulassen</button>' : '<button class="btn sm" ' + bs + ' data-a="adMv" data-u="' + esc(x.uid) + '" data-n="' + esc(x.name) + '"' + (m.busy ? ' disabled' : '') + '>Übertragen</button><button class="btn sm dng" ' + bs + ' data-a="adRem" data-u="' + esc(x.uid) + '" data-n="' + esc(x.name) + '"' + (m.busy ? ' disabled' : '') + '>Entfernen</button>') + '</div>'; };
       const act = (m.list || []).filter(x => !x.blocked), gone = (m.list || []).filter(x => x.blocked);
       let b = '<div class="pfh"><div><b>Spieler verwalten</b><small>' + (m.list ? act.length + ' aktiv' + (gone.length ? ' · ' + gone.length + ' entfernt' : '') : 'Lädt …') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
       if (m.err) b += '<p class="note bad">' + esc(m.err) + '</p>';
@@ -3808,7 +3827,8 @@ const L = (function () {
         b += '<div class="list">' + (act.length ? act.map(row).join('') : '<p class="note">Noch keine Spieler.</p>') + '</div>';
         if (gone.length) b += '<div class="archs' + (m.showGone ? ' open' : '') + '" style="margin-top:16px"><button class="archh" data-a="adGone"><i>' + (m.showGone ? '▾' : '▸') + '</i><b>Entfernte Spieler</b><small>' + gone.length + '</small></button>' + (m.showGone ? '<div class="list">' + gone.map(row).join('') + '</div>' : '') + '</div>';
       }
-      b += '<p class="note">Entfernen löscht den Spielstand dieses Spielers und sperrt seinen Zugang.</p>';
+      if (m.mv) { const tg = act.filter(x => x.uid !== m.mv.u && A.admins.indexOf(x.uid) < 0); b = '<div class="pfh"><div><b>Spielstand übertragen</b><small>von ' + esc(m.mv.n) + '</small></div><button class="ic" data-a="adMvX" aria-label="Zurück">✕</button></div><p class="note">Wähle das neue Konto. Karrieren, Statistiken, alle Spiele und die gemeinsame Karriere wandern dorthin. Was im neuen Konto schon gespeichert ist, wird ersetzt. Das alte Konto wird danach gesperrt.</p>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + '<div class="list">' + (tg.length ? tg.map(x => '<button class="li" style="width:100%;text-align:left" data-a="adMvDo" data-u="' + esc(x.uid) + '" data-n="' + esc(x.name) + '"' + (m.busy ? ' disabled' : '') + '><div><b>' + esc(x.name) + '</b><span>Zuletzt angemeldet: ' + fmt(x.last) + '</span></div></button>').join('') : '<p class="note">Kein anderes Konto vorhanden. Der Spieler muss sich zuerst neu registrieren.</p>') + '</div>' + (m.busy ? '<p class="note">Wird übertragen …</p>' : ''); return '<div class="ov"><div class="dlg wide" role="dialog" aria-modal="true">' + b + '</div></div>'; }
+      b += '<p class="note">Entfernen löscht den Spielstand dieses Spielers und sperrt seinen Zugang. Übertragen zieht seinen Spielstand auf ein neues Konto um, z. B. wenn er sein Passwort vergessen hat.</p>';
       return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + b + '</div></div>';
     }
     let h = '<div class="ov"><div class="dlg" role="dialog" aria-modal="true">';
@@ -4080,6 +4100,12 @@ const L = (function () {
     adRem(d) {
       const uid = d.u, name = d.n;
       S.modal = { t: 'confirm', text: '„' + esc(name) + '“ entfernen? Sein Spielstand wird gelöscht und er kann sich nicht mehr anmelden.', yes: 'Entfernen', dng: true, fn() { const m = { t: 'admin', busy: 1, showGone: 0 }; setTimeout(async () => { S.modal = m; render(); try { await window.fbAdmin.remove(uid, name); } catch (e) { m.err = (e && e.message) || 'Entfernen hat nicht geklappt.'; } try { m.list = await window.fbAdmin.list(); } catch (e) {} m.busy = 0; if (S.modal === m) render(); }, 0); } }; render();
+    },
+    adMv(d) { const m = S.modal; if (!m || m.t !== 'admin') return; m.mv = { u: d.u, n: d.n }; m.err = ''; render(); },
+    adMvX() { const m = S.modal; if (!m) return; m.mv = null; render(); },
+    adMvDo(d) {
+      const m = S.modal; if (!m || !m.mv || m.busy) return; const from = m.mv;
+      S.modal = { t: 'confirm', text: 'Spielstand von „' + esc(from.n) + '“ auf „' + esc(d.n) + '“ übertragen? Was „' + esc(d.n) + '“ bisher gespeichert hat, wird ersetzt, und „' + esc(from.n) + '“ wird gesperrt.', yes: 'Übertragen', dng: true, fn() { const m2 = { t: 'admin', busy: 1, mv: from }; setTimeout(async () => { S.modal = m2; render(); try { await window.fbAdmin.transfer(from.u, d.u, from.n); m2.mv = null; m2.done = 1; } catch (e) { m2.err = (e && e.message) || 'Übertragen hat nicht geklappt.'; } try { m2.list = await window.fbAdmin.list(); } catch (e) {} m2.busy = 0; if (S.modal === m2) { render(); if (m2.done) { S.modal = { t: 'confirm', text: 'Fertig. „' + esc(d.n) + '“ hat jetzt den Spielstand. Er sollte die Seite einmal neu laden.', yes: 'OK', fn() {} }; render(); } } }, 0); } }; render();
     },
     adGone() { const m = S.modal; if (!m || m.t !== 'admin') return; m.showGone = !m.showGone; render(); },
     async adUnb(d) { const m = S.modal; try { await window.fbAdmin.unblock(d.u); m.list = await window.fbAdmin.list(); } catch (e) { m.err = 'Hat nicht geklappt.'; } if (S.modal === m) render(); },
