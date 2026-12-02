@@ -1354,7 +1354,7 @@ const L = (function () {
     { t: 'pl', name: 'Premier League – Spieltag 4', q: 'pl', n: 4 },
     { t: 'wc', name: 'World Cup of Darts', q: 'wc' },
     { t: 'pl', name: 'Premier League – Spieltag 5', q: 'pl', n: 5 },
-    { t: 'mj', name: 'World Matchplay', q: 'mp', lg: { short: [2, 3, 3, 4, 5] }, prize: [10000, 15000, 30000, 50000, 100000, 200000] },
+    { t: 'mj', name: 'World Matchplay', q: 'mp', lg: { short: [3, 3, 4, 5, 6] }, prize: [10000, 15000, 30000, 50000, 100000, 200000] },
     { t: 'pl', name: 'Premier League – Spieltag 6', q: 'pl', n: 6 },
     { t: 'pc', name: 'Players Championship 4' },
     { t: 'pl', name: 'Premier League – Spieltag 7', q: 'pl', n: 7 },
@@ -2129,6 +2129,14 @@ const L = (function () {
     const t = c && c.tour; if (!t || t.sd || t.qual || !t.seeds || t.seeds.length !== 16 || !EVENTS[c.idx] || EVENTS[c.idx].t !== 'et' || t.rounds.length !== 1) return false;
     t.seeds = L.seedSlots(16); t.sd = 16; return true;
   }
+  function mpFix(c) {
+    const t = c && c.tour, ev = c && EVENTS[c.idx]; if (!t || t.qual || !ev || ev.name !== 'World Matchplay' || !ev.lg || !ev.lg[c.len]) return false;
+    const nl = ev.lg[c.len]; if (JSON.stringify(t.legs) === JSON.stringify(nl)) return false;
+    if ((S.g && S.g.tour && S.g.tour.k === 'career') || Object.keys(S.res).some(k => k[0] === 'c')) return false;
+    t.legs = nl.slice();
+    if (t.rounds.length === 1 && !t.ahead && t.rounds[0].every(m => m.w < 0 || (t.players[m.a].bot && t.players[m.b].bot))) { const idx = t.players.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = idx[i]; idx[i] = idx[j]; idx[j] = x; } const r0 = []; for (let i = 0; i < idx.length; i += 2) r0.push({ a: idx[i], b: idx[i + 1], w: -1, s: null }); t.rounds = [r0]; t.done = false; t.champ = -1; L.tourAdvance(t); }
+    return true;
+  }
   function mkEvent(c, ev, players) {
     const ws = ev.t === 'wm' ? WMSETS[c.len] : null, sdd = ev.t === 'wm' && players.length === 64;
     return L.mkTour({ order: sdd ? seedOrder(64, 32) : undefined, sd: sdd ? 32 : undefined, sets: ws ? ws.sets : undefined, legSet: ws ? ws.leg : undefined, name: ev.name, players: players.map(p => ({ id: p.id, name: p.name, bot: p.me || p.hu ? 0 : p.sk })), legs: (ev.lg && ev.lg[c.len]) || LEGS[c.len][ev.t], start: 501, out: 'double', din: !!ev.din, prize: ev.t === 'pc' ? PCPRIZE : ev.prize });
@@ -2725,7 +2733,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v16</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v17</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4006,6 +4014,7 @@ const L = (function () {
     tPlay() {
       if (S.tv === 'career' && wmReseed(curCar())) { saveData(); render(); return; }
       if (S.tv === 'career' && etReseed(curCar())) saveData();
+      if (S.tv === 'career' && mpFix(curCar())) { saveData(); render(); return; }
       const t = tourOf(S.tv), duo = (S.tv === 'career' || S.tv === 'next') && S.inDuo && curCar() && curCar().duo, DV = duo ? duoView(t) : null, p = t && (duo ? DV && DV.play : L.tourPending(t)); if (!p) return;
       if (DV && DV.ch) saveData();
       const VT = DV ? Object.assign({}, t, { rounds: DV.V }) : t, M = VT.rounds[p.r][p.m];
@@ -4065,7 +4074,7 @@ const L = (function () {
     cNat(d) { const c = curCar(); if (c && !(c.duo && myPid() !== c.me.id)) { c.me.c = d.c; saveData(); } render(); },
     rk(d) { S.rk = d.t; render(); },
     cStart() { S.pcMsg = ''; const c = curCar(); if (c.tour) return; S.gain = null; startEvent(c); saveData(); duoQuiet(c); if (c.tour) { S.tv = 'career'; S.view = 'tour'; } else if (S.gain) S.modal = { t: 'gain' }; else if (S.seasonEnd) S.modal = { t: 'season' }; render(); },
-    cTour() { const a = wmReseed(curCar()), b = etReseed(curCar()); if (a || b) saveData(); S.tv = 'career'; S.view = 'tour'; render(); },
+    cTour() { const a = wmReseed(curCar()), b = etReseed(curCar()), d = mpFix(curCar()); if (a || b || d) saveData(); S.tv = 'career'; S.view = 'tour'; render(); },
     cArch(d) { const c = curCar(), sn = d.s ? +d.s : 0, src = c && (sn ? c.archOld && c.archOld[sn] : c.arch); if (!src || !src[d.i]) return; S.tv = 'arch'; S.archS = sn; S.archI = +d.i; S.archSt = 0; S.view = 'tour'; render(); try { window.scrollTo(0, 0); } catch (e) {} },
     cFinish() { const c = curCar(); if (!c.tour || !c.tour.done) return; S.gain = null; S.adopted = 0; finishEvent(c); saveData(); duoQuiet(c); if (c.tour && !S.adopted) { S.tv = 'career'; S.view = 'tour'; } else { S.view = 'career'; if (S.plShow) { S.plShow = 0; S.modal = { t: 'pltab' }; } else if (S.gain) { S.modal = { t: 'gain' }; if (S.gain.res && S.gain.res.champ) boom('Titel!', 'gold', S.gain.ev, true); } else if (S.seasonEnd) S.modal = { t: 'season' }; } render(); },
     cReset() { S.modal = { t: 'confirm', text: 'Karriere löschen und neu beginnen? Rangliste und Preisgeld gehen verloren.', yes: 'Neu beginnen', dng: true, fn() { if (S.inDuo) { duoDelete(); return; } S.data.careers[S.data.cslot] = null; S.cs = null; dropKey('c' + S.data.cslot); saveData(); } }; render(); },
