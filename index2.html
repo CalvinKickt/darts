@@ -524,6 +524,8 @@ button.chip.aq{border-color:#4da3ff;background:rgba(77,163,255,.12)}button.chip.
 }
 @media (max-height:640px){.sc{font-size:clamp(44px,11vh,72px)}.last,.tchips span{min-height:28px;height:28px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.wbtn{margin:10px auto 4px}.wbtn .lvd{color:#ff3b3b;margin-right:4px}.wch .wst{display:grid;place-items:center;padding:8px 12px 14px;min-height:0}.wch .wst .board{width:min(100%,62vh);height:auto;pointer-events:none;filter:drop-shadow(0 18px 40px rgba(0,0,0,.7)) drop-shadow(0 0 50px rgba(245,197,66,.14))}.wend{text-align:center;font-weight:700;padding:10px;border-radius:12px;background:#1b212c;color:var(--gd)}
+@media (min-width:900px) and (min-height:520px){.game.wch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wch .wst .board{width:min(100%,80vh)}}
 /* ---------- Karriere auf dem Handy: untere Leiste mit Bereichen, kompaktere Darstellung ---------- */
 .sth{all:unset;cursor:pointer;font:inherit;color:inherit;padding:4px 8px;border-radius:8px;white-space:nowrap}.sth:hover{background:rgba(255,255,255,.08)}.sth.on{color:var(--ac)}.sth:focus-visible{outline:2px solid currentColor}
 .livb{color:#ff5d5d;font-weight:700;letter-spacing:.06em;margin-right:6px}
@@ -1608,6 +1610,7 @@ const L = (function () {
       const tr = S.g.tour; if (tr.s !== DUO || (tr.k !== 'career' && tr.k !== 'next') || tr.duel) return;
       const c = S.duo, t = tr.k === 'next' && c.next ? c.next.tour : c.tour; if (!t) return;
       const o = { t: t.name, stf: t.stf || 0, se: c.season, r: tr.r, sets: S.g.cfg.sets > 1, over: !!S.g.over, w: S.g.over ? S.g.winner : -1, ps: S.g.ps.map(p => ({ id: p.id, name: p.name, sc: p.score, l: p.legs, s: p.sets })), ts: Date.now() };
+      try { const g2 = JSON.parse(JSON.stringify(S.g)); g2.ps.forEach(p => { if (p.log) p.log = p.log.slice(-8); }); o.g = g2; o.sh = S.shown || null; o.who = ME_UID; } catch (e) {}
       const send = () => { liveT = null; liveLast = Date.now(); window.fbDuo.pubLive(DUOP.split('/')[1], o); };
       clearTimeout(liveT); if (o.over || Date.now() - liveLast > 1500) send(); else liveT = setTimeout(send, 700);
     } catch (e) {}
@@ -1618,9 +1621,23 @@ const L = (function () {
       const c = S.duo; if (!window.fbDuo || !c || !c.duo) return;
       [c.duo.a.uid].concat(duoMems(c).map(m => m.uid)).forEach(u2 => {
         if (!u2 || u2 === ME_UID || liveSubs[u2]) return;
-        liveSubs[u2] = window.fbDuo.listenLive(DUOP.split('/')[1], u2, d => { (S.live || (S.live = {}))[u2] = d; if (S.view === 'game' && S.g) document.querySelectorAll('.tick:not(.tcen)').forEach(el => { const sc = el.scrollTop, cls = el.classList.contains('tside') ? 'tside' : 'tmain'; el.outerHTML = ticker(S.g, cls); const n = document.querySelector('.tick.' + cls); if (n) n.scrollTop = sc; }); });
+        liveSubs[u2] = window.fbDuo.listenLive(DUOP.split('/')[1], u2, d => { const was = liveOn(S.live && S.live[u2]); (S.live || (S.live = {}))[u2] = d; if (S.view === 'watch') { if (S.watchU === u2) render(); return; } if (S.view !== 'game' && was !== liveOn(d)) soft(); if (S.view === 'game' && S.g) document.querySelectorAll('.tick:not(.tcen)').forEach(el => { const sc = el.scrollTop, cls = el.classList.contains('tside') ? 'tside' : 'tmain'; el.outerHTML = ticker(S.g, cls); const n = document.querySelector('.tick.' + cls); if (n) n.scrollTop = sc; }); });
       });
     } catch (e) {}
+  }
+  const liveOn = d => !!(d && d.g && !d.over && Date.now() - (d.ts || 0) < 180000);
+  function liveBtns() {
+    const L2 = S.live || {}; return Object.keys(L2).filter(u => u !== ME_UID && liveOn(L2[u])).map(u => { const d = L2[u], me = d.g.ps.find(p => !p.bot) || d.g.ps[0], op = d.g.ps.find(p => p !== me); return '<button class="btn pri wbtn" data-a="watch" data-u="' + u + '"><em class="lvd">●</em> LIVE · ' + esc(me.name) + (op ? ' gegen ' + esc(op.name) : '') + ' zuschauen</button>'; }).join('');
+  }
+  function vWatch() {
+    const d = (S.live || {})[S.watchU], g = d && d.g;
+    let h = '<div class="game wch"><header class="top"><button class="ic" data-a="watchX" aria-label="Zurück">‹</button><h1 class="sm"><span class="livb">● LIVE</span>' + (d ? esc(d.t || '') : '') + '</h1></header>';
+    if (!g) return h + '<div class="sb"><p class="empty">Gerade läuft kein Spiel deines Mitspielers.</p></div></div>';
+    const sh = S.shown, fl0 = S.flash; S.shown = d.sh || null; S.flash = null;
+    let b = ''; try { b = g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); } catch (e) { b = ''; }
+    const bd = liveBoard(g); S.shown = sh; S.flash = fl0;
+    const end = d.over || g.over ? '<div class="wend">Match beendet · ' + esc((g.ps[g.winner] || {}).name || '') + ' gewinnt ' + g.ps.map(p => g.cfg.sets > 1 ? p.sets : p.legs).join(' : ') + '</div>' : !liveOn(d) ? '<div class="wend">Keine neuen Würfe mehr empfangen</div>' : '';
+    return h + '<div class="sb">' + end + b + '</div><div class="wst">' + bd + '</div></div>';
   }
   function duelPush() {
     if (!db || !S.g || !S.g.tour || !S.g.tour.duel) return;
@@ -2733,7 +2750,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v18</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v19</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3443,7 +3460,7 @@ const L = (function () {
       h += '<div class="tact"><span>' + (t.qual ? (meWon ? 'Qualifiziert für das Hauptfeld!' : 'Qualifikation verpasst') : t.pl === 1 ? (meWon ? 'Spieltag gewonnen!' : 'Spieltag beendet') : meWon ? 'Turniersieg!' : 'Turnier beendet') + '</span><b>' + (t.qual ? '' : '🏆 ') + nm(t.champ) + '</b>' + (t.arch ? '<small class="archn">' + (t.side ? 'Parallele Staffel dieses Turniers' : 'Archiv') + (!t.side && S.archS ? ' · Saison ' + S.archS : '') + (t.cut ? ' · ab Viertelfinale' : '') + ' · Ranglistenplätze zeigen den heutigen Stand</small>' + '' : S.tv === 'next' ? '<small class="archn">Wird verbucht, sobald das laufende Turnier beendet ist.</small>' : car ? '<button class="btn pri" data-a="cFinish">' + (t.qual ? (meWon ? 'Weiter zum Hauptfeld' : 'Weiter') : t.pl ? 'Weiter zur Tabelle' : 'Preisgeld verbuchen und weiter') + '</button>' : '<button class="btn pri" data-a="tClose">Turnier schließen</button>') + '</div>';
     } else if (pend && duoT && !(DV && DV.play)) {
       const M = t.rounds[pend.r] && t.rounds[pend.r][pend.m], kn = M && M.a >= 0 && M.b >= 0;
-      h += '<div class="tact"><span>' + rn(pend.r) + '</span><b>Warten auf deinen Mitspieler</b><small>' + (DV && !DV.out ? 'Dein nächster Gegner steht erst fest, wenn auf der anderen Seite des Turnierbaums gespielt ist. Dein Mitspieler muss dort erst seine Runde spielen.' : kn ? nm(M.a) + ' gegen ' + nm(M.b) + ' wird gerade gespielt. Danach geht das Turnier automatisch weiter.' : 'Dein Mitspieler spielt gerade seine Runde. Danach geht das Turnier automatisch weiter.') + '</small>' + (S.tv === 'career' && cc ? duoNextBtn(cc) : '') + '</div>';
+      h += '<div class="tact"><span>' + rn(pend.r) + '</span><b>Warten auf deinen Mitspieler</b><small>' + (DV && !DV.out ? 'Dein nächster Gegner steht erst fest, wenn auf der anderen Seite des Turnierbaums gespielt ist. Dein Mitspieler muss dort erst seine Runde spielen.' : kn ? nm(M.a) + ' gegen ' + nm(M.b) + ' wird gerade gespielt. Danach geht das Turnier automatisch weiter.' : 'Dein Mitspieler spielt gerade seine Runde. Danach geht das Turnier automatisch weiter.') + '</small>' + liveBtns() + (S.tv === 'career' && cc ? duoNextBtn(cc) : '') + '</div>';
     } else if (pend) {
       const dm = duoT, pm = pend, M = t.rounds[pm.r][pm.m], rk = S.tv === 'career' ? 'c' + curSlot() : String(S.tv), run = !!S.res[rk], dl = dm ? duelKeyFor(cc, t, pm) : '', live = dl && S.duel && S.duel.key === dl && S.duel.g && !S.duel.g.over;
       h += '<div class="tact"><span>' + rn(pm.r) + ' · ' + lenTxt(L.tourCfg(t, pm.r)) + (dl ? ' · Live-Duell' : '') + '</span><div class="vs">' + vsCard(M.a) + '<i>vs</i>' + vsCard(M.b) + '</div>' + (S.tv === 'career' && !t.wc && !dm ? hhLine(cc, t, M) : '') +
@@ -3884,7 +3901,7 @@ const L = (function () {
           S.pcMsg = '<p class="note pcm">Die Players Championship läuft jetzt mit 64 Spielern in zwei Staffeln. ' + nm + ' wurde zurückgesetzt und kann neu gestartet werden.</p>'; } });
     } catch (e) {}
     const v = S.view === 'game' && !S.g ? 'home' : S.view;
-    const f = { home: vHome, setup: vSetup, game: vGame, stats: vStats, players: vPlayers, settings: vSettings, tsetup: vTSetup, tour: vTour, career: vCareer }[v];
+    const f = { watch: vWatch, home: vHome, setup: vSetup, game: vGame, stats: vStats, players: vPlayers, settings: vSettings, tsetup: vTSetup, tour: vTour, career: vCareer }[v];
     const app = document.getElementById('app'), sc = app.querySelector('.page'), top = sc ? sc.scrollTop : 0, pv = app.dataset.v, same = pv === v;
     if (!same && sc && pv) (S.scr || (S.scr = {}))[pv] = top; /* Scrollposition der verlassenen Ansicht merken */
     app.innerHTML = f() + vModal(); app.dataset.v = v;
@@ -3904,6 +3921,8 @@ const L = (function () {
     snap(); after(L.x01Total(S.g, t));
   }
   const ACT = {
+    watch(d) { S.watchU = d.u; S.wback = S.view; S.view = 'watch'; render(); },
+    watchX() { S.view = S.wback && S.wback !== 'watch' && S.wback !== 'game' ? S.wback : 'tour'; render(); },
     go(d) { if (S.g && !S.g.over && S.view === 'game') { park(S.g); S.g = null; saveCurrent(); } if (d.v === 'career' && !d.keep) S.cv = 'slots'; S.view = d.v; S.modal = null; render(); },
     cOpen(d) { selSlot(+d.i); S.cs = null; S.rk = 'oom'; S.cv = 'career'; saveData(); render(); },
     cSlots() { S.cv = 'slots'; render(); },
