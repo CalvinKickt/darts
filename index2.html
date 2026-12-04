@@ -884,7 +884,7 @@ const L = (function () {
     rnd = rnd || Math.random;
     const g = {
       mode: cfg.mode, cfg, starter: 0, cur: 0, turn: [], over: false, winner: -1, legNo: 1,
-      ps: players.map(p => (p.team ? { id: p.id, name: p.name, bot: p.team[0] || 0, team: p.team.slice(), mn: p.mn ? p.mn.slice() : undefined, tv: 0, legs: 0, sets: 0, st: blankSt(), last: null } : { id: p.id, name: p.name, bot: p.bot || 0, legs: 0, sets: 0, st: blankSt(), last: null }))
+      ps: players.map(p => (p.team ? { id: p.id, name: p.name, bot: p.team[0] || 0, team: p.team.slice(), mn: p.mn ? p.mn.slice() : undefined, mem: p.mem ? p.mem.slice() : undefined, tv: 0, legs: 0, sets: 0, st: blankSt(), last: null } : { id: p.id, name: p.name, bot: p.bot || 0, legs: 0, sets: 0, st: blankSt(), last: null }))
     };
     if (cfg.mode === 'tr-co') {
       g.targets = [];
@@ -1549,7 +1549,8 @@ const L = (function () {
   const duoFull = c => !!(c && c.duo && c.duo.b && (c.duo.x || []).length >= 1); /* höchstens drei Spieler */
   function duoFreePro(c) { const inT = {}; [c.tour, c.next && c.next.tour].forEach(t => { if (t) t.players.forEach(p => { inT[p.id] = 1; }); }); const R = rankBy(c, oom).map(x => x.p).filter(p => p && /^pro:/.test(p.id) && !p.hu && !inT[p.id]); return R[R.length - 1] || null; }
   function huIn(c, field) { return field.indexOf(c.me) >= 0 || duoHum(c).some(p => field.indexOf(p) >= 0); }
-  const remoteTurn = () => !!(S.g && !S.g.over && S.g.tour && S.g.tour.duel && S.g.ps[S.g.cur].id !== myPid());
+  const tmOwner = g => { const h = g && g.ps.find(q => q.mem && q.team && !q.team.some(Boolean)); return h ? h.mem[0] : null; };
+  const remoteTurn = () => { if (!(S.g && !S.g.over && S.g.tour && S.g.tour.duel)) return false; const p = S.g.ps[S.g.cur], ow = tmOwner(S.g); if (ow) { if (p.bot) return myPid() !== ow; return (p.mem ? p.mem[(p.tv || 0) % 2] : p.id) !== myPid(); } return p.id !== myPid(); };
   function projAhead(t) { /* gemeinsame Karriere: Turnierbaum über die laufende Runde hinaus vorausberechnen; Bot-Matches werden einmal simuliert und in t.ahead gemerkt */
     if (!t || t.done || !t.rounds.length) return { V: t ? t.rounds : [], ch: false };
     const V = t.rounds.map(R => R.map(m => Object.assign({}, m))), md = t.gr ? t.gr.md : 0, total = L.tourTotal(t); let ch = false;
@@ -1576,7 +1577,7 @@ const L = (function () {
   function duoView(t) { /* Sicht eines Spielers: eigene Matches vorausspielen, bis der Gegner von der anderen Baumseite abhängt */
     const me = myPid(); if (!t || !me || t.done) return null;
     if (t.wc && S.duo) { const hu = [S.duo.me.id].concat(duoMems(S.duo).map(m => m.pid)); t.players.forEach(p => { if (p.mem && p.team) p.mem.forEach((id, k) => { if (hu.indexOf(id) >= 0 && p.team[k]) p.team[k] = 0; }); }); }
-    const mi = t.players.findIndex(p => p.id === me || (p.mem && p.mem[0] === me)); if (mi < 0) return null;
+    const mi = t.players.findIndex(p => p.id === me || (p.mem && !p.bot && p.mem.indexOf(me) >= 0)); if (mi < 0) return null;
     const P = projAhead(t), V = P.V, md = t.gr ? t.gr.md : 0; let play = null, at = null, out = false;
     V.forEach((R, r) => R.forEach((m, k) => { if (m.a !== mi && m.b !== mi) return; if (m.w < 0) { if (!at) { at = { r, m: k }; if (m.a >= 0 && m.b >= 0) play = { r, m: k }; } } else if (m.w !== mi && r >= md) out = true; }));
     if (!at) out = true;
@@ -1620,7 +1621,7 @@ const L = (function () {
     saveData(); S.tv = 'next'; S.view = 'tour'; render();
   }
 
-  function duelKeyFor(c, t, pm) { if (!c || !c.duo || !c.duo.b || !pm) return ''; const M = t.rounds[pm.r][pm.m], ids = [c.me.id].concat(duoMems(c).map(m => m.pid)), A = t.players[M.a], B = t.players[M.b]; return ids.indexOf(A.id) >= 0 && ids.indexOf(B.id) >= 0 && !A.bot && !B.bot ? [c.season, t.name, t.stf || 0, t.qual ? 'q' : 'h', pm.r, pm.m].join(':') : ''; }
+  function duelKeyFor(c, t, pm) { if (!c || !c.duo || !c.duo.b || !pm) return ''; const M = t.rounds[pm.r][pm.m], ids = [c.me.id].concat(duoMems(c).map(m => m.pid)), A = t.players[M.a], B = t.players[M.b], tm = P => !!(P && P.mem && !P.bot && P.mem.filter(id => ids.indexOf(id) >= 0).length >= 2); return (ids.indexOf(A.id) >= 0 && ids.indexOf(B.id) >= 0 && !A.bot && !B.bot) || tm(A) || tm(B) ? [c.season, t.name, t.stf || 0, t.qual ? 'q' : 'h', pm.r, pm.m].join(':') : ''; }
   function duoQuiet(c) { if (c && c.duo && myPid() !== c.me.id) { S.gain = null; S.seasonEnd = null; S.plShow = 0; } }
   const duoJSON = c => { const r = c.rec; c.rec = undefined; const s = JSON.stringify(c); c.rec = r; return s; }; /* eigene Statistik wird je Gerät berechnet und nicht geteilt */
   let duoBusy = false, duoAgain = false;
@@ -1940,7 +1941,7 @@ const L = (function () {
   const botTurn = () => !!(S.g && !S.g.over && S.g.ps[S.g.cur].bot);
   function botNow() { if (!botTurn()) return; const bp = S.g.ps[S.g.cur], d = L.botThrow(S.g, bp.sg || L.sigmaFor(bp.bot)); dart(d.n, d.m, true); }
   function botTick() {
-    if (S.botT || S.view !== 'game' || S.modal || !botTurn()) return;
+    if (S.botT || S.view !== 'game' || S.modal || !botTurn() || remoteTurn()) return;
     S.botT = setTimeout(() => { S.botT = null; if (S.view === 'game' && !S.modal) botNow(); }, S.g.turn.length ? 800 : 1150);
   }
   function dart(n, m, fromBot) {
@@ -2842,7 +2843,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v37</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v38</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4001,7 +4002,13 @@ const L = (function () {
     else if (m.t === 'darts') h += '<p>Checkout! Mit wie vielen Darts?</p><div class="row c">' + [1, 2, 3].map(n => '<button class="btn pri" data-a="coN" data-n="' + n + '">' + n + '</button>').join('') + '</div><div class="row c"><button class="btn" data-a="mNo">Abbrechen</button></div>';
     return h + '</div></div>';
   }
+  function teamDuelFix() { /* laufendes Team-Match aus v37 nachträglich zum Live-Duell machen */
+    try { const g = S.g, tr = g && g.tour; if (!g || g.over || !tr || tr.s !== DUO || tr.duel || !g.ps.some(p => p.team)) return; const c = curCar(), t = c && (tr.k === 'next' && c.next ? c.next.tour : c.tour); if (!t || !t.wc) return;
+      g.ps.forEach(p => { if (!p.mem) { const tp = t.players.find(x => x.id === p.id); if (tp && tp.mem) p.mem = tp.mem.slice(); } if (p.mem && p.team && !p.bot) { p.team = [0, 0]; } });
+      const dk = duelKeyFor(c, t, { r: tr.r, m: tr.m }); if (dk) { tr.duel = dk; duelPush(); saveCurrent(); } } catch (e) {}
+  }
   function render() {
+    teamDuelFix();
     try { rpMaybe(); } catch (e) {}
     try { rpAvFix(); } catch (e) {}
     try { tiFix(); } catch (e) {}
