@@ -617,7 +617,7 @@ h2{margin:16px 0 8px;font-size:13px}
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, getDocFromServer, setDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit, where } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, getDocFromServer, setDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit, where, deleteField } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 const DOM = '@spieler.mirko-darts.app';
 const ADMINS = ['0ScXutKY4yMYAgBd6uyBAm4MhAs1']; /* Konten von Calvin Braem */
@@ -787,12 +787,18 @@ onAuthStateChanged(auth, async u => {
   const refDoc = doc(fs, 'users', u.uid, 'meta', 'duoref');
   window.fbDuo = {
     me: u.uid,
-    async ref() { try { const d = await getDocFromServer(refDoc); return d.exists() ? d.data().id : null; } catch (e) { try { const d = await getDoc(refDoc); return d.exists() ? d.data().id : null; } catch (e2) { return null; } } },
-    clearRef: () => deleteDoc(refDoc).catch(() => {}),
+    slot: 1, rd: {},
+    async readRef() { let r = {}; try { const d = await getDocFromServer(refDoc); r = d.exists() ? d.data() : {}; } catch (e) { try { const d = await getDoc(refDoc); r = d.exists() ? d.data() : {}; } catch (e2) {} } this.rd = r; return r; },
+    async ref() { const r = await this.readRef(); this.slot = r.act === 2 ? 2 : 1; return (this.slot === 2 ? r.id2 : r.id) || null; },
+    own(n) { return n === 2 ? u.uid + '_2' : u.uid; },
+    idOf(n) { const r = this.rd || {}; return (n === 2 ? r.id2 : r.id) || this.own(n); },
+    async peek(n) { const id = this.idOf(n); try { const d = await getDoc(doc(fs, 'duos', id)); return d.exists() ? { id, c: JSON.parse(d.data().j) } : null; } catch (e) { return null; } },
+    async setSlot(n) { await setDoc(refDoc, { act: n }, { merge: true }); location.reload(); },
+    clearRef() { const k = this.slot === 2 ? 'id2' : 'id'; return setDoc(refDoc, { [k]: deleteField() }, { merge: true }).catch(() => {}); },
     async players() { const out = []; (await getDocs(collection(fs, 'players'))).forEach(d => { if (d.id !== u.uid) out.push({ uid: d.id, name: d.data().name || '?', last: d.data().last || 0 }); }); return out.sort((a, b) => a.name.localeCompare(b.name, 'de')); },
     invite: (to, duoId) => setDoc(doc(fs, 'invites', to), { from: u.uid, fromName: window.FB_EMAIL, duo: duoId, ts: Date.now() }),
     uninvite: to => deleteDoc(doc(fs, 'invites', to)).catch(() => {}),
-    async accept() { const i = window.fbInv; if (!i) return; await setDoc(refDoc, { id: i.duo }); await deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {}); location.reload(); },
+    async accept() { const i = window.fbInv; if (!i) return; await this.readRef(); const occ = async n => !!((n === 2 ? this.rd.id2 : this.rd.id)) || !!(await this.peek(n)); const cur = this.slot, oth = 3 - cur; const n = !(await occ(cur)) ? cur : !(await occ(oth)) ? oth : cur; await setDoc(refDoc, { [n === 2 ? 'id2' : 'id']: i.duo, act: n }, { merge: true }); await deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {}); location.reload(); },
     decline: () => deleteDoc(doc(fs, 'invites', u.uid)).catch(() => {}),
     pubLive: (duoId, o) => setDoc(doc(fs, 'duos', duoId, 'live', u.uid), { j: JSON.stringify(o), ts: Date.now() }).catch(() => {}),
     listenLive: (duoId, uid2, cb) => onSnapshot(doc(fs, 'duos', duoId, 'live', uid2), sn => { try { cb(sn.exists() ? JSON.parse(sn.data().j) : null); } catch (e) {} }, () => {}),
@@ -1677,7 +1683,7 @@ const L = (function () {
       try { if (S.duo.duo && S.duo.duo.a.uid === ME_UID && duoFixGone(S.duo)) { S.duoLast = ''; saveDuo(c9 => { duoFixGone(c9); }); } } catch (e) {}
       try { if (S.duo.duo && S.duo.duo.a.uid === ME_UID && boostGP(S.duo)) { S.duoLast = ''; saveDuo(c9 => { boostGP(c9); }); } } catch (e) {}
       soft();
-    }, () => { if (window.fbDuo && DUOP !== 'duos/' + ME_UID) { window.fbDuo.clearRef().then(() => location.reload()); return; } S.duoErr = 1; S.duoOk = 1; soft(); });
+    }, () => { if (window.fbDuo && DUOP !== 'duos/' + duoOwnId()) { window.fbDuo.clearRef().then(() => location.reload()); return; } S.duoErr = 1; S.duoOk = 1; soft(); });
     db.doc(DUELP).onSnapshot(snap => {
       if (snap.metadata.hasPendingWrites || !snap.exists) return;
       const b = snap.data(); if (!b || b.dev === DEV || !b.g) return;
@@ -1692,11 +1698,23 @@ const L = (function () {
     }, () => {});
   }
   function invCard() {
-    const iv = window.fbInv; if (!iv || !window.fbDuo || DUOP === 'duos/' + iv.duo) return '';
-    const mine = S.duo && S.duo.duo && (S.duo.duo.a.uid === ME_UID || duoMems(S.duo).some(m => m.uid === ME_UID));
-    return '<div class="slot duo">' + '<span>Einladung</span><b>' + esc(iv.fromName || 'Ein Spieler') + ' lädt dich ein</b><small>' + esc(iv.fromName || 'Ein Spieler') + ' möchte mit dir eine gemeinsame Karriere spielen.' + (mine ? ' Du spielst schon eine gemeinsame Karriere. Lösche sie zuerst, wenn du dieser beitreten willst.' : '') + '</small><div class="row">' + (mine ? '' : '<button class="btn pri" data-a="invAcc">Annehmen</button>') + '<button class="btn" data-a="invDec">Ablehnen</button></div></div>';
+    const iv = window.fbInv; if (!iv || !window.fbDuo || DUOP === 'duos/' + iv.duo || (S.duo2 && S.duo2.id === iv.duo)) return '';
+    const mine = S.duo && S.duo.duo && (S.duo.duo.a.uid === ME_UID || duoMems(S.duo).some(m => m.uid === ME_UID)) && !!(S.duo2 && S.duo2.c && S.duo2.c.duo);
+    return '<div class="slot duo">' + '<span>Einladung</span><b>' + esc(iv.fromName || 'Ein Spieler') + ' lädt dich ein</b><small>' + esc(iv.fromName || 'Ein Spieler') + ' möchte mit dir eine gemeinsame Karriere spielen.' + (mine ? ' Beide Mehrspieler-Plätze sind belegt. Lösche oder verlasse zuerst eine Karriere, wenn du dieser beitreten willst.' : '') + '</small><div class="row">' + (mine ? '' : '<button class="btn pri" data-a="invAcc">Annehmen</button>') + '<button class="btn" data-a="invDec">Ablehnen</button></div></div>';
   }
-  function duoCard() { return invCard() + duoCard0(); }
+  function duoOwnId() { return window.fbDuo ? window.fbDuo.own(window.fbDuo.slot) : ME_UID; }
+  function duoCard() {
+    if (!window.fbDuo) return invCard() + duoCard0();
+    const n = window.fbDuo.slot, o = 3 - n, a = duoCard0().replace('Gemeinsame Karriere', 'Mehrspieler ' + n + ' · Gemeinsame Karriere');
+    return invCard() + (n === 1 ? a + duoCard2(o) : duoCard2(o) + a);
+  }
+  function duoCard2(n) {
+    const tag = '<span>Mehrspieler ' + n + ' · Gemeinsame Karriere</span>', x = S.duo2;
+    if (x === undefined) return '<div class="slot empty duoj">' + tag + '<b>Lädt …</b></div>';
+    if (!x || !x.c || !x.c.duo) return '<button class="slot empty duoj" data-a="duoSw" data-n="' + n + '">' + tag + '<b>Weitere Mehrspieler-Karriere</b><small>Ein zweiter Platz für eine gemeinsame Karriere, zum Beispiel mit anderen Mitspielern. Beim Wechseln lädt die Seite neu.</small><em>+ Starten</em></button>';
+    const D = x.c, ms = [{ name: D.pname, c: D.me && D.me.c }].concat(D.duo.b ? [D.duo.b] : [], D.duo.x || []), ev = EVENTS[D.idx];
+    return '<div class="slot duo">' + tag + '<b>' + ms.map(m => flag(m.c || '') + esc(m.name || '')).join(' &amp; ') + '</b><div class="sst"><div><b>' + D.season + '</b><i>Saison</i></div><div><b>' + (D.idx + 1) + '/' + NSLOT + '</b><i>Turnier</i></div></div><small>' + (D.tour ? 'Läuft: ' : 'Als Nächstes: ') + (ev ? esc(ev.name) : '') + '</small><div class="row"><button class="btn pri" data-a="duoSw" data-n="' + n + '">Zu dieser Karriere wechseln</button></div></div>';
+  }
   function duoCard0() {
     const D = S.duo, my = myPid(), tag = '<span>Gemeinsame Karriere</span>';
     if (!db || !ME_UID) return '<div class="slot empty duoj">' + tag + '<b>Nur online</b><small>Für die gemeinsame Karriere muss die Seite mit dem Internet verbunden sein.</small></div>';
@@ -1747,7 +1765,7 @@ const L = (function () {
     } catch (e) { /* ohne Nutzerinfo: wie bisher, die Datenbank-Regeln lassen ohnehin nur den Besitzer an die Hauptdaten */ }
     if (!db) { S.sync = 'local'; soft(); return; }
     W.data = writer(DBP + 'app/data'); W.cur = writer(DBP + 'app/current');
-    try { if (window.fbDuo) { const id = (await window.fbDuo.ref()) || ME_UID; DUOP = 'duos/' + id; DUELP = 'duels/' + id; } } catch (e) {}
+    try { if (window.fbDuo) { const id = (await window.fbDuo.ref()) || window.fbDuo.own(window.fbDuo.slot); DUOP = 'duos/' + id; DUELP = 'duels/' + id; window.fbDuo.peek(3 - window.fbDuo.slot).then(x => { S.duo2 = x || 0; soft(); }); } } catch (e) {}
     try { duoListen(); } catch (e) {}
     S.sync = 'loading'; soft();
     const tm = setTimeout(() => { if (S.sync === 'loading') { S.sync = 'offline'; soft(); } }, 10000);
@@ -2750,7 +2768,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v19</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v20</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3533,7 +3551,7 @@ const L = (function () {
     return h + '</section></main>' + (function () { const arch = S.tv === 'arch' || S.tv === 'side', on = arch && (S.tt || 'm') === 'm' ? 'b' : S.tt || 'm', T = (arch ? [] : [['m', '🎯', 'Match']]).concat([['f', '👥', 'Teilnehmer'], ['b', '🌳', 'Turnierbaum']]); return '<nav class="cnav" aria-label="Turnier">' + T.map(x => '<button data-a="tTab" data-t="' + x[0] + '" class="' + (on === x[0] ? 'on' : '') + '"><i>' + x[1] + '</i><span>' + x[2] + '</span></button>').join('') + '</nav>'; })();
   }
   function vSlots() {
-    let h = '<header class="top"><button class="ic" data-a="go" data-v="home" aria-label="Zurück">‹</button><h1>Karrieren</h1></header><main class="page"><p class="lead">Fünf Speicherplätze, jeder mit eigener Weltrangliste und eigenen Gegnern, dazu eine gemeinsame Karriere für zwei.</p><div class="slots">' + duoCard();
+    let h = '<header class="top"><button class="ic" data-a="go" data-v="home" aria-label="Zurück">‹</button><h1>Karrieren</h1></header><main class="page"><p class="lead">Fünf Speicherplätze, jeder mit eigener Weltrangliste und eigenen Gegnern, dazu zwei Plätze für gemeinsame Mehrspieler-Karrieren.</p><div class="slots">' + duoCard();
     S.data.careers.forEach((c, i) => {
       if (!c) { h += '<button class="slot empty" data-a="cOpen" data-i="' + i + '"><span>Slot ' + (i + 1) + '</span><b>Leer</b><small>Neue Karriere starten</small><em>+ Neu</em></button>'; return; }
       const ev = EVENTS[c.idx];
@@ -3921,6 +3939,7 @@ const L = (function () {
     snap(); after(L.x01Total(S.g, t));
   }
   const ACT = {
+    duoSw(d) { const n = +d.n; if (!window.fbDuo || !n) return; const run = (S.g && !S.g.over && S.g.tour && S.g.tour.s === DUO) || (S.res['c' + DUO] && !S.res['c' + DUO].over) || (S.res.next && !S.res.next.over); if (run) { S.modal = { t: 'confirm', text: 'In der aktuellen gemeinsamen Karriere läuft noch ein Match. Beende es zuerst, dann kannst du wechseln.', yes: 'OK', fn() {} }; render(); return; } window.fbDuo.setSlot(n); },
     watch(d) { S.watchU = d.u; S.wback = S.view; S.view = 'watch'; render(); },
     watchX() { S.view = S.wback && S.wback !== 'watch' && S.wback !== 'game' ? S.wback : 'tour'; render(); },
     go(d) { if (S.g && !S.g.over && S.view === 'game') { park(S.g); S.g = null; saveCurrent(); } if (d.v === 'career' && !d.keep) S.cv = 'slots'; S.view = d.v; S.modal = null; render(); },
@@ -3933,7 +3952,7 @@ const L = (function () {
       try {
         if (D.duo.inv && D.duo.inv !== d.u) await window.fbDuo.uninvite(D.duo.inv);
         D.duo.inv = d.u; D.duo.invName = d.n; S.duoLast = ''; await saveDuo();
-        await window.fbDuo.invite(d.u, ME_UID);
+        await window.fbDuo.invite(d.u, DUOP.split('/')[1]);
         S.modal = { t: 'confirm', text: esc(d.n) + ' ist eingeladen. Sobald er annimmt, kann er beitreten.', yes: 'OK', fn() {} };
       } catch (e) { m.busy = 0; m.err = 'Einladen hat nicht geklappt.'; }
       render();
@@ -3948,7 +3967,7 @@ const L = (function () {
       const c = S.duo; if (!c || !c.duo || c.duo.a.uid === ME_UID) return;
       S.modal = { t: 'confirm', text: 'Die gemeinsame Karriere wirklich verlassen? Dein Spieler spielt dann als Bot weiter.', yes: 'Verlassen', dng: true, fn() { const f = x => duoRemoveMem(x, ME_UID); setTimeout(async () => { f(S.duo); S.duoLast = ''; await saveDuo(f); await window.fbDuo.clearRef(); location.reload(); }, 0); } }; render();
     },
-    duoNew() { if (window.fbDuo && DUOP !== 'duos/' + ME_UID) { window.fbDuo.clearRef().then(() => location.reload()); return; } if (S.guest || !ME_UID) return; selSlot(DUO); S.cs = null; S.cv = 'career'; render(); },
+    duoNew() { if (window.fbDuo && DUOP !== 'duos/' + duoOwnId()) { window.fbDuo.clearRef().then(() => location.reload()); return; } if (S.guest || !ME_UID) return; selSlot(DUO); S.cs = null; S.cv = 'career'; render(); },
     djNat(d) { S.dj = S.dj || {}; S.dj.nat = d.c; render(); },
     cNext() { S.tv = 'next'; S.view = 'tour'; render(); },
     duoPre() { duoPreStart(); },
