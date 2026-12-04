@@ -1229,7 +1229,7 @@ const L = (function () {
       const where = i => { for (let k = 0; k < R0.length; k++) { if (R0[k].a === i) return { r0: 1, k: 2 * k }; if (R0[k].b === i) return { r0: 1, k: 2 * k + 1 }; } if (S) { const s = S.indexOf(i); if (s >= 0) return { r0: 0, s }; } return null; };
       const meet = (x, y) => { if (!S) return { r: bl(x.k ^ y.k) - 1, e: 0 }; const u = x.r0 ? x.k >> 1 : x.s, v = y.r0 ? y.k >> 1 : y.s; if (x.r0 && y.r0 && u === v) return { r: 0, e: 0 }; return { r: u === v ? 1 : 1 + bl(u ^ v), e: x.r0 && y.r0 ? 0 : 1 }; };
       const close = (a, b) => { const x = where(a), y = where(b); if (!x || !y) return false; const m = meet(x, y); return m.r <= m.e + 1; };
-      const grp = i => (S ? (S.indexOf(i) >= 0 ? 'S' : i < S.length * 2 ? 'A' : 'B') : t.sd ? (i < t.sd ? 'S' : 'U') : 'U');
+      const grp = i => (S ? (S.indexOf(i) >= 0 ? 'S' : 'U') : t.sd ? (i < t.sd ? 'S' : 'U') : 'U');
       const swap = (i, j) => { const put = (from, to) => { R0.forEach(m => { if (m.a === from) m.a = to; else if (m.b === from) m.b = to; }); if (S) { const s = S.indexOf(from); if (s >= 0) S[s] = to; } };
         put(i, -99); put(j, i); put(-99, j); };
       const a = hs[0], b = hs[1]; if (close(a, b)) return false;
@@ -2219,9 +2219,11 @@ const L = (function () {
     t.seeds = L.seedSlots(16); t.sd = 16; return true;
   }
   function duoClose(c) { /* einmalig: laufendes Turnier der gemeinsamen Karriere so mischen, dass die Mitspieler früh aufeinandertreffen */
-    const t = c && c.duo && c.tour; if (!t || t.rcl || (t.ahead && Object.keys(t.ahead).length) || c.duo.a.uid !== ME_UID) return false;
-    if ((S.g && S.g.tour && S.g.tour.k === 'career') || Object.keys(S.res).some(k => k[0] === 'c' || k === 'next')) return false;
-    t.rcl = 1; if (L.closeH(t, true)) { L.tourAdvance(t); } return true;
+    const t = c && c.duo && c.tour; if (!t || t.rcl2 || (t.ahead && Object.keys(t.ahead).length) || c.duo.a.uid !== ME_UID) return false;
+    if ((S.g && !S.g.over && S.g.tour && S.g.tour.s === DUO) || Object.keys(S.res).some(k => (k === 'c' + DUO || k === 'next') && S.res[k] && !S.res[k].over)) return false;
+    t.rcl = t.rcl2 = 1; if (t.qual || t.pl || t.gr || t.wc || t.rounds.length !== 1 || t.rounds[0].some(m => m.w >= 0 && (!t.players[m.a].bot || !t.players[m.b].bot))) return true;
+    { const R0 = t.rounds[0], sl = []; R0.forEach((m, k) => { ['a', 'b'].forEach(s2 => { if (!(t.sd && !t.seeds && m[s2] < t.sd)) sl.push([k, s2]); }); }); const pl = sl.map(x => R0[x[0]][x[1]]); for (let i = pl.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = pl[i]; pl[i] = pl[j]; pl[j] = x; } sl.forEach((x, i) => { R0[x[0]][x[1]] = pl[i]; }); R0.forEach(m => { m.w = -1; m.s = null; delete m.v; delete m.q; }); }
+    L.closeH(t, true); L.tourAdvance(t); return true;
   }
   function mpFix(c) {
     const t = c && c.tour, ev = c && EVENTS[c.idx]; if (!t || t.qual || !ev || (ev.name !== 'World Matchplay' && ev.name !== 'World Grand Prix')) return false;
@@ -2828,7 +2830,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v32</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v33</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4213,7 +4215,7 @@ const L = (function () {
     cNat(d) { const c = curCar(); if (c && !(c.duo && myPid() !== c.me.id)) { c.me.c = d.c; saveData(); } render(); },
     rk(d) { S.rk = d.t; render(); },
     cStart() { S.pcMsg = ''; const c = curCar(); if (c.tour) return; S.gain = null; startEvent(c); saveData(); duoQuiet(c); if (c.tour) { S.tv = 'career'; S.view = 'tour'; } else if (S.gain) S.modal = { t: 'gain' }; else if (S.seasonEnd) S.modal = { t: 'season' }; render(); },
-    cTour() { const a = wmReseed(curCar()), b = etReseed(curCar()), d = mpFix(curCar()); if (a || b || d) saveData(); S.tv = 'career'; S.view = 'tour'; render(); },
+    cTour() { const a = wmReseed(curCar()), b = etReseed(curCar()), d = mpFix(curCar()), e2 = duoClose(curCar()); if (a || b || d || e2) saveData(); S.tv = 'career'; S.view = 'tour'; render(); },
     cArch(d) { const c = curCar(), sn = d.s ? +d.s : 0, src = c && (sn ? c.archOld && c.archOld[sn] : c.arch); if (!src || !src[d.i]) return; S.tv = 'arch'; S.archS = sn; S.archI = +d.i; S.archSt = 0; S.view = 'tour'; render(); try { window.scrollTo(0, 0); } catch (e) {} },
     cFinish() { const c = curCar(); if (!c.tour || !c.tour.done) return; S.gain = null; S.adopted = 0; finishEvent(c); saveData(); duoQuiet(c); if (c.tour && !S.adopted) { S.tv = 'career'; S.view = 'tour'; } else { S.view = 'career'; if (S.plShow) { S.plShow = 0; S.modal = { t: 'pltab' }; } else if (S.gain) { S.modal = { t: 'gain' }; if (S.gain.res && S.gain.res.champ) boom('Titel!', 'gold', S.gain.ev, true); } else if (S.seasonEnd) S.modal = { t: 'season' }; } render(); },
     cReset() { S.modal = { t: 'confirm', text: 'Karriere löschen und neu beginnen? Rangliste und Preisgeld gehen verloren.', yes: 'Neu beginnen', dng: true, fn() { if (S.inDuo) { duoDelete(); return; } S.data.careers[S.data.cslot] = null; S.cs = null; dropKey('c' + S.data.cslot); saveData(); } }; render(); },
