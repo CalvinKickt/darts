@@ -1193,7 +1193,7 @@ const L = (function () {
     if (!o.order) for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
     const r0 = [];
     for (let i = 0; i < idx.length; i += 2) r0.push({ a: idx[i], b: idx[i + 1], w: -1, s: null });
-    return Object.assign({}, o, { rounds: [r0], done: false, champ: -1 });
+    const T0 = Object.assign({}, o, { rounds: [r0], done: false, champ: -1 }); closeH(T0, false, rnd); return T0;
   }
   const tourTotal = t => (t.qk ? t.qk : t.gr ? t.gr.md + Math.round(Math.log2(t.gr.ko.length * 2)) : Math.ceil(Math.log2(t.players.length) - 1e-9));
   /* Gruppenphase: gr = { groups: [[Spielerindex,…],…], ko: [[Ref, Ref],…], adv }, Ref = { g, p } (Gruppe, Platz) oder { i } (gesetzt) */
@@ -1218,13 +1218,37 @@ const L = (function () {
     return gr.groups.map(G => G.map(i => st[i]).sort((x, y) => y.pts - x.pts || (y.lf - y.la) - (x.lf - x.la) || y.lf - x.lf || x.i - y.i));
   }
   function seedSlots(n) { let sp = [1, 2]; while (sp.length < n) { const m = sp.length * 2 + 1; sp = sp.reduce((a, x) => a.concat([x, m - x]), []); } return sp.map(x => x - 1); }
+  /* gemeinsame Karriere: menschliche Spieler eher früh gegeneinander (1. oder 2. Match), Setzliste bleibt erhalten */
+  function closeH(t, force, rnd) {
+    rnd = rnd || Math.random;
+    try {
+      if (!t || t.qual || t.pl || t.gr || t.wc || !t.prize || !t.rounds || t.rounds.length !== 1) return false;
+      const P = t.players, hs = P.map((p, i) => (p && !p.bot ? i : -1)).filter(i => i >= 0); if (hs.length < 2) return false;
+      if (!force && rnd() > 0.6) return false;
+      const R0 = t.rounds[0], S = t.seeds || null, bl = x => { let b = 0; while (x) { b++; x >>= 1; } return b; };
+      const where = i => { for (let k = 0; k < R0.length; k++) { if (R0[k].a === i) return { r0: 1, k: 2 * k }; if (R0[k].b === i) return { r0: 1, k: 2 * k + 1 }; } if (S) { const s = S.indexOf(i); if (s >= 0) return { r0: 0, s }; } return null; };
+      const meet = (x, y) => { if (!S) return { r: bl(x.k ^ y.k) - 1, e: 0 }; const u = x.r0 ? x.k >> 1 : x.s, v = y.r0 ? y.k >> 1 : y.s; if (x.r0 && y.r0 && u === v) return { r: 0, e: 0 }; return { r: u === v ? 1 : 1 + bl(u ^ v), e: x.r0 && y.r0 ? 0 : 1 }; };
+      const close = (a, b) => { const x = where(a), y = where(b); if (!x || !y) return false; const m = meet(x, y); return m.r <= m.e + 1; };
+      const grp = i => (S ? (S.indexOf(i) >= 0 ? 'S' : i < S.length * 2 ? 'A' : 'B') : t.sd ? (i < t.sd ? 'S' : 'U') : 'U');
+      const swap = (i, j) => { const put = (from, to) => { R0.forEach(m => { if (m.a === from) m.a = to; else if (m.b === from) m.b = to; }); if (S) { const s = S.indexOf(from); if (s >= 0) S[s] = to; } };
+        put(i, -99); put(j, i); put(-99, j); };
+      const a = hs[0], b = hs[1]; if (close(a, b)) return false;
+      if (R0.some(m => m.w >= 0 && (!P[m.a].bot || !P[m.b].bot))) return false;
+      for (const [mv, fix] of [[b, a], [a, b]]) {
+        const cand = P.map((p, i) => i).filter(i => i !== a && i !== b && P[i].bot && grp(i) === grp(mv) && where(i));
+        const ok = cand.filter(i => { swap(mv, i); const r = close(a, b); swap(mv, i); return r; });
+        if (ok.length) { swap(mv, ok[Math.floor(rnd() * ok.length)]); R0.forEach(m => { m.w = -1; m.s = null; delete m.v; delete m.q; }); return true; }
+      }
+    } catch (e) {}
+    return false;
+  }
   function mkSeeded(o, rnd) {
     rnd = rnd || Math.random;
     const sh = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; };
     const n = o.nseed, rg = (f, k) => Array.from({ length: k }, (_, i) => f + i);
     /* ranked: die ersten n Spieler sind nach Stärke sortiert und werden wie in einer echten Setzliste verteilt (1 und 2 erst im Finale) */
     const seeds = o.ranked ? seedSlots(n) : sh(rg(0, n)), A = sh(rg(n, n)), B = sh(rg(2 * n, n));
-    return Object.assign({}, o, { seeds, rounds: [A.map((x, i) => ({ a: x, b: B[i], w: -1, s: null }))], done: false, champ: -1 });
+    const T0 = Object.assign({}, o, { seeds, rounds: [A.map((x, i) => ({ a: x, b: B[i], w: -1, s: null }))], done: false, champ: -1 }); closeH(T0, false, rnd); return T0;
   }
   function tourStage(t) {
     const st = t.players.map(() => -1);
@@ -1293,7 +1317,7 @@ const L = (function () {
     return { l, s, over };
   }
   function tourWins(t) { const w = t.players.map(() => 0); t.rounds.forEach(R => R.forEach(m => { if (m.w >= 0) w[m.w]++; })); return w; }
-  return { seedSlots, grInit, mkGroups, grTable, legSeq, scoreAt, ORDER, hitAt, botThrow, fairSigma, sigmaFor, setSig, simMatch, mkTour, mkSeeded, tourStage, tourTotal, tourCfg, tourPending, tourRecord, tourAdvance, tourWins, BOGEY, CRK, dv, dl, checkout, oneDart, newGame, applyDart, x01Total, x01WouldWin, validTotal, bobHits, summary, agg, trResult };
+  return { closeH, seedSlots, grInit, mkGroups, grTable, legSeq, scoreAt, ORDER, hitAt, botThrow, fairSigma, sigmaFor, setSig, simMatch, mkTour, mkSeeded, tourStage, tourTotal, tourCfg, tourPending, tourRecord, tourAdvance, tourWins, BOGEY, CRK, dv, dl, checkout, oneDart, newGame, applyDart, x01Total, x01WouldWin, validTotal, bobHits, summary, agg, trResult };
 })();
 
 </script>
@@ -2076,9 +2100,12 @@ const L = (function () {
   function wcTeams(c) {
     const O = rankBy(c, oom).map(x => x.p), rk = {}, by = {}; O.forEach((p, i) => { rk[p.id] = i + 1; });
     O.forEach(p => { const n = p.me ? (c.me.c || '') : natOf(p.id); if (n && CN[n]) (by[n] = by[n] || []).push(p); });
+    const HU = c.duo ? O.filter(p => p.me || p.hu) : []; let hn = '';
+    if (HU.length >= 2) { hn = HU[0].me ? (c.me.c || '') : natOf(HU[0].id); if (hn && CN[hn]) { Object.keys(by).forEach(n => { by[n] = by[n].filter(p => HU.indexOf(p) < 0); if (!by[n].length) delete by[n]; }); by[hn] = HU.slice(0, 2).concat(by[hn] || [], HU.slice(2)); } else hn = ''; }
     const lo = DIFF[c.diff][1][0], T = Object.keys(by).map(n => { const a = by[n][0], b = by[n][1] || { guest: true, id: 'guest:' + n, name: 'Gastspieler', sk: r1(Math.max(lo - 4, a.sk ? a.sk - 12 : lo)) }; return { n, a, b, v: rk[a.id] + (b.guest ? 160 : rk[b.id]), all: by[n] }; });
     T.sort((x, y) => (x.b.guest ? 1 : 0) - (y.b.guest ? 1 : 0) || x.v - y.v);
-    const teams = T.slice(0, 16).sort((x, y) => x.v - y.v), mine = teams.findIndex(t => t.a === c.me || t.b === c.me);
+    let T16 = T.slice(0, 16); if (hn && !T16.some(t => t.n === hn)) { const ht = T.find(t => t.n === hn); if (ht) T16 = T16.slice(0, 15).concat([ht]); }
+    const teams = T16.sort((x, y) => x.v - y.v), mine = teams.findIndex(t => t.a === c.me || t.b === c.me);
     return { teams, mine, rk, by };
   }
   /* Grand Slam: Major-Finalisten und Turniersieger der Saison, Rest über die Weltrangliste */
@@ -2190,6 +2217,11 @@ const L = (function () {
   function etReseed(c) { /* laufende European Tour aus der Zeit vor der Setzliste: gesetzte Spieler neu verteilen, solange Runde 2 noch nicht steht */
     const t = c && c.tour; if (!t || t.sd || t.qual || !t.seeds || t.seeds.length !== 16 || !EVENTS[c.idx] || EVENTS[c.idx].t !== 'et' || t.rounds.length !== 1) return false;
     t.seeds = L.seedSlots(16); t.sd = 16; return true;
+  }
+  function duoClose(c) { /* einmalig: laufendes Turnier der gemeinsamen Karriere so mischen, dass die Mitspieler früh aufeinandertreffen */
+    const t = c && c.duo && c.tour; if (!t || t.rcl || (t.ahead && Object.keys(t.ahead).length) || c.duo.a.uid !== ME_UID) return false;
+    if ((S.g && S.g.tour && S.g.tour.k === 'career') || Object.keys(S.res).some(k => k[0] === 'c' || k === 'next')) return false;
+    t.rcl = 1; if (L.closeH(t, true)) { L.tourAdvance(t); } return true;
   }
   function mpFix(c) {
     const t = c && c.tour, ev = c && EVENTS[c.idx]; if (!t || t.qual || !ev || (ev.name !== 'World Matchplay' && ev.name !== 'World Grand Prix')) return false;
@@ -2796,7 +2828,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v30</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v32</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4119,6 +4151,7 @@ const L = (function () {
       if (S.tv === 'career' && wmReseed(curCar())) { saveData(); render(); return; }
       if (S.tv === 'career' && etReseed(curCar())) saveData();
       if (S.tv === 'career' && mpFix(curCar())) { saveData(); render(); return; }
+      if (S.tv === 'career' && duoClose(curCar())) { saveData(); render(); return; }
       const t = tourOf(S.tv), duo = (S.tv === 'career' || S.tv === 'next') && S.inDuo && curCar() && curCar().duo, DV = duo ? duoView(t) : null, p = t && (duo ? DV && DV.play : L.tourPending(t)); if (!p) return;
       if (DV && DV.ch) saveData();
       const VT = DV ? Object.assign({}, t, { rounds: DV.V }) : t, M = VT.rounds[p.r][p.m];
