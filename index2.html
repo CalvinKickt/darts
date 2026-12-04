@@ -1162,7 +1162,7 @@ const L = (function () {
     rnd = rnd || Math.random;
     const p = g.ps[g.cur], t = botAim(p.score, p.opened, g.cfg.out, 3 - g.turn.length);
     const a = ORDER.indexOf(t.n) * 18 * Math.PI / 180, r = t.n === 25 ? (t.m === 2 ? 0 : 11) : t.m === 3 ? 103 : t.m === 2 ? 166 : 134;
-    const sg = t.m === 2 ? sigma * DBLF : sigma; /* auf Doppel konzentrierter */
+    const sg = !p.opened && g.cfg.din ? sigma * 1.2 : t.m === 2 ? sigma * DBLF : sigma; /* auf Doppel konzentrierter; Anfangsdoppel beim Double-In deutlich schwerer */
     return hitAt(r * Math.sin(a) + gauss(rnd) * sg, -r * Math.cos(a) + gauss(rnd) * sg);
   }
   function simMatch(cfg, A, B, rnd) {
@@ -2796,7 +2796,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v28</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v29</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
