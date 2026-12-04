@@ -1677,17 +1677,17 @@ const L = (function () {
       const c = S.duo; if (!window.fbDuo || !c || !c.duo) return;
       [c.duo.a.uid].concat(duoMems(c).map(m => m.uid)).forEach(u2 => {
         if (!u2 || u2 === ME_UID || liveSubs[u2]) return;
-        liveSubs[u2] = window.fbDuo.listenLive(DUOP.split('/')[1], u2, d => { const was = liveOn(S.live && S.live[u2]); (S.live || (S.live = {}))[u2] = d; if (S.view === 'watch') { if (S.watchU === u2) render(); return; } if (S.view !== 'game' && (was || liveOn(d))) soft(); if (S.view === 'game' && S.g) document.querySelectorAll('.tick:not(.tcen)').forEach(el => { const sc = el.scrollTop, cls = el.classList.contains('tside') ? 'tside' : 'tmain'; el.outerHTML = ticker(S.g, cls); const n = document.querySelector('.tick.' + cls); if (n) n.scrollTop = sc; }); });
+        liveSubs[u2] = window.fbDuo.listenLive(DUOP.split('/')[1], u2, d => { const was = liveOn(S.dlv && S.dlv[u2]); (S.dlv || (S.dlv = {}))[u2] = d; if (S.view === 'watch') { if (S.watchU === u2) render(); return; } if (S.view !== 'game' && (was || liveOn(d))) soft(); if (S.view === 'game' && S.g) document.querySelectorAll('.tick:not(.tcen)').forEach(el => { const sc = el.scrollTop, cls = el.classList.contains('tside') ? 'tside' : 'tmain'; el.outerHTML = ticker(S.g, cls); const n = document.querySelector('.tick.' + cls); if (n) n.scrollTop = sc; }); });
       });
     } catch (e) {}
   }
   const liveOn = d => !!(d && (d.g || d.ps) && !d.over && Date.now() - (d.ts || 0) < 180000);
   function liveBtns() {
-    const L2 = S.live || {}; return Object.keys(L2).filter(u => u !== ME_UID && liveOn(L2[u])).map(u => { const d = L2[u], ps = d.g ? d.g.ps.map(p => ({ name: p.name, bot: p.bot, sc: p.score, l: p.legs, s: p.sets })) : d.ps, mi = Math.max(0, d.g ? ps.findIndex(p => !p.bot) : 0), me = ps[mi], op = ps[1 - mi], st = d.sets || (d.g && d.g.cfg.sets > 1);
+    const L2 = S.dlv || {}; return Object.keys(L2).filter(u => u !== ME_UID && liveOn(L2[u])).map(u => { const d = L2[u], ps = d.g ? d.g.ps.map(p => ({ name: p.name, bot: p.bot, sc: p.score, l: p.legs, s: p.sets })) : d.ps, mi = Math.max(0, d.g ? ps.findIndex(p => !p.bot) : 0), me = ps[mi], op = ps[1 - mi], st = d.sets || (d.g && d.g.cfg.sets > 1);
       return '<button class="btn pri wbtn" data-a="watch" data-u="' + u + '"><em class="lvd">●</em> LIVE · ' + esc(me.name) + (op ? ' <b>' + (st ? '(' + me.s + ') ' : '') + me.l + ' : ' + op.l + (st ? ' (' + op.s + ')' : '') + '</b> ' + esc(op.name) + ' <small>· ' + me.sc + ' : ' + op.sc + '</small>' : '') + ' · zuschauen</button>'; }).join('');
   }
   function vWatch() {
-    const d = (S.live || {})[S.watchU], g = d && d.g;
+    const d = (S.dlv || {})[S.watchU], g = d && d.g;
     let h = '<div class="game wch"><header class="top"><button class="ic" data-a="watchX" aria-label="Zurück">‹</button><h1 class="sm"><span class="livb">● LIVE</span>' + (d ? esc(d.t || '') : '') + '</h1></header>';
     if (!g && d && d.ps) return h + '<div class="sb"><div class="tiles">' + d.ps.map(p => '<div class="tile"><b>' + p.sc + '</b><span>' + esc(p.name) + ' · Legs ' + p.l + (d.sets ? ' · Sätze ' + p.s : '') + '</span></div>').join('') + '</div><p class="note">Dein Mitspieler nutzt noch eine ältere Version. Sobald er die neue Seite lädt, siehst du hier auch Scheibe, Average und Würfe.</p></div></div>';
     if (!g) return h + '<div class="sb"><p class="empty">Gerade läuft kein Spiel deines Mitspielers.</p></div></div>';
@@ -2832,7 +2832,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v34</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v35</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3164,7 +3164,7 @@ const L = (function () {
     const mates = all.filter(x => x !== nxo && isHu(x));
     const oth = (nxo ? [nxo] : []).concat(mates, all.filter(x => x !== nxo && !isHu(x)).slice(0, Math.max(0, 8 - (nxo ? 1 : 0) - mates.length)));
     /* Live: laufende Matches der Mitspieler in derselben Runde */
-    const lives = cc && cc.duo && S.live ? Object.values(S.live).filter(lv => lv && lv.t === t.name && (lv.stf || 0) === (t.stf || 0) && lv.se === cc.season && lv.r === tr.r && (lv.over || Date.now() - lv.ts < 10 * 60000)).filter(lv => !(lv.over && all.some(x => { const A = t.players[x.M.a].id, B = t.players[x.M.b].id; return lv.ps.some(p => p.id === A) && lv.ps.some(p => p.id === B); }))) : [];
+    const lives = cc && cc.duo && S.dlv ? Object.values(S.dlv).filter(lv => lv && lv.t === t.name && (lv.stf || 0) === (t.stf || 0) && lv.se === cc.season && lv.r === tr.r && (lv.over || Date.now() - lv.ts < 10 * 60000)).filter(lv => !(lv.over && all.some(x => { const A = t.players[x.M.a].id, B = t.players[x.M.b].id; return lv.ps.some(p => p.id === A) && lv.ps.some(p => p.id === B); }))) : [];
     if (!oth.length && !lives.length) return '';
     const cfg = L.tourCfg(t, tr.r), sets = cfg.sets > 1, fk = tr.k + ':' + tr.r + ':' + tr.m;
     let k = g.legNo - 1, run = false;
