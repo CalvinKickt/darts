@@ -1574,7 +1574,9 @@ const L = (function () {
     return { V, ch };
   }
   function duoView(t) { /* Sicht eines Spielers: eigene Matches vorausspielen, bis der Gegner von der anderen Baumseite abhängt */
-    const me = myPid(); if (!t || !me || t.done) return null; const mi = t.players.findIndex(p => p.id === me); if (mi < 0) return null;
+    const me = myPid(); if (!t || !me || t.done) return null;
+    if (t.wc && S.duo) { const hu = [S.duo.me.id].concat(duoMems(S.duo).map(m => m.pid)); t.players.forEach(p => { if (p.mem && p.team) p.mem.forEach((id, k) => { if (hu.indexOf(id) >= 0 && p.team[k]) p.team[k] = 0; }); }); }
+    const mi = t.players.findIndex(p => p.id === me || (p.mem && p.mem[0] === me)); if (mi < 0) return null;
     const P = projAhead(t), V = P.V, md = t.gr ? t.gr.md : 0; let play = null, at = null, out = false;
     V.forEach((R, r) => R.forEach((m, k) => { if (m.a !== mi && m.b !== mi) return; if (m.w < 0) { if (!at) { at = { r, m: k }; if (m.a >= 0 && m.b >= 0) play = { r, m: k }; } } else if (m.w !== mi && r >= md) out = true; }));
     if (!at) out = true;
@@ -2257,7 +2259,7 @@ const L = (function () {
   }
   function mkWC(c, ev, W) {
     const players = W.teams.map((t, i) => { const mine = i === W.mine, a = mine && t.b === c.me ? t.b : t.a, b = a === t.a ? t.b : t.a;
-      return { id: 'team:' + t.n, name: CN[t.n], bot: mine ? 0 : r1((a.sk + b.sk) / 2), team: [a.me ? 0 : a.sk, b.me ? 0 : b.sk], mn: [a.me ? c.pname : a.name, b.me ? c.pname : b.name], mem: [a.id, b.id] }; });
+      return { id: 'team:' + t.n, name: CN[t.n], bot: mine ? 0 : r1((a.sk + b.sk) / 2), team: [a.me || a.hu ? 0 : a.sk, b.me || b.hu ? 0 : b.sk], mn: [a.me ? c.pname : a.name, b.me ? c.pname : b.name], mem: [a.id, b.id] }; });
     const p2 = shuffle([4, 5, 6, 7]), p3 = shuffle([8, 9, 10, 11]), p4 = shuffle([12, 13, 14, 15]), groups = [0, 1, 2, 3].map(g => [g, p2[g], p3[g], p4[g]].filter(i => i < players.length));
     const ko = [[0, 1], [2, 3], [1, 0], [3, 2]].map(x => [{ g: x[0], p: 0 }, { g: x[1], p: 1 }]);
     return L.mkGroups({ name: ev.name, wc: 1, players, gr: { groups, ko, adv: 2 }, legs: LEGS[c.len].wc, start: 501, out: 'double' });
@@ -2840,7 +2842,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v36</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v37</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
