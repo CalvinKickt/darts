@@ -2796,7 +2796,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v29</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v30</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3334,7 +3334,7 @@ const L = (function () {
   const RKAX = { 'European Tour 1': 'ET 1', 'European Tour 2': 'ET 2', 'European Tour 3': 'ET 3', 'European Tour 4': 'ET 4', 'World Matchplay': 'WMP', 'World Grand Prix': 'WGP', 'World Masters': 'WMA', 'European Championship': 'EM', 'Grand Slam of Darts': 'GS', 'Players Championship Finals': 'PC Finals', 'Weltmeisterschaft': 'WM' };
   function vPAvg(md) { /* Verlauf des Gesamt-Averages: pro Turnier (laufende Saison) oder pro Saison */
     const c = curCar(); if (!c) return ''; const me = c.me.id;
-    const all = carGames(c).filter(gm => gm.mode === 'x01' && gm.ps && gm.ps.some(p => p.id === me)).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    const all = carGames(c).filter(gm => gm.mode === 'x01' && !(gm.cfg && gm.cfg.din) && gm.ps && gm.ps.some(p => p.id === me)).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
     let A = null; try { A = recAssign(c); } catch (e) {} const kts = {}; ((A && A.G) || []).forEach(g => { if (g.k) kts[g.ts] = g.k; });
     const short = e => RKAX[e.name] || e.name.replace('Players Championship ', 'PC').replace('Premier League – Spieltag ', 'PL').replace('Premier League – Finale', 'PL-Finale');
     let P = 0, D = 0, cur = null; const grp = [];
@@ -3365,7 +3365,7 @@ const L = (function () {
     if (pts.length) { const f = pts[0], la = pts[pts.length - 1], d = la.v - f.v;
       h += '<div class="rksum"><span>' + esc(f.l) + ' <b>Ø ' + f.v.toFixed(2) + '</b></span><i>→</i><span>' + esc(la.l) + ' <b>Ø ' + la.v.toFixed(2) + '</b></span>' + (pts.length > 1 ? (d >= 0.005 ? '<em class="good">▲ ' + d.toFixed(2) + '</em>' : d <= -0.005 ? '<em class="bad">▼ ' + (-d).toFixed(2) + '</em>' : '<em>±0</em>') : '') + '</div>';
       h += '<div class="list sm" style="margin-top:10px">' + pts.slice().reverse().map((q, j, arr) => { const pv = arr[j + 1], d = pv ? q.v - pv.v : 0; return '<div class="li"><div><b>' + esc(q.l) + '</b></div><div class="r">Ø ' + q.v.toFixed(2) + (pv ? ' <span class="' + (d >= 0.005 ? 'good' : d <= -0.005 ? 'bad' : 'mut2') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + '</span>' : '') + '</div></div>'; }).join('') + '</div>'; }
-    h += '<p class="note">Gezeigt wird dein Gesamt-Average über alle Karriere-Matches, jeweils nach dem Turnier. Die Zahl über dem Punkt ist die Veränderung zum vorherigen Punkt.</p>';
+    h += '<p class="note">Gezeigt wird dein Gesamt-Average über alle Karriere-Matches, jeweils nach dem Turnier. Matches mit Double-In (World Grand Prix) zählen nicht mit. Die Zahl über dem Punkt ist die Veränderung zum vorherigen Punkt.</p>';
     return h + '</div>';
   }
   function vPRank(id, l, md) { /* Ranking-Verlauf als Liniengrafik: pro Saison oder pro Turnier der laufenden Saison */
@@ -3776,7 +3776,7 @@ const L = (function () {
     const mine = (c.log || []).filter(x => x[3] === n || x[4] === n).sort((x, y) => (y[0] * NSLOT + y[1]) * 1000 + y[2] - ((x[0] * NSLOT + x[1]) * 1000 + x[2]));
     const view = x => { const sd = x[3] === n ? 0 : 1; return { x, won: x[7] === sd, opp: pOf(sd ? x[3] : x[4]), f: sd ? x[6] : x[5], a: sd ? x[5] : x[6], av: (x[8 + sd] || 0) / 10, oav: (x[9 - sd] || 0) / 10 }; };
     const ms = mine.map(view), W = ms.filter(m => m.won).length, RO = rankBy(c, oom), RP = rankBy(c, q => protour(c, q)), ro = RO.findIndex(x => x.p === p) + 1, rp = RP.findIndex(x => x.p === p) + 1;
-    const titles = ms.filter(m => m.won && m.x[2] < 100 && (EVENTS[m.x[1]] || {}).t !== 'pl' && m.x[2] === tot(EVENTS[m.x[1]]) - 1).length, safe = c.season - p.cs < 1, A = L.agg(carGames(c))[p.id];
+    const titles = ms.filter(m => m.won && m.x[2] < 100 && (EVENTS[m.x[1]] || {}).t !== 'pl' && m.x[2] === tot(EVENTS[m.x[1]]) - 1).length, safe = c.season - p.cs < 1, A = L.agg(carGames(c).filter(gm => !(gm.cfg && gm.cfg.din)))[p.id];
     const str = p.me ? (A && A.x.darts ? (A.x.points / A.x.darts * 3).toFixed(1) : '–') : p.sk.toFixed(1), nat = p.me ? p.c : natOf(p.id);
     let h = '<div class="pf"><div class="pfh"><span class="pff">' + flag(nat) + '</span><div><b>' + esc(p.name) + '</b><small>' + (nat ? CN[nat] : 'Ohne Nationalität') + (p.me ? ' · Du' : '') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
     h += '<div class="tiles"><div class="tile clk tsel" data-a="pRk" data-id="' + p.id + '" data-l="w"><b>' + ro + '.</b><span>Weltrangliste ›</span></div><div class="tile clk tsel" data-a="pRk" data-id="' + p.id + '" data-l="p"><b>' + rp + '.</b><span>ProTour-Rangliste ›</span></div>' + (p.me ? '<div class="tile clk tsel" data-a="pAvg" data-m="t"><b>' + str + '</b><span>Dein Average ›</span></div>' : tile('Average (Stärke)', str)) + tile('Preisgeld, 2 Saisons', gbp(oom(p))) + tile('Tour Card', safe ? 'bis Saison ' + (p.cs + 1) : ro <= 64 ? 'Top 64' : 'in Gefahr') + tile('Turniersiege zuletzt', titles) + '</div>';
