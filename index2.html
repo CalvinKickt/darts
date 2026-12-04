@@ -2774,7 +2774,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v24</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v25</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3310,6 +3310,42 @@ const L = (function () {
     return '<i class="evlg' + (big ? ' big' : '') + '" aria-hidden="true" style="background:linear-gradient(145deg,' + bg[0] + ',' + bg[1] + ')"><svg viewBox="0 0 48 48">' + g + '</svg></i>';
   }
   const RKAX = { 'European Tour 1': 'ET 1', 'European Tour 2': 'ET 2', 'European Tour 3': 'ET 3', 'European Tour 4': 'ET 4', 'World Matchplay': 'WMP', 'World Grand Prix': 'WGP', 'World Masters': 'WMA', 'European Championship': 'EM', 'Grand Slam of Darts': 'GS', 'Players Championship Finals': 'PC Finals', 'Weltmeisterschaft': 'WM' };
+  function vPAvg(md) { /* Verlauf des Gesamt-Averages: pro Turnier (laufende Saison) oder pro Saison */
+    const c = curCar(); if (!c) return ''; const me = c.me.id;
+    const all = carGames(c).filter(gm => gm.mode === 'x01' && gm.ps && gm.ps.some(p => p.id === me)).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    let A = null; try { A = recAssign(c); } catch (e) {} const kts = {}; ((A && A.G) || []).forEach(g => { if (g.k) kts[g.ts] = g.k; });
+    const short = e => RKAX[e.name] || e.name.replace('Players Championship ', 'PC').replace('Premier League – Spieltag ', 'PL').replace('Premier League – Finale', 'PL-Finale');
+    let P = 0, D = 0, cur = null; const grp = [];
+    all.forEach(gm => { const s = (gm.ps.find(p => p.id === me) || {}).st || {}; const k = kts[gm.ts || 0];
+      if (k && (!cur || cur.se !== k.se || cur.idx !== k.idx)) { cur = { se: k.se, idx: k.idx }; grp.push(cur); } else if (!cur) { cur = { se: 0, idx: -1 }; grp.push(cur); }
+      P += s.points || 0; D += s.darts || 0; cur.v = D ? P / D * 3 : 0; cur.P = P; cur.D = D; });
+    let pts = [];
+    if (md === 's') { const by = {}; grp.forEach(g => { if (g.se) by[g.se] = g; }); Object.keys(by).map(Number).sort((a, b) => a - b).forEach(se => pts.push({ l: 'Saison ' + se + (se === c.season ? ' (aktuell)' : ''), ax: 'Saison ' + se, v: by[se].v })); }
+    else { let pre = null; grp.forEach(g => { if (g.se && g.se < c.season) pre = g; });
+      if (pre) pts.push({ l: 'Saisonstart', ax: 'Start', v: pre.v });
+      const cs = grp.filter(g => g.se === c.season), mrg = []; cs.forEach(g => { const l = mrg[mrg.length - 1]; if (l && l.idx === g.idx) Object.assign(l, g); else mrg.push(Object.assign({}, g)); });
+      mrg.forEach(g => pts.push({ l: 'nach ' + EVENTS[g.idx].name, ax: short(EVENTS[g.idx]), v: g.v })); }
+    pts = pts.filter(q => q.v > 0);
+    const tot = D ? (P / D * 3).toFixed(1) : '–';
+    let h = '<div class="pf"><div class="pfh"><button class="ic" data-a="prof" data-id="' + me + '" aria-label="Zurück zum Profil">‹</button><div><b>' + flag(c.me.c) + esc(c.pname) + '</b><small>Verlauf Gesamt-Average · aktuell Ø ' + tot + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    h += '<div class="chips" style="margin-top:14px"><button class="chip ' + (md !== 's' ? 'on' : '') + '" data-a="pAvg" data-m="t">Diese Saison · pro Turnier</button><button class="chip ' + (md === 's' ? 'on' : '') + '" data-a="pAvg" data-m="s">Pro Saison</button></div>';
+    const W = Math.max(600, pts.length * 34 + 70), H = 280, pl = 46, pr = 22, pt = 30, pb = 62, n1 = Math.max(1, pts.length - 1);
+    const vs = pts.map(q => q.v), lo = vs.length ? Math.floor(Math.min.apply(null, vs) - 0.5) : 40, hi = vs.length ? Math.ceil(Math.max.apply(null, vs) + 0.5) : 50;
+    const X = i => (pts.length < 2 ? (pl + W - pr) / 2 : pl + i / n1 * (W - pl - pr)), Y = v => pt + (hi - v) / Math.max(0.5, hi - lo) * (H - pt - pb);
+    const st = Math.max(0.5, Math.ceil((hi - lo) / 5 * 2) / 2), tk = []; for (let v = lo; v <= hi + 1e-9; v += st) tk.push(v);
+    let g = '<svg class="rkc" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Verlauf Average">';
+    g += tk.map(v => '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (pl - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v.toFixed(1) + '</text>').join('');
+    g += pts.map((q, i) => '<line class="vx" x1="' + X(i) + '" x2="' + X(i) + '" y1="' + pt + '" y2="' + (H - pb) + '"/><text class="xl" text-anchor="end" transform="translate(' + (X(i) + 4) + ',' + (H - pb + 14) + ') rotate(-35)">' + esc(q.ax) + '</text>').join('');
+    if (pts.length > 1) g += '<polyline points="' + pts.map((q, i) => X(i) + ',' + Y(q.v)).join(' ') + '"/>';
+    g += pts.map((q, i) => { const d = i ? q.v - pts[i - 1].v : 0, ds = Math.abs(d) >= 0.05 ? (d > 0 ? '+' : '−') + Math.abs(d).toFixed(1) : ''; return '<g><circle cx="' + X(i) + '" cy="' + Y(q.v) + '" r="' + (i === pts.length - 1 ? 6 : 4.5) + '"' + (i === pts.length - 1 ? ' class="cur"' : '') + '><title>' + esc(q.l) + ': Ø ' + q.v.toFixed(2) + '</title></circle><text class="pv' + (d >= 0.05 ? ' up' : d <= -0.05 ? ' dn' : '') + '" x="' + X(i) + '" y="' + (Y(q.v) - 11) + '" text-anchor="middle">' + (ds || q.v.toFixed(1)) + '</text></g>'; }).join('');
+    if (!pts.length) g += '<text class="xl" x="' + W / 2 + '" y="' + H / 2 + '" text-anchor="middle">Noch keine Werte</text>';
+    h += '<div style="overflow-x:auto">' + g + '</svg></div>';
+    if (pts.length) { const f = pts[0], la = pts[pts.length - 1], d = la.v - f.v;
+      h += '<div class="rksum"><span>' + esc(f.l) + ' <b>Ø ' + f.v.toFixed(2) + '</b></span><i>→</i><span>' + esc(la.l) + ' <b>Ø ' + la.v.toFixed(2) + '</b></span>' + (pts.length > 1 ? (d >= 0.005 ? '<em class="good">▲ ' + d.toFixed(2) + '</em>' : d <= -0.005 ? '<em class="bad">▼ ' + (-d).toFixed(2) + '</em>' : '<em>±0</em>') : '') + '</div>';
+      h += '<div class="list sm" style="margin-top:10px">' + pts.slice().reverse().map((q, j, arr) => { const pv = arr[j + 1], d = pv ? q.v - pv.v : 0; return '<div class="li"><div><b>' + esc(q.l) + '</b></div><div class="r">Ø ' + q.v.toFixed(2) + (pv ? ' <span class="' + (d >= 0.005 ? 'good' : d <= -0.005 ? 'bad' : 'mut2') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + '</span>' : '') + '</div></div>'; }).join('') + '</div>'; }
+    h += '<p class="note">Gezeigt wird dein Gesamt-Average über alle Karriere-Matches, jeweils nach dem Turnier. Die Zahl über dem Punkt ist die Veränderung zum vorherigen Punkt.</p>';
+    return h + '</div>';
+  }
   function vPRank(id, l, md) { /* Ranking-Verlauf als Liniengrafik: pro Saison oder pro Turnier der laufenden Saison */
     const c = curCar(); if (!c) return ''; const p = allP(c).find(x => x.id === id); if (!p) return '';
     if (rkFill(c)) saveData();
@@ -3721,7 +3757,7 @@ const L = (function () {
     const titles = ms.filter(m => m.won && m.x[2] < 100 && (EVENTS[m.x[1]] || {}).t !== 'pl' && m.x[2] === tot(EVENTS[m.x[1]]) - 1).length, safe = c.season - p.cs < 1, A = L.agg(carGames(c))[p.id];
     const str = p.me ? (A && A.x.darts ? (A.x.points / A.x.darts * 3).toFixed(1) : '–') : p.sk.toFixed(1), nat = p.me ? p.c : natOf(p.id);
     let h = '<div class="pf"><div class="pfh"><span class="pff">' + flag(nat) + '</span><div><b>' + esc(p.name) + '</b><small>' + (nat ? CN[nat] : 'Ohne Nationalität') + (p.me ? ' · Du' : '') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
-    h += '<div class="tiles"><div class="tile clk tsel" data-a="pRk" data-id="' + p.id + '" data-l="w"><b>' + ro + '.</b><span>Weltrangliste ›</span></div><div class="tile clk tsel" data-a="pRk" data-id="' + p.id + '" data-l="p"><b>' + rp + '.</b><span>ProTour-Rangliste ›</span></div>' + tile(p.me ? 'Dein Average' : 'Average (Stärke)', str) + tile('Preisgeld, 2 Saisons', gbp(oom(p))) + tile('Tour Card', safe ? 'bis Saison ' + (p.cs + 1) : ro <= 64 ? 'Top 64' : 'in Gefahr') + tile('Turniersiege zuletzt', titles) + '</div>';
+    h += '<div class="tiles"><div class="tile clk tsel" data-a="pRk" data-id="' + p.id + '" data-l="w"><b>' + ro + '.</b><span>Weltrangliste ›</span></div><div class="tile clk tsel" data-a="pRk" data-id="' + p.id + '" data-l="p"><b>' + rp + '.</b><span>ProTour-Rangliste ›</span></div>' + (p.me ? '<div class="tile clk tsel" data-a="pAvg" data-m="t"><b>' + str + '</b><span>Dein Average ›</span></div>' : tile('Average (Stärke)', str)) + tile('Preisgeld, 2 Saisons', gbp(oom(p))) + tile('Tour Card', safe ? 'bis Saison ' + (p.cs + 1) : ro <= 64 ? 'Top 64' : 'in Gefahr') + tile('Turniersiege zuletzt', titles) + '</div>';
     if (!c.dfm && !p.me && S.ds) { /* Stärke wurde schon vor dieser Version geändert: Bestwerte einmalig zurücksetzen */
       const tp = c.pros.reduce((a, b) => (b.sk > a.sk ? b : a), c.pros[0]), tn = pnum(tp.id), tv = (c.log || []).filter(x => (x[3] === tn && x[8] > 0) || (x[4] === tn && x[9] > 0)).map(x => (x[3] === tn ? x[8] : x[9]) / 10);
       if (tv.length >= 5 && tv.reduce((a, b) => a + b, 0) / tv.length - tp.sk > 4) { c.dfm = [c.season, c.idx + (c.tour ? 1 : 0)]; saveData(); }
@@ -3865,6 +3901,7 @@ const L = (function () {
     if (m.t === 'gain') return '<div class="ov"><div class="dlg wide" role="dialog" aria-modal="true">' + vGain() + '</div></div>';
     if (m.t === 'ph2h') { const c9 = curCar(), p9 = c9 && allP(c9).find(x => x.id === m.id); return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true"><div class="pf"><div class="pfh"><div><b>' + (p9 ? fl(p9.id) + esc(p9.name) : '') + '</b><small>Deine Spiele gegen diesen Spieler</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>' + (p9 ? hhAll(c9, p9) + '<div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + p9.id + '">Profil öffnen</button></div>' : '') + '</div></div></div>'; }
     if (m.t === 'hof') return '<div class="ov" data-a="ovClose"><div class="dlg wide hofd" role="dialog" aria-modal="true">' + vHof(m.tab) + '</div></div>';
+    if (m.t === 'pavg') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPAvg(m.m) + '</div></div>';
     if (m.t === 'prk') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPRank(m.id, m.l, m.m) + '</div></div>';
     if (m.t === 'pmoney') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPMoney(m.id, m.tab) + '</div></div>';
     if (m.t === 'pltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPLTab() + '</div></div>';
@@ -4089,6 +4126,7 @@ const L = (function () {
     archTog(d) { const sn = +d.s, c = curCar(); if (!c) return; S.ao = S.ao || {}; const now = S.ao[sn] !== undefined ? S.ao[sn] : sn === c.season; S.ao[sn] = !now; render(); },
     pH2H(d) { S.modal = { t: 'ph2h', id: d.id }; render(); },
     hof(d) { S.modal = { t: 'hof', tab: d.t || (S.modal && S.modal.t === 'hof' ? S.modal.tab : 'mj') }; render(); },
+    pAvg(d) { S.modal = { t: 'pavg', m: d.m || 't' }; render(); },
     pRk(d) { const o = S.modal && S.modal.t === 'prk' ? S.modal : null; S.modal = { t: 'prk', id: d.id, l: d.l || (o ? o.l : 'w'), m: d.m || (o ? o.m : 't') }; render(); },
     pMoney(d) { S.modal = { t: 'pmoney', id: d.id, tab: S.rk || 'oom' }; render(); },
     brNav(d) { const t = tourOf(S.tv); if (!t) return; const md = t.gr ? t.gr.md : 0, total = L.tourTotal(t), wMax = Math.max(md, total - brCols()); const cur = Math.max(md, Math.min(S.brW || md, wMax)); S.brW = Math.max(md, Math.min(d.to !== undefined ? +d.to : cur + (+d.d), wMax)); flipRender(); },
