@@ -1700,6 +1700,10 @@ const L = (function () {
     const end = d.over || g.over ? '<div class="wend">Match beendet · ' + esc((g.ps[g.winner] || {}).name || '') + ' gewinnt ' + g.ps.map(p => g.cfg.sets > 1 ? p.sets : p.legs).join(' : ') + '</div>' : !liveOn(d) ? '<div class="wend">Keine neuen Würfe mehr empfangen</div>' : '';
     return h + '<div class="sb">' + end + b + '</div><div class="wst">' + bd + '</div></div>';
   }
+  async function duelStart() { /* vor dem ersten Senden prüfen, ob der Mitspieler das Duell schon begonnen hat */
+    const g0 = S.g; try { const sn = await db.doc(DUELP).get(), b = sn.exists ? sn.data() : null; if (b && b.g && S.g === g0 && g0.tour && b.key === g0.tour.duel && !b.g.over) { S.duel = clone(b); S.g = clone(b.g); S.hist = []; S.shown = null; saveCurrent(); render(); return; } } catch (e) {}
+    if (S.g === g0) duelPush();
+  }
   function duelPush() {
     if (!db || !S.g || !S.g.tour || !S.g.tour.duel) return;
     S.g.seq = Math.max(S.g.seq || 0, S.duel && S.duel.g ? S.duel.g.seq || 0 : 0) + 1;
@@ -1749,7 +1753,8 @@ const L = (function () {
         if (S.g.over && !(S.dsv || (S.dsv = {}))[b.key]) { S.dsv[b.key] = 1; try { const d9 = L.summary(S.g, uid(), Date.now()); tagGame(d9, S.g); saveGame(d9); } catch (e) {} }
         fx(S.g.over ? 'match' : 'turn'); saveCurrent();
         if (S.view === 'game' && !S.modal) render(); else soft();
-      } else soft();
+      } else if (g && g.tour && g.tour.duel === b.key && !g.over && (bs < gs || (bs === gs && b.dev > DEV && JSON.stringify(b.g.ps) !== JSON.stringify(g.ps)))) { duelPush(); soft(); } /* eigener Stand ist neuer: nochmal senden, damit der Mitspieler ihn bekommt */
+      else soft();
     }, () => {});
   }
   function invCard() {
@@ -2843,7 +2848,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v38</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v39</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4188,7 +4193,7 @@ const L = (function () {
         }
       }
       S.g.tour = tr;
-      if (tr.duel) { const ex = S.duel; if (ex && ex.key === tr.duel && ex.g && !ex.g.over) { S.g = clone(ex.g); S.hist = []; } else duelPush(); }
+      if (tr.duel) { const ex = S.duel; if (ex && ex.key === tr.duel && ex.g && !ex.g.over) { S.g = clone(ex.g); S.hist = []; } else duelStart(); }
       saveCurrent(); render();
     },
     toTour() { S.tv = S.g.tour.k === 'next' && !(curCar() && curCar().next) ? 'career' : S.g.tour.k; if (S.tv === 'career' || S.tv === 'next') S.cv = 'career'; S.g = null; S.bak = null; S.view = 'tour'; saveCurrent(); render(); },
