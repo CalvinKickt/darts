@@ -1398,10 +1398,10 @@ const L = (function () {
     { t: 'et', name: 'European Tour 2', q: 'et', prize: ETPRIZE },
     { t: 'plf', name: 'Premier League – Finale', q: 'plf' },
     { t: 'pc', name: 'Players Championship 5' },
-    { t: 'pc', name: 'Players Championship 6' },
-    { t: 'mj', name: 'World Grand Prix', q: 'mp', din: true, lg: { short: [3, 3, 3, 4, 5] }, prize: [7500, 12500, 25000, 40000, 60000, 120000] },
     { t: 'et', name: 'European Tour 3', q: 'et', prize: ETPRIZE },
+    { t: 'pc', name: 'Players Championship 6' },
     { t: 'et', name: 'European Tour 4', q: 'et', prize: ETPRIZE },
+    { t: 'mj', name: 'World Grand Prix', q: 'mp', din: true, lg: { short: [3, 3, 3, 4, 5] }, prize: [7500, 12500, 25000, 40000, 60000, 120000] },
     { t: 'et', name: 'European Tour 5', q: 'et', et5: 1, prize: ETPRIZE },
     { t: 'mj', name: 'European Championship', q: 'ec', prize: [7500, 12500, 20000, 35000, 60000, 120000] },
     { t: 'pc', name: 'Players Championship 7' },
@@ -1454,23 +1454,24 @@ const L = (function () {
     if (!f.c30) L0 = L0.filter(n => n !== 'European Tour 5');
     if (!f.c29) L0 = L0.filter(n => n !== 'UK Open');
     if (!f.c28) { L0 = L0.filter(n => n !== 'World Masters'); if (mEnd) L0.push('World Masters'); }
+    if (!f.c31) { const seg = ['Players Championship 5', 'Players Championship 6', 'World Grand Prix', 'European Tour 3', 'European Tour 4'], pos = L0.map((n, i) => (seg.indexOf(n) >= 0 ? i : -1)).filter(i => i >= 0); pos.forEach((p, k) => { L0[p] = seg[k]; }); }
     return L0;
   }
   function cal28(c) { /* Kalender-Umbauten (World Masters, UK Open, European Tour 5): alle gespeicherten Turnier-Indizes umrechnen */
     if (!c || !c.pros) return c;
-    if (c.cal28 && c.cal29 && c.cal30) return c;
-    const NEW = EVENTS.map(e => e.name), OLD = calLayout({ c28: c.cal28, c29: c.cal29, c30: c.cal30 }, true);
-    const MAP = OLD.map(n => NEW.indexOf(n)); if (MAP.some(x => x < 0)) { c.cal28 = c.cal29 = c.cal30 = 1; return c; }
+    if (c.cal28 && c.cal29 && c.cal30 && c.cal31) return c;
+    const NEW = EVENTS.map(e => e.name), OLD = calLayout({ c28: c.cal28, c29: c.cal29, c30: c.cal30, c31: c.cal31 }, true);
+    const MAP = OLD.map(n => NEW.indexOf(n)); if (MAP.some(x => x < 0)) { c.cal28 = c.cal29 = c.cal30 = c.cal31 = 1; return c; }
     const typ = n => EVENTS[NEW.indexOf(n)].t, isM = n => ['pl', 'plf', 'wc'].indexOf(typ(n)) < 0;
     const oldIdx = c.idx, hadTour = !!c.tour, v = c.v;
     try { /* Preisgeld-Historie (kodiert) auf den neuen Kalender umsortieren */
-      Object.keys(c.mh || {}).forEach(se => { const h = c.mh[se]; if (!h || !h.d || h.k === 5) return; const w = h.w || 1; let N = 0; try { N = rkN(c); } catch (e) {}
+      Object.keys(c.mh || {}).forEach(se => { const h = c.mh[se]; if (!h || !h.d || h.k === 6) return; const w = h.w || 1; let N = 0; try { N = rkN(c); } catch (e) {}
         let lay;
-        if (h.k === 4) lay = calLayout({ c28: 1, c29: 1 }); else if (h.k === 3) lay = calLayout({ c28: 1 });
+        if (h.k === 5) lay = calLayout({ c28: 1, c29: 1, c30: 1 }); else if (h.k === 4) lay = calLayout({ c28: 1, c29: 1 }); else if (h.k === 3) lay = calLayout({ c28: 1 });
         else { const a = calLayout({}, true).filter(isM), b = calLayout({}).filter(isM); lay = h.d.length === N * a.length * w ? calLayout({}, true) : h.d.length === N * b.length * w ? calLayout({}) : (h.d.length % (a.length * w) === 0 ? calLayout({}, true) : calLayout({})); }
         const cols = lay.filter(isM), Lo = cols.length * w, rows = Math.round(h.d.length / Lo);
         let d = ''; for (let r = 0; r < rows; r++) { const s = h.d.substr(r * Lo, Lo); MHS.forEach(ni => { const p = cols.indexOf(NEW[ni]); d += p >= 0 ? s.substr(p * w, w) : '0'.padStart(w, '0'); }); }
-        h.d = d; h.k = 5; });
+        h.d = d; h.k = 6; });
     } catch (e) {}
     reCal(c, MAP, v);
     if (!hadTour && c.idx > 0) { let ni = c.idx; while (ni > 0 && OLD.indexOf(NEW[ni - 1]) < 0) ni--; if (ni !== c.idx && ni > (oldIdx > 0 && MAP[oldIdx - 1] !== undefined ? MAP[oldIdx - 1] : -1)) { c.idx = ni; if (c.results) c.results.length = Math.min(c.results.length, ni); } }
@@ -1478,7 +1479,7 @@ const L = (function () {
     if (c.next && c.next.idx >= 0 && MAP[c.next.idx] !== undefined) c.next.idx = MAP[c.next.idx];
     (c.ti0 || []).forEach(x => { if (MAP[x[1]] !== undefined) x[1] = MAP[x[1]]; });
     if (c.pc64 && MAP[c.pc64[1]] !== undefined) c.pc64[1] = MAP[c.pc64[1]];
-    delete c.rec; c.cal28 = c.cal29 = c.cal30 = 1; return c;
+    delete c.rec; c.cal28 = c.cal29 = c.cal30 = c.cal31 = 1; return c;
   }
   function boostGP(c) { /* einmalig: Gerwyn Price +1 Average, auch in laufenden Turnieren */
     if (!c || c.gpB === 2 || !c.pros) return false; const d = c.gpB === 1 ? -2 : 1; c.gpB = 2; const p = c.pros.find(x => x.name === 'Gerwyn Price' && !x.hu); if (!p) return true;
@@ -2035,7 +2036,7 @@ const L = (function () {
     const N = rkN(c), rows = new Array(N).fill(null); allP(c).forEach(p => { const q = rkPos(c, p); if (q >= 0) rows[q] = arrOf(p); });
     const V = [0]; rows.forEach(r => r && MHS.forEach(i => { const v = r[i] || 0; if (V.indexOf(v) < 0) V.push(v); })); V.sort((x, y) => x - y);
     const w = V.length > 36 ? 2 : 1;
-    return { k: 5, v: V, w, d: rows.map(r => MHS.map(i => V.indexOf(r ? r[i] || 0 : 0).toString(36).padStart(w, '0')).join('')).join('') };
+    return { k: 6, v: V, w, d: rows.map(r => MHS.map(i => V.indexOf(r ? r[i] || 0 : 0).toString(36).padStart(w, '0')).join('')).join('') };
   }
   function mhGet(c, se, p) { /* Preisgeld-Zeile eines Spielers: Array über alle Turniere der Saison (oder null) */
     const h = c.mh && c.mh[se]; if (!h) return null; const q = rkPos(c, p), L = MHS.length * h.w, str = h.d.substr(q * L, L); if (!str) return null;
@@ -2815,7 +2816,7 @@ const L = (function () {
       return { id: 'pro:' + i, name: r[0], sk: r1(Math.max(R[0], Math.min(R[1], R[1] - (R[1] - R[0]) * Math.pow(u, 0.8) + (i < 3 ? 0 : Math.random() * 4 - 2)))), cs: r[2] > 0 ? 0 : 1, m: [split(r[2]), split(r[2])] };
     });
     if (S.inDuo) pros.push({ id: 'pro:127', name: 'Mitspieler', sk: r1(R[0] + (R[1] - R[0]) * 0.25), cs: 1, m: zeros(), ph: 1 }); /* Platz für den zweiten Spieler, bis zum Beitritt ein Bot */
-    const nc = { cid: uid(), v: 8, cal28: 1, cal29: 1, cal30: 1, b50: 1, capFix: 1, dr: R.slice(), pid, pname: p.name, diff, len, season: 1, idx: 0, titles: 0, majors: 0, results: [], hist: [], tour: null, side: [], pros, me: { id: pid, name: p.name, me: true, sk: 0, cs: 1, m: zeros(), c: nat || '' } };
+    const nc = { cid: uid(), v: 8, cal28: 1, cal29: 1, cal30: 1, cal31: 1, b50: 1, capFix: 1, dr: R.slice(), pid, pname: p.name, diff, len, season: 1, idx: 0, titles: 0, majors: 0, results: [], hist: [], tour: null, side: [], pros, me: { id: pid, name: p.name, me: true, sk: 0, cs: 1, m: zeros(), c: nat || '' } };
     if (S.inDuo) { if (!ME_UID || S.guest) return; nc.duo = { a: { uid: ME_UID }, b: null }; nc.rev = 0; S.duo = nc; S.duoBase = -1; S.duoLast = ''; saveDuo(); return; }
     S.data.careers[S.data.cslot] = nc;
     saveData();
@@ -2885,7 +2886,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v49</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v50</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
