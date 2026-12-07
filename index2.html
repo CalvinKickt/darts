@@ -793,7 +793,7 @@ onAuthStateChanged(auth, async u => {
     own(n) { return n === 2 ? u.uid + '_2' : u.uid; },
     idOf(n) { const r = this.rd || {}; return (n === 2 ? r.id2 : r.id) || this.own(n); },
     async peek(n) { const id = this.idOf(n); try { const d = await getDoc(doc(fs, 'duos', id)); return d.exists() ? { id, c: JSON.parse(d.data().j) } : null; } catch (e) { return null; } },
-    async setSlot(n) { await setDoc(refDoc, { act: n }, { merge: true }); location.reload(); },
+    async setSlot(n) { await setDoc(refDoc, { act: n }, { merge: true }); try { sessionStorage.setItem('darts.openDuo', '1'); } catch (e) {} location.reload(); },
     clearRef() { const k = this.slot === 2 ? 'id2' : 'id'; return setDoc(refDoc, { [k]: deleteField() }, { merge: true }).catch(() => {}); },
     async players() { const out = []; (await getDocs(collection(fs, 'players'))).forEach(d => { if (d.id !== u.uid) out.push({ uid: d.id, name: d.data().name || '?', last: d.data().last || 0 }); }); return out.sort((a, b) => a.name.localeCompare(b.name, 'de')); },
     invite: (to, duoId) => setDoc(doc(fs, 'invites', to), { from: u.uid, fromName: window.FB_EMAIL, duo: duoId, ts: Date.now() }),
@@ -1739,6 +1739,7 @@ const L = (function () {
       if (!snap.exists) { if (S.duo && !snap.metadata.fromCache && !duoBusy) { S.duo = null; S.duoBase = 0; S.duoLast = ''; } soft(); return; }
       const d = snap.data(); if (S.duo && (d.rev || 0) === S.duoBase) return;
       S.duo = cal28(padM(clone(d))); S.duoBase = d.rev || 0; S.duoLast = duoJSON(S.duo); duoLiveSub();
+      try { if (sessionStorage.getItem('darts.openDuo')) { sessionStorage.removeItem('darts.openDuo'); setTimeout(() => { selSlot(DUO); S.cv = 'career'; render(); }, 0); } } catch (e) {}
       try { if (S.duo.duo && S.duo.duo.a.uid === ME_UID && duoFixGone(S.duo)) { S.duoLast = ''; saveDuo(c9 => { duoFixGone(c9); }); } } catch (e) {}
       try { if (S.duo.duo && S.duo.duo.a.uid === ME_UID && boostGP(S.duo)) { S.duoLast = ''; saveDuo(c9 => { boostGP(c9); }); } } catch (e) {}
       soft();
@@ -1773,7 +1774,7 @@ const L = (function () {
     if (x === undefined) return '<div class="slot empty duoj">' + tag + '<b>Lädt …</b></div>';
     if (!x || !x.c || !x.c.duo) return '<button class="slot empty duoj" data-a="duoSw" data-n="' + n + '">' + tag + '<b>Weitere Mehrspieler-Karriere</b><small>Ein zweiter Platz für eine gemeinsame Karriere, zum Beispiel mit anderen Mitspielern. Beim Wechseln lädt die Seite neu.</small><em>+ Starten</em></button>';
     const D = x.c, ms = [{ name: D.pname, c: D.me && D.me.c }].concat(D.duo.b ? [D.duo.b] : [], D.duo.x || []), ev = EVENTS[D.idx];
-    return '<div class="slot duo">' + tag + '<b>' + ms.map(m => flag(m.c || '') + esc(m.name || '')).join(' &amp; ') + '</b><div class="sst"><div><b>' + D.season + '</b><i>Saison</i></div><div><b>' + (D.idx + 1) + '/' + NSLOT + '</b><i>Turnier</i></div></div><small>' + (D.tour ? 'Läuft: ' : 'Als Nächstes: ') + (ev ? esc(ev.name) : '') + '</small><div class="row"><button class="btn pri" data-a="duoSw" data-n="' + n + '">Zu dieser Karriere wechseln</button></div></div>';
+    return '<div class="slot duo">' + tag + '<b>' + ms.map(m => flag(m.c || '') + esc(m.name || '')).join(' &amp; ') + '</b><div class="sst"><div><b>' + D.season + '</b><i>Saison</i></div><div><b>' + (D.idx + 1) + '/' + NSLOT + '</b><i>Turnier</i></div></div><small>' + (D.tour ? 'Läuft: ' : 'Als Nächstes: ') + (ev ? esc(ev.name) : '') + '</small><div class="row"><button class="btn pri" data-a="duoSw" data-n="' + n + '">Weiterspielen</button></div></div>';
   }
   function duoCard0() {
     const D = S.duo, my = myPid(), tag = '<span>Gemeinsame Karriere</span>';
@@ -2850,7 +2851,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v40</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v41</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
