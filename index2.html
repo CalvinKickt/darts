@@ -2232,9 +2232,14 @@ const L = (function () {
   function duoClose(c) { /* einmalig: laufendes Turnier der gemeinsamen Karriere so mischen, dass die Mitspieler früh aufeinandertreffen */
     const t = c && c.duo && c.tour; if (!t || t.rcl2 || (t.ahead && Object.keys(t.ahead).length) || c.duo.a.uid !== ME_UID) return false;
     if ((S.g && !S.g.over && S.g.tour && S.g.tour.s === DUO) || Object.keys(S.res).some(k => (k === 'c' + DUO || k === 'next') && S.res[k] && !S.res[k].over)) return false;
-    t.rcl = t.rcl2 = 1; if (t.qual || t.pl || t.gr || t.wc || t.rounds.length !== 1 || t.rounds[0].some(m => m.w >= 0 && (!t.players[m.a].bot || !t.players[m.b].bot))) return true;
+    dcRedraw(t); const nm = t.name, sf = t.stf || 0; S.dcPend = 1;
+    saveDuo(c9 => { const t9 = c9 && c9.tour; if (t9 && t9.name === nm && (t9.stf || 0) === sf && !t9.rcl2) dcRedraw(t9); }).then(() => { S.dcPend = 0; render(); }, () => { S.dcPend = 0; });
+    return true;
+  }
+  function dcRedraw(t) {
+    t.rcl = t.rcl2 = 1; if (t.qual || t.pl || t.gr || t.wc || t.rounds.length !== 1 || t.rounds[0].some(m => m.w >= 0 && (!t.players[m.a].bot || !t.players[m.b].bot))) return;
     { const R0 = t.rounds[0], sl = []; R0.forEach((m, k) => { ['a', 'b'].forEach(s2 => { if (!(t.sd && !t.seeds && m[s2] < t.sd)) sl.push([k, s2]); }); }); const pl = sl.map(x => R0[x[0]][x[1]]); for (let i = pl.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = pl[i]; pl[i] = pl[j]; pl[j] = x; } sl.forEach((x, i) => { R0[x[0]][x[1]] = pl[i]; }); R0.forEach(m => { m.w = -1; m.s = null; delete m.v; delete m.q; }); }
-    L.closeH(t, true); L.tourAdvance(t); return true;
+    L.closeH(t, true); L.tourAdvance(t);
   }
   function wcFix(c) { /* laufender World Cup im alten Format (3er-Gruppen): neu auslosen, solange das eigene Team noch nicht gespielt hat */
     const t = c && c.tour, ev = c && EVENTS[c.idx]; if (!t || !ev || ev.t !== 'wc' || !t.gr || t.gr.adv !== 1 || t.wcf) return false;
@@ -2851,7 +2856,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v41</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v42</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4180,7 +4185,8 @@ const L = (function () {
       if (S.tv === 'career' && wmReseed(curCar())) { saveData(); render(); return; }
       if (S.tv === 'career' && etReseed(curCar())) saveData();
       if (S.tv === 'career' && mpFix(curCar())) { saveData(); render(); return; }
-      if (S.tv === 'career' && duoClose(curCar())) { saveData(); render(); return; }
+      if (S.dcPend) return;
+      if (S.tv === 'career' && duoClose(curCar())) { render(); return; }
       if (S.tv === 'career' && wcFix(curCar())) { saveData(); render(); return; }
       const t = tourOf(S.tv), duo = (S.tv === 'career' || S.tv === 'next') && S.inDuo && curCar() && curCar().duo, DV = duo ? duoView(t) : null, p = t && (duo ? DV && DV.play : L.tourPending(t)); if (!p) return;
       if (DV && DV.ch) saveData();
