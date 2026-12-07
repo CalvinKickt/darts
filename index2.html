@@ -172,6 +172,7 @@ input{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding
 :root{--gd:#f5c542}
 body{background:radial-gradient(50% 55% at 18% 0,rgba(245,197,66,.10),transparent 70%),radial-gradient(50% 55% at 82% 0,rgba(47,163,107,.16),transparent 70%),#0a0c10;background-attachment:fixed}
 #app[data-v=game]>:not(.top):not(.page):not(.ov),#app[data-v=watch]>:not(.top):not(.page):not(.ov){max-width:1500px}
+.wpad .botw{min-height:0;padding:14px 8px}.wsx{margin-top:6px;border-top:1px solid #ffffff14;padding-top:8px}.wsh,.wsr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:7px 4px}.wsh{font:700 13px/1.2 var(--num);text-transform:uppercase;letter-spacing:.04em;color:var(--gd)}.wsh span{color:var(--mu);font-weight:600}.wsh b:last-child,.wsr b:last-child{text-align:right}.wsr{border-bottom:1px solid #ffffff0d}.wsr b{font:700 20px/1 var(--num)}.wsr b small{font-size:11px;color:var(--mu);font-weight:600}.wsr span{font-size:12px;color:var(--mu);text-align:center;text-transform:uppercase;letter-spacing:.05em}
 .game .top h1{color:var(--gd)}
 .pc.tv{background:linear-gradient(180deg,#1b212c,#10141b);border:1px solid var(--ln);opacity:.7;position:relative;overflow:hidden;padding:14px 16px}
 .pc.tv.act{opacity:1;border-color:var(--gd);background:linear-gradient(180deg,#2a2413 0,#151a16 45%,#10141b 100%);box-shadow:0 0 0 1px var(--gd),0 0 46px rgba(245,197,66,.2)}
@@ -1689,6 +1690,11 @@ const L = (function () {
     const L2 = S.dlv || {}; return Object.keys(L2).filter(u => u !== ME_UID && liveOn(L2[u])).map(u => { const d = L2[u], ps = d.g ? d.g.ps.map(p => ({ name: p.name, bot: p.bot, sc: p.score, l: p.legs, s: p.sets })) : d.ps, mi = Math.max(0, d.g ? ps.findIndex(p => !p.bot) : 0), me = ps[mi], op = ps[1 - mi], st = d.sets || (d.g && d.g.cfg.sets > 1);
       return '<button class="btn pri wbtn" data-a="watch" data-u="' + u + '"><em class="lvd">●</em> LIVE · ' + esc(me.name) + (op ? ' <b>' + (st ? '(' + me.s + ') ' : '') + me.l + ' : ' + op.l + (st ? ' (' + op.s + ')' : '') + '</b> ' + esc(op.name) + ' <small>· ' + me.sc + ' : ' + op.sc + '</small>' : '') + ' · zuschauen</button>'; }).join('');
   }
+  function wStats(g) { /* Statistik beider Spieler im Zuschau-Modus */
+    const P = g.ps.slice(0, 2), A = (p, d) => (d ? (p / d * 3).toFixed(1) : '–');
+    const rows = [['Average', st => A(st.points, st.darts)], ['First 9', st => A(st.f9p, st.f9d)], ['Doppelquote', st => (st.coAtt ? Math.round(st.coHit / st.coAtt * 100) + ' %' : '–') + '<small> ' + (st.coHit || 0) + '/' + (st.coAtt || 0) + '</small>'], ['Höchste Aufnahme', st => st.hiTurn || '–'], ['Höchstes Finish', st => st.hiOut || '–'], ['180er', st => st.c180 || 0], ['140+', st => st.c140 || 0], ['100+', st => st.c100 || 0], ['Bestes Leg', st => (st.bestLeg ? st.bestLeg + ' Darts' : '–')], ['Darts', st => st.darts || 0]];
+    return '<div class="wsx"><div class="wsh"><b>' + esc(P[0].name) + '</b><span>Statistik</span><b>' + esc((P[1] || {}).name || '') + '</b></div>' + rows.map(r => '<div class="wsr"><b>' + r[1](P[0].st || {}) + '</b><span>' + r[0] + '</span><b>' + (P[1] ? r[1](P[1].st || {}) : '') + '</b></div>').join('') + '</div>';
+  }
   function vWatch() {
     const d = (S.dlv || {})[S.watchU], g = d && d.g;
     let h = '<div class="game wch"><header class="top"><button class="ic" data-a="watchX" aria-label="Zurück">‹</button><h1 class="sm"><span class="livb">● LIVE</span>' + (d ? esc(d.t || '') : '') + '</h1></header>';
@@ -1698,7 +1704,7 @@ const L = (function () {
     let b = '', bd = ''; try { b = g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); } catch (e) { b = ''; }
     try { bd = liveBoard(g); } catch (e) {} S.shown = sh; S.flash = fl0; S.g = g0;
     const end = d.over || g.over ? '<div class="wend">Match beendet · ' + esc((g.ps[g.winner] || {}).name || '') + ' gewinnt ' + g.ps.map(p => g.cfg.sets > 1 ? p.sets : p.legs).join(' : ') + '</div>' : !liveOn(d) ? '<div class="wend">Keine neuen Würfe mehr empfangen</div>' : '';
-    const cur = g.ps[g.cur] || {}, side = '<div class="pad wpad"><div class="padh"><b>' + esc(g.over ? 'Match beendet' : thr(cur)) + '</b><span>' + (g.over ? '' : 'Dart ' + ((g.turn || []).length + 1) + ' von 3') + '</span></div><div class="botw"><i></i><i></i><i></i><b>' + (g.over ? 'Endstand' : esc(thr(cur)) + ' wirft …') + '</b></div></div>';
+    const cur = g.ps[g.cur] || {}, side = '<div class="pad wpad"><div class="padh"><b>' + esc(g.over ? 'Match beendet' : thr(cur)) + '</b><span>' + (g.over ? '' : 'Dart ' + ((g.turn || []).length + 1) + ' von 3') + '</span></div><div class="botw"><i></i><i></i><i></i><b>' + (g.over ? 'Endstand' : esc(thr(cur)) + ' wirft …') + '</b></div>' + wStats(g) + '</div>';
     return h.replace('<div class="game wch">', '<div class="game">') + '<div class="sb">' + end + b + '<div class="stage">' + bd + '</div></div>' + side + '</div>';
   }
   async function duelStart() { /* vor dem ersten Senden prüfen, ob der Mitspieler das Duell schon begonnen hat */
@@ -2857,7 +2863,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v44</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v45</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
