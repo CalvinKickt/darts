@@ -1694,11 +1694,12 @@ const L = (function () {
     let h = '<div class="game wch"><header class="top"><button class="ic" data-a="watchX" aria-label="Zurück">‹</button><h1 class="sm"><span class="livb">● LIVE</span>' + (d ? esc(d.t || '') : '') + '</h1></header>';
     if (!g && d && d.ps) return h + '<div class="sb"><div class="tiles">' + d.ps.map(p => '<div class="tile"><b>' + p.sc + '</b><span>' + esc(p.name) + ' · Legs ' + p.l + (d.sets ? ' · Sätze ' + p.s : '') + '</span></div>').join('') + '</div><p class="note">Dein Mitspieler nutzt noch eine ältere Version. Sobald er die neue Seite lädt, siehst du hier auch Scheibe, Average und Würfe.</p></div></div>';
     if (!g) return h + '<div class="sb"><p class="empty">Gerade läuft kein Spiel deines Mitspielers.</p></div></div>';
-    const sh = S.shown, fl0 = S.flash; S.shown = d.sh || null; S.flash = null;
-    let b = ''; try { b = g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); } catch (e) { b = ''; }
-    const bd = liveBoard(g); S.shown = sh; S.flash = fl0;
+    const sh = S.shown, fl0 = S.flash, g0 = S.g; S.shown = d.sh || null; S.flash = null; S.g = g;
+    let b = '', bd = ''; try { b = g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); } catch (e) { b = ''; }
+    try { bd = liveBoard(g); } catch (e) {} S.shown = sh; S.flash = fl0; S.g = g0;
     const end = d.over || g.over ? '<div class="wend">Match beendet · ' + esc((g.ps[g.winner] || {}).name || '') + ' gewinnt ' + g.ps.map(p => g.cfg.sets > 1 ? p.sets : p.legs).join(' : ') + '</div>' : !liveOn(d) ? '<div class="wend">Keine neuen Würfe mehr empfangen</div>' : '';
-    return h + '<div class="sb">' + end + b + '</div><div class="wst">' + bd + '</div></div>';
+    const cur = g.ps[g.cur] || {}, side = '<div class="pad wpad"><div class="padh"><b>' + esc(g.over ? 'Match beendet' : thr(cur)) + '</b><span>' + (g.over ? '' : 'Dart ' + ((g.turn || []).length + 1) + ' von 3') + '</span></div><div class="botw"><i></i><i></i><i></i><b>' + (g.over ? 'Endstand' : esc(thr(cur)) + ' wirft …') + '</b></div></div>';
+    return h.replace('<div class="game wch">', '<div class="game">') + '<div class="sb">' + end + b + '<div class="stage">' + bd + '</div></div>' + side + '</div>';
   }
   async function duelStart() { /* vor dem ersten Senden prüfen, ob der Mitspieler das Duell schon begonnen hat */
     const g0 = S.g; try { const sn = await db.doc(DUELP).get(), b = sn.exists ? sn.data() : null; if (b && b.g && S.g === g0 && g0.tour && b.key === g0.tour.duel && !b.g.over) { S.duel = clone(b); S.g = clone(b.g); S.hist = []; S.shown = null; saveCurrent(); render(); return; } } catch (e) {}
@@ -2856,7 +2857,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v42</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v43</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
