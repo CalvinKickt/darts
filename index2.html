@@ -2356,7 +2356,7 @@ const L = (function () {
       const cur = se === c.season, M = (c.me.m || [])[se % 2] || [];
       EVENTS.forEach((e, i) => {
         if (e.t === 'wc' || (cur && i >= c.idx)) return;
-        if (cur) { const r = (c.results || [])[i]; if (!r || r.skip) return; if (r.nq) { if (r.ql) plan.push({ se, idx: i, alt: [[0], [1, 0]], q: 1 }); return; }
+        if (cur && !c.noRes) { const r = (c.results || [])[i]; if (!r || r.skip) return; if (r.nq) { if (r.ql) plan.push({ se, idx: i, alt: [[0], [1, 0]], q: 1 }); return; }
           if (e.t === 'gs') { plan.push({ se, idx: i, any: 1, grp: 1 }); return; }
           const w = (r.stage || 0) - (r.o5 ? 1 : 0), main = Array(w).fill(1).concat(r.champ === true ? [] : [0]); plan.push({ off: r.o5 ? 1 : 0, se, idx: i, stf: r.stf || 0, alt: e.t === 'et' ? [main, [1, 1].concat(main)].concat(w >= 1 ? [main.slice(1)] : []) : [main], nq: main.length, et: e.t === 'et' }); return; }
         const P = M[i] || 0, o5 = e.t === 'pc' && !!c.pc64 && (se < c.pc64[0] || (se === c.pc64[0] && i < c.pc64[1])), lad = e.prize || (e.t === 'pc' ? (o5 ? OLDPC : PCPRIZE) : null), k = lad ? lad.indexOf(P) : -1;
@@ -2465,6 +2465,7 @@ const L = (function () {
     return null;
   }
   /* Statistik aus Sicht des Mitspielers B: seine Spiele, seine Matches im Protokoll (Nr. 127 und -1 getauscht) */
+  function swA(o, sw) { const r = {}; Object.keys(o || {}).forEach(i => { const a = o[i]; if (!a || !a.p) { r[i] = a; return; } const b2 = Object.assign({}, a, { p: a.p.map(sw) }); if (Array.isArray(a.x)) b2.x = a.x.map(z => { const y = z.slice(); y[1] = sw(y[1]); return y; }); r[i] = b2; }); return r; }
   function duoRecB(c, b) {
     try {
       const key = (c.rev || 0) + ':' + S.games.length + ':' + b.pid; if (S.recB && S.recB.k === key) return S.recB.r;
@@ -2473,7 +2474,8 @@ const L = (function () {
       const cc = Object.assign({}, c, { pid: b.lp, rec: undefined, pname: b.name, titles: 0, majors: 0, hist: [],
         me: Object.assign({}, c.me, { id: c.me.id, c: b.c, m: pr.m }),
         pros: c.pros.map(x => (x.id === b.pid ? Object.assign({}, x, { name: c.pname, c: c.me.c, m: c.me.m }) : x)),
-        log: (c.log || []).map(x => { const y = x.slice(); y[3] = sw(y[3]); y[4] = sw(y[4]); return y; }), tour: null });
+        log: (c.log || []).map(x => { const y = x.slice(); y[3] = sw(y[3]); y[4] = sw(y[4]); return y; }), tour: null, results: [], noRes: 1, wcw: 0, ti0: [],
+        arch: swA(c.arch, sw), archOld: Object.keys(c.archOld || {}).reduce((o, se) => { o[se] = swA(c.archOld[se], sw); return o; }, {}) });
       recInit(cc); S.recB = { k: key, r: cc.rec || null }; return S.recB.r;
     } catch (e) { return null; }
   }
@@ -2848,7 +2850,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v39</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v40</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
