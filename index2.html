@@ -385,6 +385,7 @@ button.chip.aq{border-color:#4da3ff;background:rgba(77,163,255,.12)}button.chip.
 .archh{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:8px 4px;border-bottom:1px solid var(--ln)}.archh i{font-style:normal;color:var(--gd);width:14px}.archh b{font:700 15px/1 var(--num);letter-spacing:.1em;text-transform:uppercase;color:var(--gd)}.archh small{color:var(--mu);margin-left:auto}.archh:hover b,.archh:focus-visible b{color:#fff}.archs.open .archh{margin-bottom:8px}
 .chip.grp button:hover,.chip.grp button:focus-visible{background:var(--gd);color:#111}
 .przr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 2px}.przr span{font:700 12px/1 var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--gd);margin-right:6px}.przr i{font-style:normal;display:flex;flex-direction:column;gap:3px;padding:6px 10px;border:1px solid var(--ln);border-radius:10px;min-width:74px}.przr i u{text-decoration:none;font:600 10px/1 var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}.przr i b{font:700 15px/1 var(--num)}.przr i.my{border-color:#4da3ff;background:rgba(77,163,255,.14);box-shadow:0 0 12px rgba(77,163,255,.35)}.przr i.my u,.przr i.my b{color:#7cc0ff}
+.li.pzme{border-color:#4da3ff;box-shadow:0 0 12px rgba(77,163,255,.25)}.li.pzmt{border-color:#f0a030}.li .pzw{margin-top:4px}
 .li>.evi{flex:none;display:flex;margin-right:-2px}.li>.evi .evlg{width:34px;height:34px;border-radius:9px}.li>.evi+div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.evh{display:flex;flex:none}.evh .evlg{width:40px;height:40px;border-radius:10px}
 .przr i.mt{border-color:#f0a030;background:rgba(240,160,48,.13);box-shadow:0 0 12px rgba(240,160,48,.3)}.przr i.mt u,.przr i.mt b{color:#ffc46b}.przr i.my.mt{border-color:#b98cff;background:linear-gradient(135deg,rgba(77,163,255,.16),rgba(240,160,48,.16))}.pzw{display:flex;gap:4px;font-style:normal}.pzw s{text-decoration:none;font:700 10px/1 var(--num);letter-spacing:.06em;text-transform:uppercase;padding:2px 5px;border-radius:5px}.pzm{background:#4da3ff33;color:#7cc0ff}.pzt{background:#f0a03033;color:#ffc46b}.przr i.w{border-color:var(--gd)}.przr i.w b{color:var(--gd)}
 .brdots{flex:1;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
@@ -2888,7 +2889,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v56</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v57</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3362,15 +3363,35 @@ const L = (function () {
     const ok = s.sel.length >= 1 && s.sel.length <= s.size;
     return h + '<div class="cta"><button class="btn pri xl" data-a="tStart" ' + (ok ? '' : 'disabled') + '>Turnier auslosen</button></div></main>';
   }
+  function cpMarks(i, n) { /* wo stehen ich und meine Mitspieler im Preisgeld dieses Turniers */
+    const out = { at: {}, txt: '' }; try {
+      const c = curCar(); if (!c) return out; const me = myPid() || c.me.id, e = EVENTS[i];
+      const H = (c.duo ? allP(c).filter(p => p.me || p.hu) : [c.me]).map(p => ({ id: p.id, n: (p.me ? c.pname : p.name).split(' ')[0], me: p.id === me }));
+      let t = null, kind = '';
+      if (c.tour && c.idx === i) { t = c.tour; kind = 'läuft'; } else if (c.next && c.next.idx === i && c.next.tour) { t = c.next.tour; kind = 'läuft'; } else if (i < c.idx && c.arch && c.arch[i]) { t = unpackTour(c, c.arch[i]); kind = 'fertig'; }
+      const put = (k, h) => { k = Math.max(0, Math.min(n - 1, k)); (out.at[k] || (out.at[k] = [])).push(h); };
+      if (t && !t.qual) {
+        const st = L.tourStage(t), md = t.gr ? t.gr.md : 0, miss = [];
+        H.forEach(h => { const pi = t.players.findIndex(p => p && (p.id === h.id || (p.mem && p.mem.indexOf(h.id) >= 0))); if (pi < 0) { miss.push(h); return; }
+          let s9 = st[pi]; if (!(s9 >= 0)) { let lr = -1, lm = null; t.rounds.forEach((R, r) => R.forEach(m => { if (m.a === pi || m.b === pi) { lr = r; lm = m; } })); s9 = lr < 0 ? 0 : t.gr ? (lr < md ? 0 : (lm.w === pi ? lr + 1 : lr) - md + 2) : lm.w === pi ? lr + 1 : lr; }
+          put(s9, h); });
+        out.txt = (kind === 'läuft' ? 'Turnier läuft – markiert ist die Runde, die gerade sicher ist.' : 'Ergebnis aus dieser Saison.') + (miss.length ? ' Nicht dabei: ' + miss.map(h => h.me ? 'du' : esc(h.n)).join(', ') + '.' : '');
+      } else if (e && e.uko && i >= c.idx) {
+        const R = rankBy(c, oom).map(x => x.p.id); H.forEach(h => { const r = R.indexOf(h.id) + 1; put(r && r <= 32 ? 2 : r && r <= 64 ? 1 : 0, h); });
+        out.txt = 'Noch nicht gespielt – markiert ist die Runde, in der ihr nach aktuellem Weltranglistenplatz einsteigen würdet.';
+      } else if (i < c.idx) out.txt = 'Turnier schon gespielt.';
+    } catch (e) {}
+    return out;
+  }
   function vCPrize(i) { /* Preisgeld pro Runde eines Turniers */
     const e = EVENTS[i]; if (!e) return ''; const P = e.t === 'pc' ? PCPRIZE : e.prize || [], total = evTot(e), md = evMd(e), lab = [];
     if (md && P.length === total - md + 3) { lab.push('Gruppe – 4. Platz', 'Gruppe – 3. Platz'); const kN = total - md; for (let r = 0; r < kN; r++) lab.push(r === kN - 1 ? 'Finalist' : roundName(kN, r)); lab.push('Sieger'); }
     else { for (let r = 0; r < P.length - 1; r++) lab.push(r === P.length - 2 ? 'Finalist' : roundName(P.length - 1, r)); lab.push('Sieger'); }
     const note = e.uko ? 'Platz 65–128 starten in Runde 1, Platz 33–64 in Runde 2, die Top 32 in den Letzten 64. Wer später einsteigt und sein erstes Spiel verliert, bekommt das Preisgeld der Runde, in der er ausscheidet.' : e.t === 'et' ? 'Die Top 16 sind gesetzt und steigen in den Letzten 32 ein. Verlieren sie ihr erstes Spiel, gibt es das Preisgeld der Runde 1.' : e.t === 'gs' ? 'Gruppensieger bekommen zusätzlich einen Bonus.' : '';
-    const sum = P.reduce((a, b) => a + b, 0);
+    const mk = cpMarks(i, lab.length); let tg = '';
     return '<div class="pf"><div class="pfh">' + evLogo(e) + '<div><b>' + esc(e.name) + '</b><small>Preisgeld pro Runde · was man beim Ausscheiden bekommt</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>' +
-      '<div class="list sm" style="margin-top:14px">' + lab.map((l, k) => '<div class="li' + (k === lab.length - 1 ? ' gold' : '') + '"><div><b>' + l + '</b></div><div class="r"><b class="' + (k === lab.length - 1 ? 'gold' : '') + '">' + gbp(P[k] || 0) + '</b></div></div>').slice().reverse().join('') + '</div>' +
-      (note ? '<p class="note">' + note + '</p>' : '') + '<p class="note">Zählt für die Weltrangliste' + (e.t === 'pc' ? ' und die ProTour-Rangliste' : e.t === 'et' ? ', die ProTour- und die European-Tour-Rangliste' : '') + '.</p></div>';
+      '<div class="list sm" style="margin-top:14px">' + lab.map((l, k) => '<div class="li' + (k === lab.length - 1 ? ' gold' : '') + (mk.at[k] && mk.at[k].some(x => x.me) ? ' pzme' : mk.at[k] ? ' pzmt' : '') + '"><div><b>' + l + '</b>' + (mk.at[k] ? '<em class="pzw">' + mk.at[k].map(x => '<s class="' + (x.me ? 'pzm' : 'pzt') + '">' + esc(x.me ? 'Du' : x.n) + '</s>').join('') + '</em>' : '') + '</div><div class="r"><b class="' + (k === lab.length - 1 ? 'gold' : '') + '">' + gbp(P[k] || 0) + '</b></div></div>').slice().reverse().join('') + '</div>' +
+      (mk.txt ? '<p class="note">' + mk.txt + '</p>' : '') + (note ? '<p class="note">' + note + '</p>' : '') + '<p class="note">Zählt für die Weltrangliste' + (e.t === 'pc' ? ' und die ProTour-Rangliste' : e.t === 'et' ? ', die ProTour- und die European-Tour-Rangliste' : '') + '.</p></div>';
   }
   function vQRace(i) {
     const c = curCar(), e = EVENTS[i]; if (!c || !e) return '';
