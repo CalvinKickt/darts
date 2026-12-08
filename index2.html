@@ -2888,7 +2888,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v55</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v56</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3490,15 +3490,16 @@ const L = (function () {
       const T = c.rkt && c.rkt.s === c.season ? c.rkt : { t: {} }, fin = c.idx, lastDone = fin - 1;
       ax.push({ x: -1, l: 'Start', done: 1 });
       if (T.b) { const r = rkGet(c, T.b[li], p); if (r) pts.push({ x: -1, r, l: 'Saisonstart' }); } else if (c.idx === 0 && !c.tour) pts.push({ x: -1, r: live, l: 'Saisonstart', cur: 1 });
+      const onAx = e => (w ? !!RKAX[e.name] : e.t === 'pc' || e.t === 'et'), axL = e => RKAX[e.name] || e.name.replace('Players Championship ', 'PC');
       EVENTS.forEach((e, i) => {
-        if (!RKAX[e.name]) return;
-        ax.push({ x: i, l: RKAX[e.name], done: i < fin, run: c.tour && i === c.idx });
+        if (!onAx(e)) return;
+        ax.push({ x: i, l: axL(e), done: i < fin, run: c.tour && i === c.idx });
         if (i >= fin) return;
         let r = T.t[i] ? rkGet(c, T.t[i][li], p) : 0;
         if (!r && i === lastDone && !c.tour) r = live;
         if (r) pts.push({ x: i, r, l: 'nach ' + e.name, cur: i === lastDone && !c.tour });
       });
-      if (lastDone >= 0 && !RKAX[EVENTS[lastDone].name] && !c.tour) pts.push({ x: lastDone, r: live, l: 'aktuell (nach ' + EVENTS[lastDone].name + ')', cur: 1, now: 1 }); /* zuletzt ein PC-Turnier: aktuellen Stand trotzdem zeigen */
+      if (lastDone >= 0 && !onAx(EVENTS[lastDone]) && !c.tour) pts.push({ x: lastDone, r: live, l: 'aktuell (nach ' + EVENTS[lastDone].name + ')', cur: 1, now: 1 }); /* zuletzt ein PC-Turnier: aktuellen Stand trotzdem zeigen */
       if (c.tour && !pts.some(q => q.x === c.idx - 1)) { const r = T.t[c.idx - 1] ? rkGet(c, T.t[c.idx - 1][li], p) : 0; if (r) pts.push({ x: c.idx - 1, r, l: 'vor ' + EVENTS[c.idx].name, cur: 1, now: 1 }); }
       pts.sort((x, y) => x.x - y.x);
     }
@@ -3523,7 +3524,7 @@ const L = (function () {
     if (pts.length) { const f = pts[0], la = pts[pts.length - 1], d = f.r - la.r;
       h += '<div class="rksum"><span>' + esc(f.l) + ' <b>' + f.r + '.</b></span><i>→</i><span>' + esc(la.l) + ' <b>' + la.r + '.</b></span>' + (pts.length > 1 ? (d > 0 ? '<em class="good">▲ ' + d + '</em>' : d < 0 ? '<em class="bad">▼ ' + -d + '</em>' : '<em>±0</em>') : '') + '</div>'; }
     const miss = md === 's' ? pts.length < c.season : (function () { const T = c.rkt && c.rkt.s === c.season ? c.rkt : { t: {} }; const has = e => !!(e && e[li]); for (let i = 0; i < c.idx - 1; i++) if (RKAX[EVENTS[i].name] && !has(T.t[i])) return true; return !has(T.b); })();
-    h += '<p class="note">' + (md === 's' ? 'Platz am Ende jeder Saison, die laufende Saison mit dem aktuellen Stand. ' : 'Platz nach European Tour, Majors, Players Championship Finals und WM; die normalen Players Championships stehen nicht auf der Achse, ihr Preisgeld steckt aber im nächsten Punkt. Grau: noch nicht gespielt. ') +
+    h += '<p class="note">' + (md === 's' ? 'Platz am Ende jeder Saison, die laufende Saison mit dem aktuellen Stand. ' : !w ? 'Platz nach jedem Turnier, das für die ProTour zählt: alle Players Championships und European-Tour-Turniere. Grau: noch nicht gespielt. ' : 'Platz nach European Tour, Majors, Players Championship Finals und WM; die normalen Players Championships stehen nicht auf der Achse, ihr Preisgeld steckt aber im nächsten Punkt. Grau: noch nicht gespielt. ') +
       (miss ? 'Der Verlauf wird erst seit dem letzten Update aufgezeichnet; ältere Stände lassen sich nicht exakt nachrechnen, weil das Preisgeld älterer Turniere beim Spielen überschrieben wird' + (p.me && w && md === 's' ? ' (deine eigenen Saison-Platzierungen sind vollständig)' : '') + '. Ab jetzt kommt nach jedem Turnier ein Punkt dazu.' : '') + '</p>';
     return h + '</div>';
   }
