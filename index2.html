@@ -617,6 +617,11 @@ h2{margin:16px 0 8px;font-size:13px}
  .pad .k{height:clamp(46px,7.4vh,60px);font-size:21px}
  .pcards.n2 .sc{font-size:54px}
 }
+.duos{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:inherit;gap:14px;align-items:stretch}
+.duos>.slot{grid-column:auto!important;display:flex;flex-direction:column;min-width:0}
+.duos>.slot>.row{margin-top:auto;padding-top:8px}.duos>.slot>small{margin-bottom:6px}
+.duos>.slot>b{overflow-wrap:anywhere}
+@media (max-width:760px){.duos{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1839,7 +1844,7 @@ const L = (function () {
   function duoCard() {
     if (!window.fbDuo) return invCard() + duoCard0();
     const n = window.fbDuo.slot, o = 3 - n, a = duoCard0().replace('Gemeinsame Karriere', 'Mehrspieler ' + n + ' · Gemeinsame Karriere');
-    return invCard() + (n === 1 ? a + duoCard2(o) : duoCard2(o) + a);
+    return invCard() + '<div class="duos">' + (n === 1 ? a + duoCard2(o) : duoCard2(o) + a) + '</div>';
   }
   function duoCard2(n) {
     const tag = '<span>Mehrspieler ' + n + ' · Gemeinsame Karriere</span>', x = S.duo2;
@@ -2935,7 +2940,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v58</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v59</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
