@@ -694,6 +694,7 @@ h2{margin:16px 0 8px;font-size:13px}
 }
 .qr.in.sure{background:rgba(34,197,94,.30);border-left-color:#22c55e;color:#fff}.qr.in.sure>i::after{content:' ✓';color:#4ade80;font-style:normal}
 .qsl{color:#4ade80;font-weight:700}
+.hof td .hme{color:var(--gd);font-weight:700}.hof td .hmt{color:#f59e0b;font-weight:700}
 </style>
 </head>
 <body>
@@ -3031,7 +3032,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v73</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v74</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3738,7 +3739,7 @@ const L = (function () {
     h += '<div class="scroll"><table class="hof"><thead><tr><th>Turnier</th>' + seasons.map(s => '<th>Saison ' + s + '</th>').join('') + '</tr></thead><tbody>' +
       evs.map(x => '<tr' + (x.e.t === 'wm' ? ' class="wm"' : '') + '><th><span>' + evLogo(x.e) + '<b>' + esc(x.e.name) + '</b></span></th>' + seasons.map(se => {
         const w = H[se] && H[se][x.i];
-        if (w && w.length) return '<td' + (w.indexOf(c.me.id) >= 0 ? ' class="me"' : '') + '>' + w.map(id => '<div>' + hofName(c, id, true) + '</div>').join('') + '</td>';
+        if (w && w.length) { const mt = c.duo ? [c.me.id].concat(duoMems(c).map(m => m.pid)) : [c.me.id], mine = (c.duo && myPid()) || c.me.id; return '<td>' + w.map(id => '<div' + (id === mine ? ' class="hme"' : mt.indexOf(id) >= 0 ? ' class="hmt"' : '') + '>' + hofName(c, id, true) + '</div>').join('') + '</td>'; }
         const open = se === c.season && (x.i >= c.idx); if (!open) miss++;
         return '<td class="' + (open ? 'op' : 'na') + '">' + (open ? (c.tour && x.i === c.idx ? 'läuft' : 'offen') : '–') + '</td>';
       }).join('') + '</tr>').join('') + '</tbody></table></div>';
