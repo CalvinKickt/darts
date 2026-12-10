@@ -2438,6 +2438,12 @@ const L = (function () {
     let W = null; try { W = wcTeams(c); } catch (e) {} if (!W || W.teams.length < 16) return true;
     const nt = mkWC(c, ev, W); L.tourAdvance(nt); nt.wcf = 1; c.tour = nt; return true;
   }
+  function legFix(c) {
+    const t = c && c.tour; if (!t || t.qual || !Array.isArray(t.legs) || t.ws || t.sets || t.gr) return false;
+    const r = t.rounds.length - 1, R = t.rounds[r], need = L.tourCfg ? L.tourCfg(t, r).legs : t.legs[Math.max(0, t.legs.length - (L.tourTotal(t) - r))]; if (!R || typeof need !== 'number') return false;
+    let n = 0; R.forEach(m => { if (m.w >= 0 && m.s && t.players[m.a].bot && t.players[m.b].bot && Math.max(m.s[0], m.s[1]) < need) { m.w = -1; m.s = null; delete m.q; delete m.v; n++; } });
+    if (!n) return false; t.done = false; t.champ = -1; L.tourAdvance(t); return true;
+  }
   function mpFix(c) {
     const t = c && c.tour, ev = c && EVENTS[c.idx]; if (!t || t.qual || !ev || (ev.name !== 'World Matchplay' && ev.name !== 'World Grand Prix' && ev.q !== 'pcf')) return false;
     const nl = (ev.lg && ev.lg[c.len]) || t.legs; if (JSON.stringify(t.legs) === JSON.stringify(nl) && (t.mpx || t.sd || t.players.length !== 32)) return false;
@@ -3052,7 +3058,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v79</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v80</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4267,6 +4273,7 @@ const L = (function () {
   function render() {
     const _k = () => { const d = document.querySelector('.ov .dlg'); if (!d) return ''; const h = d.querySelector('.pfh b'); return (d.className || '') + '|' + (h ? h.textContent.slice(0, 60) : ''); };
     const _k0 = _k(), _sv = [...document.querySelectorAll('.ov, .ov .dlg')].map(e => e.scrollTop);
+    try { const c0 = typeof curCar === 'function' && curCar(); if (c0 && !c0.duo && legFix(c0)) saveData(); } catch (er) {}
     render0(); brStk();
     if (_k0 && _k() === _k0) [...document.querySelectorAll('.ov, .ov .dlg')].forEach((e, i) => { if (_sv[i]) e.scrollTop = _sv[i]; });
   }
@@ -4434,7 +4441,7 @@ const L = (function () {
     tPlay() {
       if (S.tv === 'career' && wmReseed(curCar())) { saveData(); render(); return; }
       if (S.tv === 'career' && etReseed(curCar())) saveData();
-      if (S.tv === 'career' && mpFix(curCar())) { saveData(); render(); return; }
+      if (S.tv === 'career' && (mpFix(curCar()) | legFix(curCar()))) { saveData(); render(); return; }
       if (S.dcPend) return;
       if (S.tv === 'career' && duoClose(curCar())) { render(); return; }
       if (S.tv === 'career' && wcFix(curCar())) { saveData(); render(); return; }
@@ -4502,7 +4509,7 @@ const L = (function () {
     cNat(d) { const c = curCar(); if (c && c.duo && S.duo && S.duo.duo && S.duo.duo.a.uid !== ME_UID) { const nc = d.c, u0 = ME_UID; const fx = D => { const m = duoMems(D).find(z => z.uid === u0); if (!m) return; m.c = nc; const p = D.pros.find(x => x.id === m.pid); if (p) p.c = nc; }; fx(S.duo); S.duoView = null; saveDuo(fx); render(); return; } if (c && !(c.duo && myPid() !== c.me.id)) { c.me.c = d.c; saveData(); } render(); },
     rk(d) { S.rk = d.t; render(); },
     cStart() { S.pcMsg = ''; const c = curCar(); if (c.tour) return; S.gain = null; startEvent(c); saveData(); duoQuiet(c); if (c.tour) { S.tv = 'career'; S.view = 'tour'; } else if (S.gain) S.modal = { t: 'gain' }; else if (S.seasonEnd) S.modal = { t: 'season' }; render(); },
-    cTour() { const a = wmReseed(curCar()), b = etReseed(curCar()), d = mpFix(curCar()), e2 = duoClose(curCar()), e3 = wcFix(curCar()); if (a || b || d || e2 || e3) saveData(); S.tv = 'career'; S.view = 'tour'; render(); },
+    cTour() { const a = wmReseed(curCar()), b = etReseed(curCar()), d = mpFix(curCar()) | legFix(curCar()), e2 = duoClose(curCar()), e3 = wcFix(curCar()); if (a || b || d || e2 || e3) saveData(); S.tv = 'career'; S.view = 'tour'; render(); },
     cArch(d) { const c = curCar(), sn = d.s ? +d.s : 0, src = c && (sn ? c.archOld && c.archOld[sn] : c.arch); if (!src || !src[d.i]) return; S.tv = 'arch'; S.archS = sn; S.archI = +d.i; S.archSt = 0; S.view = 'tour'; render(); try { window.scrollTo(0, 0); } catch (e) {} },
     cFinish() { const c = curCar(); if (!c.tour || !c.tour.done) return; S.gain = null; S.adopted = 0; finishEvent(c); saveData(); duoQuiet(c); if (c.tour && !S.adopted) { S.tv = 'career'; S.view = 'tour'; } else { S.view = 'career'; if (S.plShow) { S.plShow = 0; S.modal = { t: 'pltab' }; } else if (S.gain) { S.modal = { t: 'gain' }; if (S.gain.res && S.gain.res.champ) boom('Titel!', 'gold', S.gain.ev, true); } else if (S.seasonEnd) S.modal = { t: 'season' }; } render(); },
     cReset() { S.modal = { t: 'confirm', text: 'Karriere löschen und neu beginnen? Rangliste und Preisgeld gehen verloren.', yes: 'Neu beginnen', dng: true, fn() { if (S.inDuo) { duoDelete(); return; } S.data.careers[S.data.cslot] = null; S.cs = null; dropKey('c' + S.data.cslot); saveData(); } }; render(); },
