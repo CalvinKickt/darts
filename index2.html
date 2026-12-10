@@ -650,6 +650,25 @@ h2{margin:16px 0 8px;font-size:13px}
  .pad .k.mod{font-size:18px}
 }
 @media (max-width:520px) and (max-height:700px){.pad .k{height:clamp(42px,6.9vh,52px);font-size:20px}.pc.tv .sc,.pcards.n2 .sc{font-size:44px}}
+.tw s{text-decoration:none}
+@media (max-width:600px){
+ .rank{font-size:14px}
+ .rank th,.rank td{padding:8px 2px}
+ .rank th:first-child{width:30px}.rank td:first-child{font-size:13px;color:var(--mut)}
+ .rank th.twc{width:22px}.rank td.twc{width:auto;padding:4px 4px 4px 0;white-space:nowrap}
+ .rank td.twc .tws{flex-direction:column;flex-wrap:nowrap;gap:1px;align-items:flex-start;vertical-align:middle}
+ .rank .tw.g,.rank .tw.s{background:none;box-shadow:none;padding:0;font:800 12px/1.05 var(--num);gap:2px}
+ .rank .tw.g{color:#f5c542}.rank .tw.s{color:#aeb6c4}
+ .rank .tw.g u,.rank .tw.s u,.rank .tw s{display:none}
+ .rank .tw.w{padding:1px 3px;font-size:8px;box-shadow:none}.rank .tw.w u{font-size:8px}
+ .rank td:nth-child(3){font-size:14px}.rank td:nth-child(3) .fl{margin-right:5px}
+ .rank th.hhc{width:40px}.rank td.hhc{padding:0 2px}
+ .rank .hhb{font-size:10.5px;padding:2px 4px;border-radius:5px;border-width:1px}
+ .rank th:last-child{width:84px}
+ .rank td.pmc{font-size:13px;line-height:1.15}
+ .rank td.pmc .dm{display:block;font-size:10.5px;margin-top:1px}
+ .rank td:first-child .dl{display:block;font-size:9px}
+}
 </style>
 </head>
 <body>
@@ -2968,7 +2987,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v63</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v64</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3948,7 +3967,7 @@ const L = (function () {
     let HH = {}; try { rsFix(c); if (!c.rec) recInit(c); HH = (c.rec && c.rec.hh) || {}; } catch (e) {}
     const hhCell = p => { if (p.me) return ''; const x = HH[pnum(p.id)]; if (!x || !(x[0] + x[1])) return ''; return '<button class="hhb ' + (x[0] > x[1] ? 'p' : x[0] < x[1] ? 'n' : 'e') + '" data-a="pH2H" data-id="' + p.id + '" title="Deine Bilanz gegen ' + esc(p.name) + ' – Spiele anzeigen">' + (x[0] > x[1] ? '▲' : x[0] < x[1] ? '▼' : '=') + ' ' + x[0] + ':' + x[1] + '</button>'; };
     const TW = c.tw || twBuild(c), twb = (cl, tx) => '<i class="tw ' + cl + '">' + tx + '</i>';
-    const twH = (p, tab) => { const a = TW[p.id]; if (!a) return ''; const g = (n, l) => (n ? twb('g', '<u>🏆</u>' + (l ? l + ' ' : '') + '×' + n) : ''), s = (n, l) => (n ? twb('s', '<u>🏆</u>' + (l ? l + ' ' : '') + '×' + n) : '');
+    const twH = (p, tab) => { const a = TW[p.id]; if (!a) return ''; const g = (n, l) => (n ? twb('g', '<u>🏆</u>' + (l ? l + ' ' : '') + '<s>×</s>' + n) : ''), s = (n, l) => (n ? twb('s', '<u>🏆</u>' + (l ? l + ' ' : '') + '<s>×</s>' + n) : '');
       const o = tab === 'oom' ? g(a[3] + a[4] + a[5]) + s(a[0] + a[1] + a[2]) : tab === 'pt' ? g(a[3], 'PC') + g(a[4], 'ET') + s(a[0], 'PC') + s(a[1], 'ET') : tab === 'pc' ? g(a[3]) + s(a[0]) : tab === 'et' ? g(a[4]) + s(a[1]) : '';
       const n = a[6] || 0, wm = n ? '<i class="tw w" title="' + n + '× Weltmeister">' + (n > 5 ? '<u>👑</u>×' + n : '<u>👑</u>'.repeat(n)) + '</i>' : '';
       return o || wm ? '<span class="tws">' + wm + o + '</span>' : ''; };
