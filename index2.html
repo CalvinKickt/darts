@@ -1421,7 +1421,7 @@ const L = (function () {
   const curCar = () => carAt(curSlot());
   function selSlot(i) { if (i === DUO) S.inDuo = 1; else { S.inDuo = 0; S.data.cslot = i; } }
   const slotName = () => (S.inDuo ? 'Gemeinsame Karriere' : 'Slot ' + (S.data.cslot + 1));
-  const S = { view: 'home', data: clone(DEF), games: [], g: null, gts: 0, hist: [], res: {}, setup: null, mod: 1, sum: '', shown: null, flash: null, pc: 0, modal: null, sync: 'local', statP: null, inp: null, prSort: (function () { try { return localStorage.getItem('darts.prSort') || 'd'; } catch (e) { return 'd'; } })() };
+  const S = { view: 'home', data: clone(DEF), games: [], g: null, gts: 0, hist: [], res: {}, setup: null, mod: 1, sum: '', shown: null, flash: null, pc: 0, modal: null, sync: 'local', statP: null, inp: null, prSort: (function () { try { return localStorage.getItem('darts.prSort') || 't'; } catch (e) { return 't'; } })() };
   const MODES = {
     x01: { name: 'X01', sub: '301 · 501 · 701 mit Legs und Sätzen' },
     cricket: { name: 'Cricket', sub: '15 bis 20 und Bull schließen' },
@@ -2968,7 +2968,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v62</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v63</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4404,7 +4404,7 @@ const L = (function () {
       const fix = t => { if (t && t.players) t.players.forEach(pl => { if (pl.bot && by[pl.id] !== undefined) pl.bot = by[pl.id]; }); };
       fix(c.tour); c.diff = d.d; c.dr = n.slice(); c.b50 = 1; c.dfm = [c.season, c.idx + (c.tour ? 1 : 0)]; /* Bestwerte der Profis zählen erst ab hier neu */ saveData(); render();
     },
-    prSort(d) { S.prSort = d.m === 't' ? 't' : 'd'; try { localStorage.setItem('darts.prSort', S.prSort); } catch (e) {} render(); },
+    prSort(d) { S.prSort = d.m === 't' ? 't' : 'd'; try { localStorage.setItem('darts.prSort', S.prSort); } catch (e) {} const sc = [...document.querySelectorAll('.ov, .ov .dlg, .ov .pf')].map(e => e.scrollTop); render(); [...document.querySelectorAll('.ov, .ov .dlg, .ov .pf')].forEach((e, k) => { if (sc[k] != null) e.scrollTop = sc[k]; }); },
     cNat(d) { const c = curCar(); if (c && c.duo && S.duo && S.duo.duo && S.duo.duo.a.uid !== ME_UID) { const nc = d.c, u0 = ME_UID; const fx = D => { const m = duoMems(D).find(z => z.uid === u0); if (!m) return; m.c = nc; const p = D.pros.find(x => x.id === m.pid); if (p) p.c = nc; }; fx(S.duo); S.duoView = null; saveDuo(fx); render(); return; } if (c && !(c.duo && myPid() !== c.me.id)) { c.me.c = d.c; saveData(); } render(); },
     rk(d) { S.rk = d.t; render(); },
     cStart() { S.pcMsg = ''; const c = curCar(); if (c.tour) return; S.gain = null; startEvent(c); saveData(); duoQuiet(c); if (c.tour) { S.tv = 'career'; S.view = 'tour'; } else if (S.gain) S.modal = { t: 'gain' }; else if (S.seasonEnd) S.modal = { t: 'season' }; render(); },
