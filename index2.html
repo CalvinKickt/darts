@@ -699,6 +699,7 @@ h2{margin:16px 0 8px;font-size:13px}
 .brnav .brup{width:0;min-width:0;padding:0;margin-left:-10px;opacity:0;transform:translateY(-18px);overflow:hidden;border-width:0;transition:all .3s cubic-bezier(.2,.8,.3,1.2);pointer-events:none}
 .brnav.stk .brup{width:44px;min-width:44px;margin-left:0;opacity:1;transform:none;border-width:1px;pointer-events:auto}
 .archs .chips>.chip>.evi{margin:-4px 2px -4px -6px}.archs .chips>.chip>.evi .evlg{width:30px;height:30px;border-radius:8px}.archs .chips>.chip:has(>.evi){display:inline-flex;align-items:center;gap:6px}.archs .chips>.chip>.evi+small{margin-left:0}
+.fixr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 0;padding:10px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--pn);font-size:14px;color:var(--mu)}.fixr b{color:var(--tx)}
 </style>
 </head>
 <body>
@@ -2444,6 +2445,23 @@ const L = (function () {
     let n = 0; R.forEach(m => { if (m.w >= 0 && m.s && t.players[m.a].bot && t.players[m.b].bot && Math.max(m.s[0], m.s[1]) < need) { m.w = -1; m.s = null; delete m.q; delete m.v; n++; } });
     if (!n) return false; t.done = false; t.champ = -1; L.tourAdvance(t); return true;
   }
+  function fixable(t) {
+    const c = curCar(); if (!c || !t || !c.tour || c.tour.name !== t.name || t.gr || t.wc || t.sets || t.qual) return null; t = c.tour;
+    const mi = t.players.findIndex(p => isMine(c, p)); if (mi < 0) return null;
+    let best = null; t.rounds.forEach((R, r) => R.forEach((M, m) => { if (M.w >= 0 && M.s && (M.a === mi || M.b === mi)) best = { r, m }; }));
+    if (!best) return null;
+    for (let r = best.r + 1; r < t.rounds.length; r++) if (t.rounds[r].some(M => M.w >= 0 && (!t.players[M.a].bot || !t.players[M.b].bot))) return null;
+    return best;
+  }
+  function fixApply(C, nm, r, ids, w01, legs) {
+    const T = C && [C.tour, C.next && C.next.tour].find(x => x && x.name === nm); if (!T || !T.rounds[r]) return false;
+    const m = T.rounds[r].findIndex(M => { const a = T.players[M.a].id, b = T.players[M.b].id; return (a === ids[0] && b === ids[1]) || (a === ids[1] && b === ids[0]); }); if (m < 0) return false;
+    const M = T.rounds[r][m], fl = T.players[M.a].id !== ids[0];
+    T.rounds.length = r + 1; T.done = false; T.champ = -1;
+    if (T.ahead) Object.keys(T.ahead).forEach(k => { if (+k.split(':')[0] > r) delete T.ahead[k]; });
+    M.w = -1; M.s = null; delete M.q;
+    L.tourRecord(T, r, m, fl ? 1 - w01 : w01, fl ? [legs[1], legs[0]] : legs, M.v ? (fl ? M.v : M.v) : null); L.tourAdvance(T); C.rec = undefined; return true;
+  }
   function mpFix(c) {
     const t = c && c.tour, ev = c && EVENTS[c.idx]; if (!t || t.qual || !ev || (ev.name !== 'World Matchplay' && ev.name !== 'World Grand Prix' && ev.q !== 'pcf')) return false;
     const nl = (ev.lg && ev.lg[c.len]) || t.legs; if (JSON.stringify(t.legs) === JSON.stringify(nl) && (t.mpx || t.sd || t.players.length !== 32)) return false;
@@ -3058,7 +3076,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v80</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v81</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3886,6 +3904,7 @@ const L = (function () {
       try { const c9 = curCar(), mi9 = c9 && ((c9.tour && (c9.tour === t || c9.tour.name === t.name)) || (c9.next && c9.next.tour && c9.next.tour.name === t.name)) ? t.players.findIndex(p => isMine(c9, p)) : -1; if (mi9 >= 0) { let st9 = L.tourStage(t)[mi9]; if (!(st9 >= 0)) { let lr = -1, lm = null; t.rounds.forEach((Rr, r) => Rr.forEach(m => { if (m.a === mi9 || m.b === mi9) { lr = r; lm = m; } })); st9 = lr < 0 ? 0 : t.gr ? (lr < md ? 0 : (lm.w === mi9 ? lr + 1 : lr) - md + 2) : lm.w === mi9 ? lr + 1 : lr; } myI = Math.max(0, Math.min(st9, lab.length - 1)); } } catch (e) {}
       if (lab.length) h += '<div class="przr"><span>Preisgeld</span>' + lab.map((l, i) => '<i class="' + (i === lab.length - 1 ? 'w' : '') + (i === myI ? ' my' : '') + (mtI.some(x => x.i === i) ? ' mt' : '') + '"><u>' + l + '</u><b>' + gbp(P[i]) + '</b>' + (mtI.length && (i === myI || mtI.some(x => x.i === i)) ? '<em class="pzw">' + [i === myI ? '<s class="pzm">Du</s>' : ''].concat(mtI.filter(x => x.i === i).map(x => '<s class="pzt">' + esc(x.n) + '</s>')).join('') + '</em>' : '') + '</i>').join('') + (t.bonus ? '<i><u>Bonus Gruppenerster</u><b>+' + gbp(t.bonus) + '</b></i>' : '') + '</div>';
     }
+    try { const fx = fixable(t); if (fx) { const P = t.players, M = t.rounds[fx.r][fx.m]; h += '<div class="fixr"><span>Dein letztes Match: <b>' + esc(P[M.a].name) + ' ' + M.s[0] + ':' + M.s[1] + ' ' + esc(P[M.b].name) + '</b></span><button class="btn sm" data-a="fixOpen" data-r="' + fx.r + '" data-m="' + fx.m + '">✎ Ergebnis korrigieren</button></div>'; } } catch (er) {}
     if (nR > cols) {
       h += '<div class="brnav"><button class="ic" data-a="brNav" data-d="-1"' + (w0 <= md ? ' disabled' : '') + ' aria-label="Frühere Runde">‹</button><div class="brdots">';
       for (let r = md; r < total; r++) h += '<button class="' + (r >= w0 && r < w1 ? 'on' : '') + '" data-a="brNav" data-to="' + r + '">' + rn(r) + '</button>';
@@ -4235,6 +4254,13 @@ const L = (function () {
     if (m.t === 'pmoney') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPMoney(m.id, m.tab) + '</div></div>';
     if (m.t === 'pltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPLTab() + '</div></div>';
     if (m.t === 'cprize') return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true">' + vCPrize(m.i) + '</div></div>';
+    if (m.t === 'fixres') { const c = curCar(), t = c && c.tour, M = t && t.rounds[m.r] && t.rounds[m.r][m.m]; if (!M) return '';
+      const need = L.tourCfg(t, m.r).legs, P = t.players, nmA = esc(P[M.a].name), nmB = esc(P[M.b].name), sc = m.w === 0 ? need + ' : ' + m.l : m.l + ' : ' + need;
+      return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true"><div class="pfh"><div><b style="font-size:24px">Ergebnis korrigieren</b><small style="display:block">' + esc(t.name) + ' · ' + roundName(L.tourTotal(t), m.r) + ' · First to ' + need + '</small></div><button class="ic" data-a="ovClose" aria-label="Schließen">✕</button></div>'
+        + '<h2>Sieger</h2><div class="chips"><button class="chip ' + (m.w === 0 ? 'on' : '') + '" data-a="fixSet" data-w="0">' + nmA + '</button><button class="chip ' + (m.w === 1 ? 'on' : '') + '" data-a="fixSet" data-w="1">' + nmB + '</button></div>'
+        + '<h2>Legs des Verlierers</h2><div class="chips">' + Array.from({ length: need }, (_, k) => '<button class="chip ' + (m.l === k ? 'on' : '') + '" data-a="fixSet" data-l="' + k + '">' + k + '</button>').join('') + '</div>'
+        + '<p class="note" style="margin-top:14px">Neues Ergebnis: <b>' + nmA + ' ' + sc + ' ' + nmB + '</b>. Die Runden danach werden neu ausgespielt, deine Wurfstatistik aus dem Match bleibt wie sie ist.</p>'
+        + '<div class="row c"><button class="btn pri" data-a="fixGo">Ergebnis übernehmen</button><button class="btn" data-a="ovClose">Abbrechen</button></div></div></div>'; }
     if (m.t === 'qrace') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vQRace(m.i) + '</div></div>';
     if (m.t === 'mystat') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vMyStats() + '</div></div>';
     if (m.t === 'prof') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vProfile(m.id) + '</div></div>';
@@ -4489,6 +4515,12 @@ const L = (function () {
     msRdK(d) { S.msRdK = S.msRdK === d.k ? null : d.k; render(); },
     cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.msWho = ''; S.duoSt = null; S.modal = { t: 'mystat' }; render(); if (c.duo) duoPubSt(); },
     async msWho(d) { S.msWho = d.w === 'p' ? 'p' : ''; S.msUid = d.u || ''; S.duoSt = null; render(); const c = curCar(); if (S.msWho !== 'p' || !c || !c.duo || !window.fbDuo) return; const o = d.u; if (!o) return; S.duoStLoad = 1; render(); const st9 = await window.fbDuo.getSt(DUOP.split('/')[1], o); if (S.msUid === o) S.duoSt = st9; S.duoStLoad = 0; if (S.modal && S.modal.t === 'mystat') render(); },
+    fixOpen(d) { const c = curCar(), t = c && c.tour, M = t && t.rounds[+d.r] && t.rounds[+d.r][+d.m]; if (!M) return; S.modal = { t: 'fixres', r: +d.r, m: +d.m, w: M.w === M.a ? 0 : 1, l: Math.min(M.s[0], M.s[1]) }; render(); },
+    fixSet(d) { if (!S.modal || S.modal.t !== 'fixres') return; if (d.w !== undefined) S.modal.w = +d.w; if (d.l !== undefined) S.modal.l = +d.l; render(); },
+    fixGo() { const md = S.modal; if (!md || md.t !== 'fixres') return; const c = curCar(), t = c && c.tour; if (!t) return; const M = t.rounds[md.r][md.m], need = L.tourCfg(t, md.r).legs, legs = md.w === 0 ? [need, md.l] : [md.l, need], ids = [t.players[M.a].id, t.players[M.b].id], nm = t.name, r = md.r, w = md.w;
+      const fx = C => fixApply(C, nm, r, ids, w, legs);
+      if (c.duo) { fx(S.duo); saveDuo(fx); } else { fx(c); saveData(); }
+      S.modal = null; S.brWk = null; render(); },
     cQual(d) { S.modal = { t: 'qrace', i: +d.i }; render(); },
     cPrize(d) { S.modal = { t: 'cprize', i: +d.i }; render(); },
     msRes() { S.msRes = !S.msRes; render(); },
