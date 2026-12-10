@@ -2435,7 +2435,7 @@ const L = (function () {
     const nt = mkWC(c, ev, W); L.tourAdvance(nt); nt.wcf = 1; c.tour = nt; return true;
   }
   function mpFix(c) {
-    const t = c && c.tour, ev = c && EVENTS[c.idx]; if (!t || t.qual || !ev || (ev.name !== 'World Matchplay' && ev.name !== 'World Grand Prix')) return false;
+    const t = c && c.tour, ev = c && EVENTS[c.idx]; if (!t || t.qual || !ev || (ev.name !== 'World Matchplay' && ev.name !== 'World Grand Prix' && ev.q !== 'pcf')) return false;
     const nl = (ev.lg && ev.lg[c.len]) || t.legs; if (JSON.stringify(t.legs) === JSON.stringify(nl) && (t.mpx || t.sd || t.players.length !== 32)) return false;
     if ((S.g && S.g.tour && S.g.tour.k === 'career') || Object.keys(S.res).some(k => k[0] === 'c')) return false;
     t.legs = nl.slice(); t.mpx = 1;
@@ -2443,7 +2443,7 @@ const L = (function () {
     return true;
   }
   function mkEvent(c, ev, players) {
-    const ws = ev.t === 'wm' ? WMSETS[c.len] : ev.sets && ev.sets[c.len] ? { leg: 2, sets: ev.sets[c.len] } : null, sdd = ev.t === 'wm' && players.length === 64, smp = (ev.name === 'World Matchplay' || ev.name === 'World Grand Prix' || ev.wma) && players.length === 32;
+    const ws = ev.t === 'wm' ? WMSETS[c.len] : ev.sets && ev.sets[c.len] ? { leg: 2, sets: ev.sets[c.len] } : null, sdd = ev.t === 'wm' && players.length === 64, smp = (ev.name === 'World Matchplay' || ev.name === 'World Grand Prix' || ev.wma || ev.q === 'pcf') && players.length === 32;
     return L.mkTour({ cl: ev.t === 'pc' ? 'pc' : 'off', order: sdd ? seedOrder(64, 32) : smp ? seedOrder(32, 16) : undefined, sd: sdd ? 32 : smp ? 16 : undefined, sets: ws ? ws.sets : undefined, legSet: ws ? ws.leg : undefined, name: ev.name, players: players.map(p => ({ id: p.id, name: p.name, bot: p.me || p.hu ? 0 : p.sk })), legs: (ev.lg && ev.lg[c.len]) || LEGS[c.len][ev.t], start: 501, out: 'double', din: !!ev.din, prize: ev.t === 'pc' ? PCPRIZE : ev.prize });
   }
   const tp = p => ({ id: p.id, name: p.name, bot: p.me || p.hu ? 0 : p.sk });
@@ -3048,7 +3048,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v75</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v76</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
