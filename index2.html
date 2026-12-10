@@ -3031,7 +3031,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v72</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v73</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3600,7 +3600,7 @@ const L = (function () {
     }
     return '<i class="evlg' + (big ? ' big' : '') + '" aria-hidden="true" style="background:linear-gradient(145deg,' + bg[0] + ',' + bg[1] + ')"><svg viewBox="0 0 48 48">' + g + '</svg></i>';
   }
-  const RKAX = { 'European Tour 1': 'ET 1', 'European Tour 2': 'ET 2', 'European Tour 3': 'ET 3', 'European Tour 4': 'ET 4', 'European Tour 5': 'ET 5', 'World Matchplay': 'WMP', 'World Grand Prix': 'WGP', 'World Masters': 'WMA', 'European Championship': 'EM', 'Grand Slam of Darts': 'GS', 'Players Championship Finals': 'PC Finals', 'Weltmeisterschaft': 'WM' };
+  const RKAX = { 'European Tour 1': 'ET 1', 'European Tour 2': 'ET 2', 'European Tour 3': 'ET 3', 'European Tour 4': 'ET 4', 'European Tour 5': 'ET 5', 'World Matchplay': 'WMP', 'World Grand Prix': 'WGP', 'World Masters': 'WMA', 'UK Open': 'UKO', 'European Championship': 'EM', 'Grand Slam of Darts': 'GS', 'Players Championship Finals': 'PC Finals', 'Weltmeisterschaft': 'WM' };
   function vPAvg(md) { /* Verlauf des Gesamt-Averages: pro Turnier (laufende Saison) oder pro Saison */
     const c = curCar(); if (!c) return ''; const me = c.me.id;
     const all = carGames(c).filter(gm => gm.mode === 'x01' && !(gm.cfg && gm.cfg.din) && gm.ps && gm.ps.some(p => p.id === me)).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
