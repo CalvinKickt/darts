@@ -675,6 +675,23 @@ h2{margin:16px 0 8px;font-size:13px}
  .rank .tw.w .wn{display:inline-flex;align-items:center;gap:1px;font:inherit}
  .rank .tw.w .wn em{font-style:normal;font-size:9px;line-height:1}
 }
+@media (max-width:600px){
+ .ov>.dlg.wide .tiles{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}
+ .ov>.dlg.wide .tile{padding:8px 9px;border-radius:11px;min-width:0}
+ .ov>.dlg.wide .tile b{font-size:clamp(15px,4.6vw,19px);line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+ .ov>.dlg.wide .tile span{display:block;font-size:10.5px;line-height:1.2;margin-top:3px}
+ .ov>.dlg.wide h2{margin:14px 0 6px}
+ .ov>.dlg.wide .pfh{gap:10px}
+ .ov>.dlg.wide .pfh b{font-size:24px}
+ .ov>.dlg.wide .pff{font-size:30px}
+ .ov>.dlg.wide .pff .fl{font-size:30px}
+ .ov>.dlg.wide .form{gap:4px}
+ .ov>.dlg.wide .form i{width:22px;height:22px;border-radius:6px;font-size:12px}
+ .ov>.dlg.wide .form span{font-size:12px}
+ .ov>.dlg.wide .list.sm .li{padding:8px 10px}
+ .ov>.dlg.wide .list.sm .li b{font-size:14px}
+ .ov>.dlg.wide .list.sm .li span,.ov>.dlg.wide .list.sm .li .r{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -2993,7 +3010,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v65</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v66</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
