@@ -698,6 +698,7 @@ h2{margin:16px 0 8px;font-size:13px}
 .brnav{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;margin-top:8px;box-shadow:0 8px 12px -10px #000c}
 .brnav .brup{width:0;min-width:0;padding:0;margin-left:-10px;opacity:0;transform:translateY(-18px);overflow:hidden;border-width:0;transition:all .3s cubic-bezier(.2,.8,.3,1.2);pointer-events:none}
 .brnav.stk .brup{width:44px;min-width:44px;margin-left:0;opacity:1;transform:none;border-width:1px;pointer-events:auto}
+.archs .chips>.chip>.evi{margin:-4px 2px -4px -6px}.archs .chips>.chip>.evi .evlg{width:30px;height:30px;border-radius:8px}.archs .chips>.chip:has(>.evi){display:inline-flex;align-items:center;gap:6px}.archs .chips>.chip>.evi+small{margin-left:0}
 </style>
 </head>
 <body>
@@ -3051,7 +3052,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v78</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v79</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4014,7 +4015,7 @@ const L = (function () {
         const grp = {};
         ks.forEach(i => { const a = A[i], e = EVENTS[i], ty = e && GN[e.t] ? e.t : '';
           if (ty) { if (done[ty]) return; done[ty] = 1; grp[ty] = ('<span class="chip grp"><strong>' + GN[ty] + '</strong>' + ks.filter(j => EVENTS[j] && EVENTS[j].t === ty).map(j => '<button class="' + myRes(A[j], ty, j) + '" data-a="cArch" data-s="' + ds + '" data-i="' + j + '" aria-label="' + esc(EVENTS[j].name) + '">' + (EVENTS[j].n || (EVENTS[j].name.match(/(\d+)\s*$/) || [0, '?'])[1]) + '</button>').join('<i>/</i>') + '</span>'); return; }
-          const w = a.p[a.c]; const mr = a.w ? (nqOf(a, i) ? 'anq' : '') : myRes(a, '', i), mc = e && e.t === 'plf' && mr !== 'af' && mr !== 'aw' && mr !== 'anq' ? '' : mr; out.push('<button class="chip ' + mc + '" data-a="cArch" data-s="' + ds + '" data-i="' + i + '">' + esc(e ? e.name : a.n) + '<small> · ' + esc(w < 0 ? c.pname : by['pro:' + w] || '?') + '</small></button>'); });
+          const w = a.p[a.c]; const mr = a.w ? (nqOf(a, i) ? 'anq' : '') : myRes(a, '', i), mc = e && e.t === 'plf' && mr !== 'af' && mr !== 'aw' && mr !== 'anq' ? '' : mr; out.push('<button class="chip ' + mc + '" data-a="cArch" data-s="' + ds + '" data-i="' + i + '" title="' + esc(e ? e.name : a.n) + '">' + (e ? '<span class="evi">' + evLogo(e) + '</span>' : esc(a.n)) + '<small> · ' + esc(w < 0 ? c.pname : by['pro:' + w] || '?') + '</small></button>'); });
         ['pl', 'et', 'pc'].forEach(ty => { if (grp[ty]) out.unshift(grp[ty]); }); /* feste Reihenfolge: PC, ET, Premier League, dann die Majors */
         const open = S.ao && S.ao[sn] !== undefined ? S.ao[sn] : cur;
         return '<div class="archs' + (open ? ' open' : '') + '"><button class="archh" data-a="archTog" data-s="' + sn + '" aria-expanded="' + open + '"><i>' + (open ? '▾' : '▸') + '</i><b>Saison ' + sn + (cur ? ' · laufend' : '') + '</b><small>' + ks.length + (ks.length === 1 ? ' Turnier' : ' Turniere') + '</small></button>' + (open ? '<div class="chips">' + out.join('') + '</div>' : '') + '</div>'; }).join('');
