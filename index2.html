@@ -695,6 +695,9 @@ h2{margin:16px 0 8px;font-size:13px}
 .qr.in.sure{background:rgba(34,197,94,.30);border-left-color:#22c55e;color:#fff}.qr.in.sure>i::after{content:' ✓';color:#4ade80;font-style:normal}
 .qsl{color:#4ade80;font-weight:700}
 .hof td .hme{color:var(--gd);font-weight:700}.hof td .hmt{color:#f59e0b;font-weight:700}
+.brnav{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;margin-top:8px;box-shadow:0 8px 12px -10px #000c}
+.brnav .brup{width:0;min-width:0;padding:0;margin-left:-10px;opacity:0;transform:translateY(-18px);overflow:hidden;border-width:0;transition:all .3s cubic-bezier(.2,.8,.3,1.2);pointer-events:none}
+.brnav.stk .brup{width:44px;min-width:44px;margin-left:0;opacity:1;transform:none;border-width:1px;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -3048,7 +3051,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v77</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v78</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3879,7 +3882,7 @@ const L = (function () {
     if (nR > cols) {
       h += '<div class="brnav"><button class="ic" data-a="brNav" data-d="-1"' + (w0 <= md ? ' disabled' : '') + ' aria-label="Frühere Runde">‹</button><div class="brdots">';
       for (let r = md; r < total; r++) h += '<button class="' + (r >= w0 && r < w1 ? 'on' : '') + '" data-a="brNav" data-to="' + r + '">' + rn(r) + '</button>';
-      h += '</div><button class="ic" data-a="brNav" data-d="1"' + (w0 >= wMax ? ' disabled' : '') + ' aria-label="Nächste Runde">›</button></div>';
+      h += '</div><button class="ic" data-a="brNav" data-d="1"' + (w0 >= wMax ? ' disabled' : '') + ' aria-label="Nächste Runde">›</button><button class="ic brup" data-a="brUp" aria-label="Nach oben">↑</button></div>';
     }
     h += '<div class="brk win' + (wp > w1 ? ' haspk' : '') + '">';
     for (let r = w0; r < wp; r++) {
@@ -4258,10 +4261,12 @@ const L = (function () {
       g.ps.forEach(p => { if (!p.mem) { const tp = t.players.find(x => x.id === p.id); if (tp && tp.mem) p.mem = tp.mem.slice(); } if (p.mem && p.team && !p.bot) { p.team = [0, 0]; } });
       const dk = duelKeyFor(c, t, { r: tr.r, m: tr.m }); if (dk) { tr.duel = dk; duelPush(); saveCurrent(); } } catch (e) {}
   }
+  function brStk() { const n = document.querySelector('.brnav'); if (!n) return; const m = n.closest('main') || document.scrollingElement; const top = m === document.scrollingElement ? 0 : m.getBoundingClientRect().top; n.classList.toggle('stk', m.scrollTop > 80 && n.getBoundingClientRect().top - top <= 12); }
+  document.addEventListener('scroll', () => brStk(), true);
   function render() {
     const _k = () => { const d = document.querySelector('.ov .dlg'); if (!d) return ''; const h = d.querySelector('.pfh b'); return (d.className || '') + '|' + (h ? h.textContent.slice(0, 60) : ''); };
     const _k0 = _k(), _sv = [...document.querySelectorAll('.ov, .ov .dlg')].map(e => e.scrollTop);
-    render0();
+    render0(); brStk();
     if (_k0 && _k() === _k0) [...document.querySelectorAll('.ov, .ov .dlg')].forEach((e, i) => { if (_sv[i]) e.scrollTop = _sv[i]; });
   }
   function render0() {
@@ -4492,6 +4497,7 @@ const L = (function () {
       fix(c.tour); c.diff = d.d; c.dr = n.slice(); c.b50 = 1; c.dfm = [c.season, c.idx + (c.tour ? 1 : 0)]; /* Bestwerte der Profis zählen erst ab hier neu */ saveData(); render();
     },
     prSort(d) { S.prSort = d.m === 't' ? 't' : 'd'; try { localStorage.setItem('darts.prSort', S.prSort); } catch (e) {} const sc = [...document.querySelectorAll('.ov, .ov .dlg, .ov .pf')].map(e => e.scrollTop); render(); [...document.querySelectorAll('.ov, .ov .dlg, .ov .pf')].forEach((e, k) => { if (sc[k] != null) e.scrollTop = sc[k]; }); },
+    brUp() { const n = document.querySelector('.brnav'), m = (n && n.closest('main')) || document.scrollingElement; m.scrollTo({ top: 0, behavior: 'smooth' }); },
     cNat(d) { const c = curCar(); if (c && c.duo && S.duo && S.duo.duo && S.duo.duo.a.uid !== ME_UID) { const nc = d.c, u0 = ME_UID; const fx = D => { const m = duoMems(D).find(z => z.uid === u0); if (!m) return; m.c = nc; const p = D.pros.find(x => x.id === m.pid); if (p) p.c = nc; }; fx(S.duo); S.duoView = null; saveDuo(fx); render(); return; } if (c && !(c.duo && myPid() !== c.me.id)) { c.me.c = d.c; saveData(); } render(); },
     rk(d) { S.rk = d.t; render(); },
     cStart() { S.pcMsg = ''; const c = curCar(); if (c.tour) return; S.gain = null; startEvent(c); saveData(); duoQuiet(c); if (c.tour) { S.tv = 'career'; S.view = 'tour'; } else if (S.gain) S.modal = { t: 'gain' }; else if (S.seasonEnd) S.modal = { t: 'season' }; render(); },
