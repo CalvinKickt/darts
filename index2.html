@@ -1421,7 +1421,7 @@ const L = (function () {
   const curCar = () => carAt(curSlot());
   function selSlot(i) { if (i === DUO) S.inDuo = 1; else { S.inDuo = 0; S.data.cslot = i; } }
   const slotName = () => (S.inDuo ? 'Gemeinsame Karriere' : 'Slot ' + (S.data.cslot + 1));
-  const S = { view: 'home', data: clone(DEF), games: [], g: null, gts: 0, hist: [], res: {}, setup: null, mod: 1, sum: '', shown: null, flash: null, pc: 0, modal: null, sync: 'local', statP: null, inp: null };
+  const S = { view: 'home', data: clone(DEF), games: [], g: null, gts: 0, hist: [], res: {}, setup: null, mod: 1, sum: '', shown: null, flash: null, pc: 0, modal: null, sync: 'local', statP: null, inp: null, prSort: (function () { try { return localStorage.getItem('darts.prSort') || 'd'; } catch (e) { return 'd'; } })() };
   const MODES = {
     x01: { name: 'X01', sub: '301 · 501 · 701 mit Legs und Sätzen' },
     cricket: { name: 'Cricket', sub: '15 bis 20 und Bull schließen' },
@@ -2968,7 +2968,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v61</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v62</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4013,9 +4013,15 @@ const L = (function () {
         const noM = isPL(EVENTS[i]) || EVENTS[i].t === 'wc';
         txt = rn ? rn + (noM ? '' : ' · ' + gbp(mon)) : mon > 0 ? 'Dabei · ' + gbp(mon) : '<span class="mut2">Nicht dabei</span>';
       }
-      if (EVENTS[i].t !== 'pl') rows.push('<div class="li">' + evIc(i) + '<div><b>' + evNm(i, stf) + '</b></div><div class="r">' + txt + '</div></div>');
+      if (EVENTS[i].t !== 'pl') (rows.ix = rows.ix || []).push(i), rows.push('<div class="li">' + evIc(i) + '<div><b>' + evNm(i, stf) + '</b></div><div class="r">' + txt + '</div></div>');
     }
-    h += '<h2>Diese Saison</h2>' + (rows.length ? '<div class="list sm">' + rows.join('') + '</div>' : '<p class="note">In dieser Saison ist noch kein Turnier beendet.</p>');
+    if (S.prSort === 't' && rows.ix && rows.ix.length === rows.length) {
+      const wp = e => e.t === 'pc' ? PCPRIZE[6] : (e.prize && e.prize.length ? e.prize[e.prize.length - 1] : 0);
+      const gk = i => { const e = EVENTS[i]; return e.t === 'pc' ? 0 : e.t === 'et' ? 1 : 2; };
+      const ord = rows.map((r, k) => k).sort((a, b) => { const ia = rows.ix[a], ib = rows.ix[b], ga = gk(ia), gb = gk(ib); if (ga !== gb) return ga - gb; if (ga === 2) { const d = wp(EVENTS[ib]) - wp(EVENTS[ia]); if (d) return d; } return ia - ib; });
+      const R2 = ord.map(k => rows[k]); rows.length = 0; R2.forEach(r => rows.push(r));
+    }
+    h += '<h2>Diese Saison</h2><div class="chips" style="margin:0 0 8px"><button class="chip ' + (S.prSort === 't' ? '' : 'on') + '" data-a="prSort" data-m="d">Nach Datum</button><button class="chip ' + (S.prSort === 't' ? 'on' : '') + '" data-a="prSort" data-m="t">Nach Turnier</button></div>' + (rows.length ? '<div class="list sm">' + rows.join('') + '</div>' : '<p class="note">In dieser Saison ist noch kein Turnier beendet.</p>');
     return h + '</div>';
   }
   const NATS = [['', 'Keine'], ['be', 'Belgien'], ['de', 'Deutschland'], ['nl', 'Niederlande'], ['en', 'England'], ['sc', 'Schottland'], ['wa', 'Wales'], ['ie', 'Irland'], ['at', 'Österreich'], ['ch', 'Schweiz'], ['fr', 'Frankreich'], ['lu', 'Luxemburg'], ['pl', 'Polen'], ['es', 'Spanien'], ['it', 'Italien'], ['us', 'USA']];
@@ -4398,6 +4404,7 @@ const L = (function () {
       const fix = t => { if (t && t.players) t.players.forEach(pl => { if (pl.bot && by[pl.id] !== undefined) pl.bot = by[pl.id]; }); };
       fix(c.tour); c.diff = d.d; c.dr = n.slice(); c.b50 = 1; c.dfm = [c.season, c.idx + (c.tour ? 1 : 0)]; /* Bestwerte der Profis zählen erst ab hier neu */ saveData(); render();
     },
+    prSort(d) { S.prSort = d.m === 't' ? 't' : 'd'; try { localStorage.setItem('darts.prSort', S.prSort); } catch (e) {} render(); },
     cNat(d) { const c = curCar(); if (c && c.duo && S.duo && S.duo.duo && S.duo.duo.a.uid !== ME_UID) { const nc = d.c, u0 = ME_UID; const fx = D => { const m = duoMems(D).find(z => z.uid === u0); if (!m) return; m.c = nc; const p = D.pros.find(x => x.id === m.pid); if (p) p.c = nc; }; fx(S.duo); S.duoView = null; saveDuo(fx); render(); return; } if (c && !(c.duo && myPid() !== c.me.id)) { c.me.c = d.c; saveData(); } render(); },
     rk(d) { S.rk = d.t; render(); },
     cStart() { S.pcMsg = ''; const c = curCar(); if (c.tour) return; S.gain = null; startEvent(c); saveData(); duoQuiet(c); if (c.tour) { S.tv = 'career'; S.view = 'tour'; } else if (S.gain) S.modal = { t: 'gain' }; else if (S.seasonEnd) S.modal = { t: 'season' }; render(); },
