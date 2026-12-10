@@ -2327,24 +2327,40 @@ const L = (function () {
     let order; if (F.length === 8) { if (!P.rr || P.rr.length !== 8) P.rr = shuffle([0, 1, 2, 3, 4, 5, 6, 7]); const r = ((ev.n || 1) - 1) % 7, a = [P.rr[0]]; for (let i = 0; i < 7; i++) a.push(P.rr[1 + (i + r) % 7]); order = []; shuffle([0, 1, 2, 3]).forEach(i => { const pr = [a[i], a[7 - i]]; if (Math.random() < .5) pr.reverse(); order.push(pr[0], pr[1]); }); }
     return { t: L.mkTour({ name: ev.name, players: F.map(tp), order, legs: LEGS[c.len].pl, start: 501, out: 'double', pl: 1 }), field: F };
   }
-  function sureQ(c, i, who) { /* Worst Case: ich verdiene bis zum Turnier nichts mehr, jeder andere gewinnt jedes Turnier davor */
-    const e = EVENTS[i]; if (!e || isPL(e) || c.tour && i === c.idx) return false;
-    if (i === c.idx) return true;
-    const k = par(c), P = allP(c), me = who || c.me, idx0 = c.idx, lc = S.liveCalc, bak = P.map(p => p.m[k].slice());
+  /* Sicher qualifiziert: Für jeden Spieler X gilt der schlimmste Fall – X verdient bis zum Turnier nichts mehr,
+     jeder einzelne Konkurrent könnte jedes Turnier davor gewinnen. Nur wer dann trotzdem in seiner Route drin ist, ist sicher. */
+  const SQC = { k: '', s: null };
+  function sureSet(c, i) {
+    const e = EVENTS[i], out = new Set(); if (!e || isPL(e)) return out;
+    if (c.tour && i === c.idx) return out;
+    if (i === c.idx) { try { qualify0(c, e).field.forEach(p => out.add(p)); } catch (er) {} return out; }
+    if (e.q === 'wc') return out;
+    const key = c.season + '|' + c.idx + '|' + i + '|' + (c.results ? Object.keys(c.results).length : 0) + '|' + (S.duoRev || 0);
+    if (SQC.k === key && SQC.s) return SQC.s;
+    const k = par(c), P = allP(c), idx0 = c.idx, lc = S.liveCalc, bak = P.map(p => p.m[k].slice());
     const win = j => { const x = EVENTS[j]; return x.t === 'pc' ? PCPRIZE[PCPRIZE.length - 1] : x.prize && x.prize.length ? x.prize[x.prize.length - 1] + (x.bonus || 0) : 0; };
-    try {
-      for (let j = idx0; j < i; j++) { const w = win(j); P.forEach(p => { p.m[k][j] = p === me ? 0 : w; }); }
-      c.idx = i; S.liveCalc = false;
-      if (e.t === 'gs') { /* Titelträger sind sicher; über die Ranglisten: Platz muss auch reichen, wenn jedes Turnier davor neue Titelträger bringt */
-        let Tn = 0; for (let j = idx0; j < i; j++) { const t = EVENTS[j].t; Tn += t === 'pc' || t === 'mj' || t === 'wm' || t === 'gs' ? 2 : t === 'et' ? 1 : 0; }
-        const G = gsField(c, i), w = G.why[me.id] || ''; if (!w) return false; if (w !== 'Weltrangliste' && w !== 'ProTour-Rangliste') return true;
-        const L = G.field.filter(x => G.why[x.id] === w), pos = L.indexOf(me) + 1, nW = Math.max(0, 48 - G.direct);
-        return w === 'Weltrangliste' ? pos <= nW - Tn : pos <= 16 - Tn;
-      }
-      const q = qualify0(c, e); return !!(q && q.field && q.field.indexOf(me) >= 0);
-    } catch (er) { return false; }
+    const met = { o: p => oom(p), t: p => protour(c, p), pc: p => pcom(c, p), et: p => etom(c, p) };
+    const snap = f => { const W = {}; for (let j = idx0; j < i; j++) { const v = f(j); P.forEach(p => { p.m[k][j] = v; }); } c.idx = i; S.liveCalc = false; const r = {}; Object.keys(met).forEach(m => { const M = new Map(); P.forEach(p => M.set(p, met[m](p))); r[m] = M; }); return r; };
+    let W, B;
+    try { W = snap(() => 0); B = snap(win); }
+    catch (er) { return out; }
     finally { P.forEach((p, n) => { p.m[k] = bak[n]; }); c.idx = idx0; S.liveCalc = lc; }
+    const pass = (pool, m, N, x) => { if (N <= 0) return false; const w = W[m].get(x); let n = 0; for (const y of pool) { if (y !== x && B[m].get(y) >= w) { n++; if (n >= N) return false; } } return true; };
+    const route = (pool, m, N) => { const ok = new Set(); pool.forEach(x => { if (pass(pool, m, N, x)) ok.add(x); }); return ok; };
+    let pool = P.slice();
+    if (e.q === 'gs') {
+      let Tn = 0; for (let j = idx0; j < i; j++) { const t = EVENTS[j].t; Tn += t === 'pc' || t === 'mj' || t === 'wm' || t === 'gs' ? 2 : t === 'et' ? 1 : 0; }
+      const G = gsField(c, i); G.field.forEach(p => { const w = G.why[p.id] || ''; if (/^(Sieger|Finalist)/.test(w)) out.add(p); });
+      pool = pool.filter(p => !out.has(p));
+      const r1 = route(pool, 'o', 48 - G.direct - Tn); r1.forEach(p => out.add(p));
+      const p2 = pool.filter(p => !r1.has(p)); route(p2, 't', 16 - Tn).forEach(p => out.add(p));
+    } else if (e.q === 'pcf') route(pool, 'pc', 32).forEach(p => out.add(p));
+    else if (e.q === 'ec') route(pool, 'et', 32).forEach(p => out.add(p));
+    else if (e.q === 'uk') route(pool, 'o', 128).forEach(p => out.add(p));
+    else { const n = e.q === 'wm' ? 32 : 16, r1 = route(pool, 'o', n); r1.forEach(p => out.add(p)); route(pool.filter(p => !r1.has(p)), 't', n).forEach(p => out.add(p)); }
+    SQC.k = key; SQC.s = out; return out;
   }
+  function sureQ(c, i, who) { return sureSet(c, i).has(who || c.me); }
   function qualify(c, ev) { /* Wiederherstellung: Teilnahme wie im echten Verlauf erzwingen */
     const q = qualify0(c, ev);
     try { if (c.rpF && q && q.field) { const i = q.field.indexOf(c.me); if (c.rpF === 'out' && i >= 0) { const r = rankBy(c, oom).map(x => x.p).find(p => !p.me && q.field.indexOf(p) < 0); if (r) q.field[i] = r; } else if (c.rpF === 'in' && i < 0) q.field[q.field.length - 1] = c.me; } } catch (e) {}
@@ -3032,7 +3048,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v74</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v75</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
