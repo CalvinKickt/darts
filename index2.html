@@ -692,6 +692,8 @@ h2{margin:16px 0 8px;font-size:13px}
  .ov>.dlg.wide .list.sm .li b{font-size:14px}
  .ov>.dlg.wide .list.sm .li span,.ov>.dlg.wide .list.sm .li .r{font-size:12px}
 }
+.qr.in.sure{background:rgba(34,197,94,.30);border-left-color:#22c55e;color:#fff}.qr.in.sure>i::after{content:' ✓';color:#4ade80;font-style:normal}
+.qsl{color:#4ade80;font-weight:700}
 </style>
 </head>
 <body>
@@ -2324,10 +2326,10 @@ const L = (function () {
     let order; if (F.length === 8) { if (!P.rr || P.rr.length !== 8) P.rr = shuffle([0, 1, 2, 3, 4, 5, 6, 7]); const r = ((ev.n || 1) - 1) % 7, a = [P.rr[0]]; for (let i = 0; i < 7; i++) a.push(P.rr[1 + (i + r) % 7]); order = []; shuffle([0, 1, 2, 3]).forEach(i => { const pr = [a[i], a[7 - i]]; if (Math.random() < .5) pr.reverse(); order.push(pr[0], pr[1]); }); }
     return { t: L.mkTour({ name: ev.name, players: F.map(tp), order, legs: LEGS[c.len].pl, start: 501, out: 'double', pl: 1 }), field: F };
   }
-  function sureQ(c, i) { /* Worst Case: ich verdiene bis zum Turnier nichts mehr, jeder andere gewinnt jedes Turnier davor */
+  function sureQ(c, i, who) { /* Worst Case: ich verdiene bis zum Turnier nichts mehr, jeder andere gewinnt jedes Turnier davor */
     const e = EVENTS[i]; if (!e || isPL(e) || e.t === 'gs' || c.tour && i === c.idx) return false;
     if (i === c.idx) return true;
-    const k = par(c), P = allP(c), me = c.me, idx0 = c.idx, lc = S.liveCalc, bak = P.map(p => p.m[k].slice());
+    const k = par(c), P = allP(c), me = who || c.me, idx0 = c.idx, lc = S.liveCalc, bak = P.map(p => p.m[k].slice());
     const win = j => { const x = EVENTS[j]; return x.t === 'pc' ? PCPRIZE[PCPRIZE.length - 1] : x.prize && x.prize.length ? x.prize[x.prize.length - 1] + (x.bonus || 0) : 0; };
     try {
       for (let j = idx0; j < i; j++) { const w = win(j); P.forEach(p => { p.m[k][j] = p === me ? 0 : w; }); }
@@ -3023,7 +3025,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v70</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v71</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3543,10 +3545,11 @@ const L = (function () {
       return h + '</div></div>';
     }
     const q = qualify(c, e), inq = q.field.indexOf(c.me) >= 0;
-    h += '<p class="note">Stand jetzt. Grün ist qualifiziert, die goldene Linie ist die Grenze. ' + (inq ? 'Du wärst aktuell dabei.' : e.t === 'et' ? 'Du müsstest aktuell über die Qualifikation.' : 'Du wärst aktuell nicht dabei.') + '</p><div class="qrg">';
+    h += '<p class="note">Stand jetzt. Grün ist qualifiziert, <b class="qsl">kräftig grün mit ✓</b> ist sicher qualifiziert (egal was in den Turnieren davor passiert), die goldene Linie ist die Grenze. ' + (inq ? 'Du wärst aktuell dabei.' : e.t === 'et' ? 'Du müsstest aktuell über die Qualifikation.' : 'Du wärst aktuell nicht dabei.') + '</p><div class="qrg">';
+    const SQ = new Set(); try { if (!isPL(e) && e.t !== 'gs') q.field.forEach(p => { if (p && !p.guest && sureQ(c, i, p)) SQ.add(p); }); } catch (er) {}
     q.lists.forEach((li, lx) => {
       const F = li.full || [], show = Math.min(F.length, li.n + 10), mp = F.findIndex(x => x.p.me);
-      const row = (x, k) => '<div class="qr' + (k < li.n ? ' in' : '') + (x.p.me ? ' me' : '') + '"><i>' + (k + 1) + '</i><span>' + nm(x.p) + (lx > 0 || li.sh !== 'Weltrangliste' ? ' ' + wrt(x.p) : '') + '</span><b>' + (typeof x.w === 'string' ? '<small class="qwr">' + esc(x.w) + '</small>' : gbp(x.v)) + '</b></div>';
+      const row = (x, k) => '<div class="qr' + (k < li.n ? ' in' : '') + (k < li.n && SQ.has(x.p) ? ' sure' : '') + (x.p.me ? ' me' : '') + '"><i>' + (k + 1) + '</i><span>' + nm(x.p) + (lx > 0 || li.sh !== 'Weltrangliste' ? ' ' + wrt(x.p) : '') + '</span><b>' + (typeof x.w === 'string' ? '<small class="qwr">' + esc(x.w) + '</small>' : gbp(x.v)) + '</b></div>';
       h += '<div class="qrc"><h3>' + esc(li.sh) + '<small>Top ' + li.n + '</small></h3>';
       for (let k = 0; k < show; k++) { if (k === li.n) h += '<div class="qcut">Grenze ' + gbp(li.cut) + '</div>'; h += row(F[k], k); }
       if (mp >= show) h += '<div class="qdots">…</div>' + row(F[mp], mp);
