@@ -724,6 +724,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .sbh{font:700 13px/1.3 var(--num);letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin:16px 0 8px}
 .slot.empty{min-height:0!important;align-self:start;flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px}.slot.empty b{font-size:18px}.slot.empty small{display:none}.slot.empty span{margin:0}
 .page.ct-rank .s-rank{padding-bottom:110px}.rkme{transition:opacity .2s,transform .2s}.rkme.hid{opacity:0;transform:translateY(12px);pointer-events:none}
+.dlg .goals{text-align:left;margin-top:14px}.dlg.gdlg{max-width:560px;width:100%}.dlg.gdlg .pfh{text-align:left}.ic.gnew{background:linear-gradient(135deg,#f5c542,#b8860b);box-shadow:0 0 0 2px rgba(245,197,66,.35),0 0 16px rgba(245,197,66,.45)}
 </style>
 </head>
 <body>
@@ -2957,21 +2958,24 @@ const L = (function () {
   let _arBusy = 0;
   function myRec(c) { return c.duo ? ((duoMine(c) || {}).rec || null) : c.rec; }
   function myRankNow(c) { return rankBy(c, oom).findIndex(x => isMine(c, x.p)) + 1; }
+  function myAvg(c) { const R = myRec(c); const x = R && R.all && R.all.d >= 30 ? R.all.p / R.all.d * 3 : 0; if (x) return x; const gs = carGames(c).filter(gm => gm.mode === 'x01'); let p = 0, d = 0; gs.forEach(gm => (gm.ps || []).forEach(q => { if (!/^pro:|^bot/.test(String(q.id)) && q.st) { p += q.st.points || 0; d += q.st.darts || 0; } })); return d >= 30 ? p / d * 3 : 0; }
   function goalsOf(c) {
-    const G = S.data.goals || (S.data.goals = {}), key = (c.cid || 'x') + '|' + (ME_UID || '') + '|' + c.season;
+    const G = S.data.goals || (S.data.goals = {}), pre = (c.cid || 'x') + '|' + (ME_UID || '') + '|', key = pre + c.season + '|v2';
     if (G[key]) return G[key];
-    Object.keys(G).forEach(k => { if (k.indexOf((c.cid || 'x') + '|' + (ME_UID || '') + '|') === 0) delete G[k]; });
-    const r0 = myRankNow(c) || 128, top = r0 <= 8, mid = r0 <= 32, sd = (c.season * 7 + (c.cid || '').length) % 5;
-    const tgt = r0 <= 1 ? 1 : r0 <= 4 ? 1 : r0 <= 8 ? 4 : r0 <= 16 ? 8 : r0 <= 32 ? 16 : r0 <= 64 ? 32 : 64;
-    const pool = [
-      { t: 'ti', n: top ? 3 : mid ? 2 : 1 },
-      { t: 'qf', n: top ? 8 : mid ? 5 : 3 },
-      { t: 'mj', n: r0 <= 16 ? 1 : 0 },
-      { t: '180', n: top ? 40 : mid ? 25 : 12 },
-      { t: 'avg', n: Math.round(Math.max(45, Math.min(110, ((myRec(c) && myRec(c).all && myRec(c).all.d) ? myRec(c).all.p / myRec(c).all.d * 3 : 50) + 6)) / 5) * 5 },
-      { t: 'co', n: top ? 130 : mid ? 110 : 90 }];
-    const pick = [pool[sd % pool.length], pool[(sd + 2) % pool.length]];
-    const g = { ts: Date.now(), r0, list: [{ t: 'rk', n: tgt }].concat(pick) };
+    Object.keys(G).forEach(k => { if (k.indexOf(pre) === 0) delete G[k]; });
+    const r0 = myRankNow(c) || 128, top = r0 <= 8, mid = r0 <= 32, sd = c.season * 3 + (c.cid || '').length;
+    const tgt = r0 <= 4 ? 1 : r0 <= 8 ? 4 : r0 <= 16 ? 8 : r0 <= 32 ? 16 : r0 <= 64 ? 32 : 64;
+    const A = myAvg(c) || 35, r5 = v => Math.max(5, Math.round(v / 5) * 5);
+    const tour = top ? [{ t: 'ti', n: 2 }, { t: 'mj', n: 1 }] : mid ? [{ t: 'ti', n: 1 }, { t: 'qf', n: 5 }] : [{ t: 'qf', n: 2 }, { t: 'qf', n: 3 }];
+    const own = [
+      { t: 'avg', n: Math.round(A + (A < 35 ? 4 : 3)) },
+      { t: 'ton', n: A < 30 ? 3 : A < 38 ? 8 : A < 45 ? 15 : 25 },
+      { t: 'co', n: A < 30 ? 32 : A < 38 ? 40 : A < 45 ? 60 : 80 },
+      { t: 'leg', n: A < 30 ? 39 : A < 38 ? 33 : A < 45 ? 27 : 24 },
+      { t: 'win', n: A < 35 ? 5 : 8 },
+      A >= 42 ? { t: '180', n: 1 } : { t: 't140', n: A < 30 ? 1 : 3 }];
+    const pk = [own[0]]; for (let i = 0; pk.length < 3; i++) { const o = own[1 + (sd + i * 2) % (own.length - 1)]; if (pk.indexOf(o) < 0) pk.push(o); }
+    const g = { ts: Date.now(), r0, list: [{ t: 'rk', n: tgt }, tour[sd % 2]].concat(pk), seen: 0 };
     G[key] = g; try { saveData(); } catch (e) {} return g;
   }
   function goalProg(c, gl, x) {
@@ -2984,15 +2988,21 @@ const L = (function () {
     if (x.t === 'mj') { const M = (c.results || []).map((r, i) => ({ r, e: EVENTS[i] })).filter(o => o.r && !o.r.nq && o.e && (o.e.t === 'mj' || o.e.t === 'gs' || o.e.t === 'wm'));
       if (x.n) { const v = M.filter(o => o.r.champ === true).length; return { txt: 'Gewinne einen Major', done: v >= 1, p: v ? 1 : 0, lab: v + ' / 1' }; }
       const v = M.filter(o => o.r.champ === true || o.r.stage >= o.r.total - 1).length; return { txt: 'Erreiche in einem Major das Halbfinale', done: v >= 1, p: v ? 1 : 0, lab: v + ' / 1' }; }
-    if (x.t === '180') { const v = games().reduce((s, p) => s + ((p.st && p.st.c180) || 0), 0); return { txt: 'Wirf ' + x.n + ' 180er in der Karriere', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
+    if (x.t === 'ton') { const v = games().reduce((s, p) => s + ((p.st && (p.st.c100 + p.st.c140 + p.st.c180)) || 0), 0); return { txt: 'Wirf ' + x.n + ' Aufnahmen mit 100 oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
+    if (x.t === 't140') { const v = games().reduce((s, p) => s + ((p.st && (p.st.c140 + p.st.c180)) || 0), 0); return { txt: x.n === 1 ? 'Wirf eine Aufnahme mit 140 oder mehr' : 'Wirf ' + x.n + ' Aufnahmen mit 140 oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
+    if (x.t === 'leg') { const v = games().reduce((m, p) => (p.st && p.st.bestLeg && (!m || p.st.bestLeg < m) ? p.st.bestLeg : m), 0); return { txt: 'Gewinne ein Leg mit höchstens ' + x.n + ' Darts', done: !!v && v <= x.n, p: v ? Math.min(1, x.n / v) : 0, lab: v ? 'Bestes: ' + v : '–' }; }
+    if (x.t === 'win') { const v = (se && se.w) || 0; return { txt: 'Gewinne ' + x.n + ' Matches', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
+    if (x.t === '180') { const v = games().reduce((s, p) => s + ((p.st && p.st.c180) || 0), 0); return { txt: x.n === 1 ? 'Wirf eine 180' : 'Wirf ' + x.n + ' 180er', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
     if (x.t === 'avg') { const v = games().reduce((m, p) => Math.max(m, p.st && p.st.darts >= 9 ? p.st.points / p.st.darts * 3 : 0), 0); return { txt: 'Spiel ein Match mit Average ' + x.n + '+', done: v >= x.n, p: Math.min(1, v / x.n), lab: v ? 'Bestes: ' + v.toFixed(1) : '–' }; }
     if (x.t === 'co') { const v = games().reduce((m, p) => Math.max(m, (p.st && p.st.hiOut) || 0), 0); return { txt: 'Checke ein Finish von ' + x.n + ' oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v ? 'Höchstes: ' + v : '–' }; }
     return null;
   }
+  function goalRows(c) { const gl = goalsOf(c); return gl.list.map(x => goalProg(c, gl, x)).filter(Boolean); }
+  function goalNew(c) { try { if (!c || c.len === 'pre') return false; const gl = goalsOf(c); return goalRows(c).filter(r => r.done).length > (gl.seen || 0); } catch (e) { return false; } }
   function goalsBox(c) {
     if (!c || c.len === 'pre') return '';
-    const gl = goalsOf(c), rows = gl.list.map(x => goalProg(c, gl, x)).filter(Boolean), dn = rows.filter(r => r.done).length;
-    return '<h2>Saisonziele · ' + dn + ' von ' + rows.length + ' geschafft</h2><div class="goals">' + rows.map(r => '<div class="gl' + (r.done ? ' ok' : '') + '"><i>' + (r.done ? '✓' : '○') + '</i><div><b>' + esc(r.txt) + '</b><span class="gbar"><u style="width:' + Math.round(r.p * 100) + '%"></u></span></div><em>' + esc(r.lab) + '</em></div>').join('') + '</div>';
+    const rows = goalRows(c), dn = rows.filter(r => r.done).length;
+    return '<div class="pf"><div class="pfh"><div><b>Saisonziele</b><small>Saison ' + c.season + ' · ' + dn + ' von ' + rows.length + ' geschafft</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div><div class="goals">' + rows.map(r => '<div class="gl' + (r.done ? ' ok' : '') + '"><i>' + (r.done ? '✓' : '○') + '</i><div><b>' + esc(r.txt) + '</b><span class="gbar"><u style="width:' + Math.round(r.p * 100) + '%"></u></span></div><em>' + esc(r.lab) + '</em></div>').join('') + '</div><p class="note">Neue Ziele gibt es zu jeder Saison. Ziele zu Average, Aufnahmen und Finishes richten sich nach deinem eigenen Average und zählen ab dem Start der Saisonziele.</p></div>';
   }
   function autoRun(c) { if (_arBusy) return false; _arBusy = 1; try { return autoRun0(c); } finally { _arBusy = 0; } }
   function autoRun0(c) {
@@ -3207,7 +3217,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v84</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v85</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4120,7 +4130,7 @@ const L = (function () {
   function vCareer0() {
     if (S.cv !== 'career') return vSlots();
     const c = curCar();
-    let h = '<header class="top"><button class="ic" data-a="cSlots" aria-label="Zurück zu den Slots">‹</button><h1>' + (c ? (c.duo ? 'Gemeinsam' : esc(c.pname)) + ' · Saison ' + c.season : 'Neue Karriere · ' + slotName()) + '</h1>' + (c ? '<button class="ic" data-a="hof" aria-label="Ehrentafel" title="Ehrentafel">🏆</button><button class="ic" data-a="cStats" aria-label="Meine Statistik" title="Meine Statistik">📊</button><button class="ic" data-a="cSet" aria-label="Karriere-Einstellungen" title="Einstellungen">⚙</button>' : '') + '</header><main class="page ct-' + (S.ct || 'ov') + '">' + (c && S.pcMsg ? S.pcMsg : '') + (c && S.autoLog && S.autoLog.length ? '<div class="autolog"><div><b>Ohne dich ausgespielt</b>' + S.autoLog.map(x => '<span>' + evIc(x[0]) + esc(EVENTS[x[0]] ? EVENTS[x[0]].name : '') + (x[1] ? ' · Sieger ' + esc(x[1]) : '') + '</span>').join('') + '</div><button class="ic" data-a="autoX" aria-label="Ausblenden">✕</button></div>' : '');
+    let h = '<header class="top"><button class="ic" data-a="cSlots" aria-label="Zurück zu den Slots">‹</button><h1>' + (c ? (c.duo ? 'Gemeinsam' : esc(c.pname)) + ' · Saison ' + c.season : 'Neue Karriere · ' + slotName()) + '</h1>' + (c ? '' + (c.len !== 'pre' ? '<button class="ic' + (goalNew(c) ? ' gnew' : '') + '" data-a="goalsOpen" aria-label="Saisonziele" title="Saisonziele">🎯</button>' : '') + '<button class="ic" data-a="hof" aria-label="Ehrentafel" title="Ehrentafel">🏆</button><button class="ic" data-a="cStats" aria-label="Meine Statistik" title="Meine Statistik">📊</button><button class="ic" data-a="cSet" aria-label="Karriere-Einstellungen" title="Einstellungen">⚙</button>' : '') + '</header><main class="page ct-' + (S.ct || 'ov') + '">' + (c && S.pcMsg ? S.pcMsg : '') + (c && S.autoLog && S.autoLog.length ? '<div class="autolog"><div><b>Ohne dich ausgespielt</b>' + S.autoLog.map(x => '<span>' + evIc(x[0]) + esc(EVENTS[x[0]] ? EVENTS[x[0]].name : '') + (x[1] ? ' · Sieger ' + esc(x[1]) : '') + '</span>').join('') + '</div><button class="ic" data-a="autoX" aria-label="Ausblenden">✕</button></div>' : '');
     if (!c) {
       const s = S.cs || (S.cs = { pid: (S.data.players[0] || {}).id || null, diff: 'mid', len: 'short' });
       h += '<p class="lead">Spiel dich gegen die echten Tour-Card-Profis von 2026 von Platz 128 nach oben. Wähle unten deinen Spieler und leg los.</p><details class="more"><summary>Mehr erfahren</summary><p>Eine Saison hat hier ' + calSum() + '. Die Preisgelder der Profis sind auf das umgerechnet, was im Spiel in zwei Saisons zu verdienen ist. Du bekommst eine Tour Card für zwei Saisons und startest mit £0. Die Rangliste zählt das Preisgeld der letzten zwei Saisons. Anfangs spielst du nur Players Championships, kommst über die Qualifikation in die European Tour und musst dir die Majors erst verdienen. Stehst du nach zwei Saisons nicht in den Top 64, verlierst du die Tour Card.</p></details><h2>Wer spielt die Karriere?</h2><div class="chips">';
@@ -4150,7 +4160,6 @@ const L = (function () {
         (inq ? '<button class="btn pri" data-a="cStart">Qualifiziert! Turnier starten</button>' : ev.t === 'et' ? '<p class="am">Nicht direkt qualifiziert. Über die Qualifikation kommst du mit zwei Siegen ins Hauptfeld.</p><button class="btn pri" data-a="cStart">Qualifikation spielen</button>' : (isPL(ev) ? '<p class="bad">Du bist nicht dabei.</p><button class="btn pri" data-a="cStart">' + (ev.t === 'pl' ? 'Spieltag ansehen' : 'Finalabend ansehen') + '</button> <button class="btn" data-a="plTab">Tabelle</button>' : '<p class="bad">' + (ev.t === 'wc' ? 'Nicht nominiert.' : 'Nicht qualifiziert.') + '</p><button class="btn" data-a="cStart">Turnier ohne mich ausspielen lassen</button>'));
     }
     h += '<div class="tact">' + evLogo(ev, 1) + '<span>' + (c.tour ? 'Läuft gerade' : 'Nächstes Turnier') + ' · Termin ' + (c.idx + 1) + ' von ' + NSLOT + '</span><b>' + ev.name + (c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + '</b>' + act + (c.duo ? liveBtns() : '') + '</div>';
-    try { h += goalsBox(c); } catch (e) {}
     h += '</section><section class="cs s-cal">';
     h += '<h2>Saisonkalender · noch zu spielen</h2><div class="list">' + EVENTS.map((e, i) => {
       const r = c.results[i];
@@ -4408,6 +4417,7 @@ const L = (function () {
         + '<p class="note" style="margin-top:14px">Neues Ergebnis: <b>' + nmA + ' ' + sc + ' ' + nmB + '</b>. Die Runden danach werden neu ausgespielt, deine Wurfstatistik aus dem Match bleibt wie sie ist.</p>'
         + '<div class="row c"><button class="btn pri" data-a="fixGo">Ergebnis übernehmen</button><button class="btn" data-a="ovClose">Abbrechen</button></div></div></div>'; }
     if (m.t === 'qrace') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vQRace(m.i) + '</div></div>';
+    if (m.t === 'goals') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + goalsBox(curCar()) + '</div></div>';
     if (m.t === 'mystat') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vMyStats() + '</div></div>';
     if (m.t === 'prof') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vProfile(m.id) + '</div></div>';
     if (m.t === 'admin') {
@@ -4674,6 +4684,7 @@ const L = (function () {
     cSet() { S.modal = { t: 'cset' }; render(); },
     msRd() { S.msRd = !S.msRd; render(); },
     msRdK(d) { S.msRdK = S.msRdK === d.k ? null : d.k; render(); },
+    goalsOpen() { const c = curCar(); if (!c) return; const gl = goalsOf(c), n = goalRows(c).filter(r => r.done).length; if (gl.seen !== n) { gl.seen = n; saveData(); } S.modal = { t: 'goals' }; render(); },
     cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.msWho = ''; S.duoSt = null; S.modal = { t: 'mystat' }; render(); if (c.duo) duoPubSt(); },
     async msWho(d) { S.msWho = d.w === 'p' ? 'p' : ''; S.msUid = d.u || ''; S.duoSt = null; render(); const c = curCar(); if (S.msWho !== 'p' || !c || !c.duo || !window.fbDuo) return; const o = d.u; if (!o) return; S.duoStLoad = 1; render(); const st9 = await window.fbDuo.getSt(DUOP.split('/')[1], o); if (S.msUid === o) S.duoSt = st9; S.duoStLoad = 0; if (S.modal && S.modal.t === 'mystat') render(); },
     fixOpen(d) { const c = curCar(), t = c && c.tour, M = t && t.rounds[+d.r] && t.rounds[+d.r][+d.m]; if (!M) return; S.modal = { t: 'fixres', r: +d.r, m: +d.m, w: M.w === M.a ? 0 : 1, l: Math.min(M.s[0], M.s[1]) }; render(); },
