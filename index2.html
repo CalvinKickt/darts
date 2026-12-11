@@ -2988,13 +2988,13 @@ const L = (function () {
     if (x.t === 'mj') { const M = (c.results || []).map((r, i) => ({ r, e: EVENTS[i] })).filter(o => o.r && !o.r.nq && o.e && (o.e.t === 'mj' || o.e.t === 'gs' || o.e.t === 'wm'));
       if (x.n) { const v = M.filter(o => o.r.champ === true).length; return { txt: 'Gewinne einen Major', done: v >= 1, p: v ? 1 : 0, lab: v + ' / 1' }; }
       const v = M.filter(o => o.r.champ === true || o.r.stage >= o.r.total - 1).length; return { txt: 'Erreiche in einem Major das Halbfinale', done: v >= 1, p: v ? 1 : 0, lab: v + ' / 1' }; }
-    if (x.t === 'ton') { const v = games().reduce((s, p) => s + ((p.st && (p.st.c100 + p.st.c140 + p.st.c180)) || 0), 0); return { txt: 'Wirf ' + x.n + ' Aufnahmen mit 100 oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
-    if (x.t === 't140') { const v = games().reduce((s, p) => s + ((p.st && (p.st.c140 + p.st.c180)) || 0), 0); return { txt: x.n === 1 ? 'Wirf eine Aufnahme mit 140 oder mehr' : 'Wirf ' + x.n + ' Aufnahmen mit 140 oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
-    if (x.t === 'leg') { const v = games().reduce((m, p) => (p.st && p.st.bestLeg && (!m || p.st.bestLeg < m) ? p.st.bestLeg : m), 0); return { txt: 'Gewinne ein Leg mit höchstens ' + x.n + ' Darts', done: !!v && v <= x.n, p: v ? Math.min(1, x.n / v) : 0, lab: v ? 'Bestes: ' + v : '–' }; }
+    if (x.t === 'ton') { const v = se ? (se.c100 || 0) + (se.c140 || 0) + (se.c180 || 0) : 0; return { txt: 'Wirf ' + x.n + ' Aufnahmen mit 100 oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
+    if (x.t === 't140') { const v = se ? (se.c140 || 0) + (se.c180 || 0) : 0; return { txt: x.n === 1 ? 'Wirf eine Aufnahme mit 140 oder mehr' : 'Wirf ' + x.n + ' Aufnahmen mit 140 oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
+    if (x.t === 'leg') { const v = (se && se.bl) || 0; return { txt: 'Gewinne ein Leg mit höchstens ' + x.n + ' Darts', done: !!v && v <= x.n, p: v ? Math.min(1, x.n / v) : 0, lab: v ? 'Bestes: ' + v : '–' }; }
     if (x.t === 'win') { const v = (se && se.w) || 0; return { txt: 'Gewinne ' + x.n + ' Matches', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
-    if (x.t === '180') { const v = games().reduce((s, p) => s + ((p.st && p.st.c180) || 0), 0); return { txt: x.n === 1 ? 'Wirf eine 180' : 'Wirf ' + x.n + ' 180er', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
-    if (x.t === 'avg') { const v = games().reduce((m, p) => Math.max(m, p.st && p.st.darts >= 9 ? p.st.points / p.st.darts * 3 : 0), 0); return { txt: 'Spiel ein Match mit Average ' + x.n + '+', done: v >= x.n, p: Math.min(1, v / x.n), lab: v ? 'Bestes: ' + v.toFixed(1) : '–' }; }
-    if (x.t === 'co') { const v = games().reduce((m, p) => Math.max(m, (p.st && p.st.hiOut) || 0), 0); return { txt: 'Checke ein Finish von ' + x.n + ' oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v ? 'Höchstes: ' + v : '–' }; }
+    if (x.t === '180') { const v = (se && se.c180) || 0; return { txt: x.n === 1 ? 'Wirf eine 180' : 'Wirf ' + x.n + ' 180er', done: v >= x.n, p: Math.min(1, v / x.n), lab: v + ' / ' + x.n }; }
+    if (x.t === 'avg') { const v = Math.max(games().reduce((m, p) => Math.max(m, p.st && p.st.darts >= 9 ? p.st.points / p.st.darts * 3 : 0), 0), (c.log || []).reduce((m, y) => y[0] !== c.season ? m : y[3] === -1 ? Math.max(m, +y[8] || 0) : y[4] === -1 ? Math.max(m, +y[9] || 0) : m, 0)); return { txt: 'Spiel ein Match mit Average ' + x.n + '+', done: v >= x.n, p: Math.min(1, v / x.n), lab: v ? 'Bestes: ' + v.toFixed(1) : '–' }; }
+    if (x.t === 'co') { const v = Math.max((se && se.ho) || 0, games().reduce((m, p) => Math.max(m, (p.st && p.st.hiOut) || 0), 0)); return { txt: 'Checke ein Finish von ' + x.n + ' oder mehr', done: v >= x.n, p: Math.min(1, v / x.n), lab: v ? 'Höchstes: ' + v : '–' }; }
     return null;
   }
   function goalRows(c) { const gl = goalsOf(c); return gl.list.map(x => goalProg(c, gl, x)).filter(Boolean); }
@@ -3002,7 +3002,7 @@ const L = (function () {
   function goalsBox(c) {
     if (!c || c.len === 'pre') return '';
     const rows = goalRows(c), dn = rows.filter(r => r.done).length;
-    return '<div class="pf"><div class="pfh"><div><b>Saisonziele</b><small>Saison ' + c.season + ' · ' + dn + ' von ' + rows.length + ' geschafft</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div><div class="goals">' + rows.map(r => '<div class="gl' + (r.done ? ' ok' : '') + '"><i>' + (r.done ? '✓' : '○') + '</i><div><b>' + esc(r.txt) + '</b><span class="gbar"><u style="width:' + Math.round(r.p * 100) + '%"></u></span></div><em>' + esc(r.lab) + '</em></div>').join('') + '</div><p class="note">Neue Ziele gibt es zu jeder Saison. Ziele zu Average, Aufnahmen und Finishes richten sich nach deinem eigenen Average und zählen ab dem Start der Saisonziele.</p></div>';
+    return '<div class="pf"><div class="pfh"><div><b>Saisonziele</b><small>Saison ' + c.season + ' · ' + dn + ' von ' + rows.length + ' geschafft</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div><div class="goals">' + rows.map(r => '<div class="gl' + (r.done ? ' ok' : '') + '"><i>' + (r.done ? '✓' : '○') + '</i><div><b>' + esc(r.txt) + '</b><span class="gbar"><u style="width:' + Math.round(r.p * 100) + '%"></u></span></div><em>' + esc(r.lab) + '</em></div>').join('') + '</div><p class="note">Neue Ziele gibt es zu jeder Saison. Ziele zu Average, Aufnahmen und Finishes richten sich nach deinem eigenen Average; gezählt wird die ganze laufende Saison.</p></div>';
   }
   function autoRun(c) { if (_arBusy) return false; _arBusy = 1; try { return autoRun0(c); } finally { _arBusy = 0; } }
   function autoRun0(c) {
@@ -3217,7 +3217,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v85</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v86</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4684,7 +4684,7 @@ const L = (function () {
     cSet() { S.modal = { t: 'cset' }; render(); },
     msRd() { S.msRd = !S.msRd; render(); },
     msRdK(d) { S.msRdK = S.msRdK === d.k ? null : d.k; render(); },
-    goalsOpen() { const c = curCar(); if (!c) return; const gl = goalsOf(c), n = goalRows(c).filter(r => r.done).length; if (gl.seen !== n) { gl.seen = n; saveData(); } S.modal = { t: 'goals' }; render(); },
+    goalsOpen() { const c = curCar(); if (!c) return; try { if (!c.duo && recInit(c)) saveData(); } catch (e) {} const gl = goalsOf(c), n = goalRows(c).filter(r => r.done).length; if (gl.seen !== n) { gl.seen = n; saveData(); } S.modal = { t: 'goals' }; render(); },
     cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.msWho = ''; S.duoSt = null; S.modal = { t: 'mystat' }; render(); if (c.duo) duoPubSt(); },
     async msWho(d) { S.msWho = d.w === 'p' ? 'p' : ''; S.msUid = d.u || ''; S.duoSt = null; render(); const c = curCar(); if (S.msWho !== 'p' || !c || !c.duo || !window.fbDuo) return; const o = d.u; if (!o) return; S.duoStLoad = 1; render(); const st9 = await window.fbDuo.getSt(DUOP.split('/')[1], o); if (S.msUid === o) S.duoSt = st9; S.duoStLoad = 0; if (S.modal && S.modal.t === 'mystat') render(); },
     fixOpen(d) { const c = curCar(), t = c && c.tour, M = t && t.rounds[+d.r] && t.rounds[+d.r][+d.m]; if (!M) return; S.modal = { t: 'fixres', r: +d.r, m: +d.m, w: M.w === M.a ? 0 : 1, l: Math.min(M.s[0], M.s[1]) }; render(); },
