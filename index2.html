@@ -700,6 +700,23 @@ h2{margin:16px 0 8px;font-size:13px}
 .brnav.stk .brup{width:44px;min-width:44px;margin-left:0;opacity:1;transform:none;border-width:1px;pointer-events:auto}
 .archs .chips>.chip>.evi{margin:-4px 2px -4px -6px}.archs .chips>.chip>.evi .evlg{width:30px;height:30px;border-radius:8px}.archs .chips>.chip:has(>.evi){display:inline-flex;align-items:center;gap:6px}.archs .chips>.chip>.evi+small{margin-left:0}
 .fixr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 0;padding:10px 14px;border:1px solid var(--ln);border-radius:12px;background:var(--pn);font-size:14px;color:var(--mu)}.fixr b{color:var(--tx)}
+details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summary{cursor:pointer;color:var(--ac);font-weight:600;margin-bottom:6px}details.more p{margin:6px 0 0;line-height:1.5}
+.cnh{display:block;margin-top:8px;color:var(--mu);font-size:13px}
+.disp.err{color:#f87171}.serr{font-style:normal;color:#f87171;font-weight:600}
+.inpw{position:relative}.inpm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:150px;box-shadow:0 12px 30px #000a}
+.inpm button{all:unset;cursor:pointer;padding:10px 14px;border-radius:8px;font:600 15px/1 Barlow,system-ui,sans-serif;color:var(--tx)}.inpm button:hover{background:#ffffff12}.inpm button.on{background:#ffffff18;color:var(--ac)}
+.rkme{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:20;border:1px solid var(--ln);background:var(--pn);color:var(--tx);border-radius:999px;padding:10px 16px;font:600 14px/1 Barlow,system-ui,sans-serif;box-shadow:0 8px 20px #0009;cursor:pointer}
+.tile,.sst>div{min-width:0}.tile>b,.sst b{white-space:nowrap;overflow:hidden}
+.padh{gap:10px}
+@media (min-width:521px){.scrow{flex-wrap:wrap}.scrow .stats{min-width:min(100%,280px)}}
+@media (max-width:520px){
+ .quick{grid-template-columns:repeat(4,1fr)}
+ .inl{display:none}
+ .pc .botb{display:none}
+ .top h1 .gcf{white-space:normal;line-height:1.15}
+ .brdots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}.brdots::-webkit-scrollbar{display:none}.brdots button{flex:none}
+ .brnav{padding:4px 0;margin-top:4px}
+}
 </style>
 </head>
 <body>
@@ -2116,6 +2133,7 @@ const L = (function () {
   }
   function undo() {
     if (!S.hist.length) return;
+    { const fe = document.getElementById('fx'); if (fe) fe.innerHTML = ''; clearTimeout(boomT); }
     if (S.g && S.g.over && S.g.tour && S.g.tour.s === DUO) return; /* gemeinsame Karriere: Ergebnis ist für beide verbucht */
     clearTimeout(S.botT); S.botT = null;
     if (S.g.over && S.g.docId) deleteGame(S.g.docId);
@@ -3076,7 +3094,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v81</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v82</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3176,7 +3194,7 @@ const L = (function () {
       }
       const log = (p.log || []).slice(-8).map(x => '<span class="' + (x.b ? 'bu' : x.t >= 100 ? 'hi' : '') + '">' + (x.b ? 'Bust' : x.t) + '</span>').join('');
       h += '<section class="pc tv ' + (act ? 'act' : '') + (i === S.flash ? ' pop' : '') + '"><div class="pn"><span>' + (i === g.starter ? '<i class="st" title="Beginnt das Leg"></i>' : '') + fl(p.id) + esc(p.name) + (p.mn ? ' <small class="thr">' + esc(thr(p)) + '</small>' : '') + (p.bot ? '<i class="botb">Bot ' + Math.round(p.bot) + '</i>' : '') + '</span><span class="bds">' + (act ? '<span class="now">Am Wurf</span>' : '') + legBadges(g, p) + '</span></div>' +
-        '<div class="scrow"><div class="sc">' + p.score + '</div><div class="stats"><div><b>' + avg(st) + '</b><span>Average</span></div><div><b>' + (p.legDarts ? fmt((g.cfg.start - p.score) / p.legDarts * 3) : '–') + '</b><span>Leg-Avg</span></div><div><b>' + (p.legDarts || 0) + '</b><span>Leg-Darts</span></div><div><b>' + (st.hiTurn || '–') + '</b><span>Beste</span></div></div></div>' +
+        '<div class="scrow"><div class="sc">' + p.score + '</div><div class="stats"><div><b>' + (act && g.turn.length && g.mode === 'x01' ? (function () { const s = g.turn.reduce((a, d) => a + d.n * (d.m || 1), 0), dd = st.darts || 0; return dd ? fmt(((st.points || 0) + s) / dd * 3) : '–'; })() : (st.darts ? avg(st) : '–')) + '</b><span>Average</span></div><div><b>' + (p.legDarts ? fmt((g.cfg.start - p.score) / p.legDarts * 3) : '–') + '</b><span>Leg-Avg</span></div><div><b>' + (p.legDarts || 0) + '</b><span>Leg-Darts</span></div><div><b>' + (st.hiTurn || '–') + '</b><span>Beste</span></div></div></div>' +
         (act && md ? '<div class="mdart"><i></i>Match Dart</div>' : '') + (act && curInput() !== 'sum' ? turnChips(g) : '') + '<div class="log">' + (log || '<em>Noch keine Aufnahme</em>') + '</div>' + hint + '</section>';
     });
     return h + '</div>';
@@ -3285,7 +3303,7 @@ const L = (function () {
     if (botTurn()) return '<div class="pad botpad"><div class="botw"><i></i><i></i><i></i><p>Der Bot wirft …</p></div><div class="brow"><button class="k" data-a="undo">↶ Meinen letzten Wurf zurücknehmen</button></div></div>';
     if (im === 'board') return '<div class="pad boardpad">' + liveBoard(g) + '<div class="brow"><button class="k" data-a="d" data-n="0" data-m="1">Daneben</button><button class="k" data-a="undo">↶ Zurück</button></div></div>';
     if (im === 'sum') {
-      let h = '<div class="pad sum"><div class="disp">' + (S.sum || '<span>Aufnahme</span>') + '</div><div class="quick">' + [26, 41, 45, 60, 81, 100, 140, 180].map(n => '<button class="k q" data-a="sumQ" data-n="' + n + '">' + n + '</button>').join('') + '</div><div class="grid g3">';
+      let h = '<div class="pad sum"><div class="disp' + (S.sumErr ? ' err' : '') + '">' + (S.sum || '<span>Aufnahme</span>') + '</div><div class="quick">' + [26, 41, 45, 60, 81, 100, 140, 180].map(n => '<button class="k q" data-a="sumQ" data-n="' + n + '">' + n + '</button>').join('') + '</div><div class="grid g3">';
       [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(n => { h += '<button class="k" data-a="sumD" data-n="' + n + '">' + n + '</button>'; });
       return h + '<button class="k" data-a="sumC">C</button><button class="k" data-a="sumD" data-n="0">0</button><button class="k pri" data-a="sumOk">OK</button></div><div class="brow"><button class="k" data-a="undo">↶ Zurück</button></div></div>';
     }
@@ -3457,12 +3475,13 @@ const L = (function () {
     let b;
     if (m === 'x01') b = g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); else if (m === 'cricket') b = boardCricket(g); else if (m === 'atc') b = boardAtc(g); else b = boardTr(g);
     return '<div class="game ' + (curInput() === 'board' ? 'wb' : '') + '"><header class="top"><button class="ic" data-a="menu" aria-label="Menü">☰</button><h1 class="sm' + (g.tour ? ' gtt' : '') + '">' + gTourHead(g) + '<span class="gcf">' + esc(cfgLabel(g.cfg)) + (g.legNo > 1 && !isTr(m) ? ' <span class="mut">· Leg ' + g.legNo + '</span>' : '') + '</span></h1>' +
-      (ims.length > 1 && !g.over ? '<button class="btn sm" data-a="inp">' + nm[curInput()] + ' ⇄</button>' : '') + '</header>' +
+      (ims.length > 1 && !g.over ? '<div class="inpw"><button class="btn sm" data-a="inp"><span class="inl">Eingabe: </span>' + nm[curInput()] + ' ▾</button>' + (S.inpMenu ? '<div class="inpm">' + ims.map(k => '<button class="' + (k === curInput() ? 'on' : '') + '" data-a="inpSet" data-k="' + k + '">' + nm[k] + '</button>').join('') + '</div>' : '') + '</div>' : '') + '</header>' +
       '<div class="sb">' + b + ticker(g, 'tmain') + (['x01', 'cricket', 'tr-score', 'tr-co'].indexOf(m) >= 0 && curInput() !== 'board' ? '<div class="stage">' + liveBoard(g) + '</div>' : '') + '</div>' +
-      (g.over ? resultBox(g).replace(/^<div class="result">/, x => x + ticker(g, 'tside')) : pad(g).replace(/^<div class="pad[^"]*">/, x => x + ticker(g, 'tside') + '<div class="padh"><b>' + esc(thr(g.ps[g.cur])) + '</b><span>' + (m === 'tr-bob' ? 'Treffer mit 3 Darts' : curInput() === 'sum' ? 'Aufnahme eingeben' : 'Dart ' + (g.turn.length + 1) + ' von 3') + '</span></div>')) + '</div>';
+      (g.over ? resultBox(g).replace(/^<div class="result">/, x => x + ticker(g, 'tside')) : pad(g).replace(/^<div class="pad[^"]*">/, x => x + ticker(g, 'tside') + '<div class="padh"><b>' + esc(thr(g.ps[g.cur])) + '</b><span>' + (m === 'tr-bob' ? 'Treffer mit 3 Darts' : curInput() === 'sum' ? (S.sumErr ? '<em class="serr">' + esc(S.sumErr) + '</em>' : 'Aufnahme eingeben') : 'Dart ' + (g.turn.length + 1) + ' von 3') + '</span></div>')) + '</div>';
   }
 
   /* --- Statistik, Spieler, Einstellungen --- */
+  function calSum() { const n = t => EVENTS.filter(e => t.indexOf(e.t) >= 0).length; return NSLOT + ' Termine: ' + n(['pc']) + ' Players Championships, ' + n(['et']) + ' European-Tour-Turniere, ' + n(['mj', 'gs', 'wm']) + ' Majors, der World Cup und ' + n(['pl']) + ' Premier-League-Spieltage mit Finale'; }
   function tile(l, v) { return '<div class="tile"><b>' + v + '</b><span>' + l + '</span></div>'; }
   function vStats() {
     const A = L.agg(S.games), ids = Object.keys(A).filter(id => !isBotId(id));
@@ -3958,10 +3977,18 @@ const L = (function () {
     const ti = { oom: 0, pt: 1, pc: 2, et: 3 }[tab]; if (S.live !== 2 || ti === undefined || !c.prev) return null;
     return allP(c).filter(p => c.prev[p.id]).map(p => ({ p, v: c.prev[p.id][ti], w: c.prev[p.id][0] })).sort((x, y) => y.v - x.v || y.w - x.w || (x.p.me ? 1 : y.p.me ? -1 : y.p.sk - x.p.sk));
   }
+  function liveApply() { /* Live-Stand für alle Ansichten (Statistik, Turnier, Match), damit Platz und Preisgeld überall gleich sind */
+    const c = curCar(), t = c && c.tour, old = []; if (!t || S.liveOff || S.liveCalc) return () => {};
+    try { if (!t.qual && !t.wc && t.prize && !isPL(EVENTS[c.idx]) && t.rounds && t.rounds.some(R => R.some(m => m.w >= 0))) {
+      const st = liveStage(t), k = par(c), by = {}; allP(c).forEach(p => { by[p.id] = p; });
+      t.players.forEach((x, i) => { const p = by[x.id]; if (!p || !p.m || !p.m[k]) return; old.push([p, p.m[k][c.idx]]); p.m[k][c.idx] = prizeAt(t, i, st) || 0; });
+      S.liveCalc = 1; } } catch (e) {}
+    return () => { if (!old.length) return; S.liveCalc = 0; const k = par(c); old.forEach(o => { o[0].m[k][c.idx] = o[1]; }); };
+  }
   function vCareer() {
-    const c = curCar(), t = c && c.tour, old = []; S.live = 0; S.liveIf = null;
+    const c = curCar(), t = c && c.tour, old = [], lc0 = S.liveCalc; S.live = 0; S.liveIf = null;
     try { if (t && !t.qual && !t.wc && t.prize && !isPL(EVENTS[c.idx]) && t.rounds && t.rounds.some(R => R.some(m => m.w >= 0))) {
-      if (S.liveOff) S.live = 2; else {
+      if (S.liveOff) S.live = 2; else if (lc0) { S.live = 1; } else {
         const st = liveStage(t), k = par(c), by = {}; allP(c).forEach(p => { by[p.id] = p; });
         t.players.forEach((x, i) => { const p = by[x.id]; if (!p || !p.m || !p.m[k]) return; old.push([p, p.m[k][c.idx]]); p.m[k][c.idx] = prizeAt(t, i, st) || 0; });
         S.live = 1; S.liveCalc = 1;
@@ -3970,7 +3997,7 @@ const L = (function () {
           const keep = c.me.m[k][c.idx], st2 = st.slice(); st2[mi]++; c.me.m[k][c.idx] = prizeAt(t, mi, st2) || 0;
           S.liveIf = { r: rankBy(c, oom).findIndex(x => x.p.me) + 1, m: oom(c.me), add: c.me.m[k][c.idx] - keep }; c.me.m[k][c.idx] = keep; }
       } } } catch (e) {}
-    try { return vCareer0(); } finally { S.liveCalc = 0; const k = c ? par(c) : 0; old.forEach(o => { o[0].m[k][c.idx] = o[1]; }); }
+    try { return vCareer0(); } finally { S.liveCalc = lc0; const k = c ? par(c) : 0; old.forEach(o => { o[0].m[k][c.idx] = o[1]; }); }
   }
   function vCareer0() {
     if (S.cv !== 'career') return vSlots();
@@ -3978,13 +4005,13 @@ const L = (function () {
     let h = '<header class="top"><button class="ic" data-a="cSlots" aria-label="Zurück zu den Slots">‹</button><h1>' + (c ? (c.duo ? 'Gemeinsam' : esc(c.pname)) + ' · Saison ' + c.season : 'Neue Karriere · ' + slotName()) + '</h1>' + (c ? '<button class="ic" data-a="hof" aria-label="Ehrentafel" title="Ehrentafel">🏆</button><button class="ic" data-a="cStats" aria-label="Meine Statistik" title="Meine Statistik">📊</button><button class="ic" data-a="cSet" aria-label="Karriere-Einstellungen" title="Einstellungen">⚙</button>' : '') + '</header><main class="page ct-' + (S.ct || 'ov') + '">' + (c && S.pcMsg ? S.pcMsg : '');
     if (!c) {
       const s = S.cs || (S.cs = { pid: (S.data.players[0] || {}).id || null, diff: 'mid', len: 'short' });
-      h += '<p class="lead">Du trittst gegen die 127 echten Tour-Card-Inhaber von 2026 an, mit ihrer echten Weltrangliste als Startpunkt. Weil eine Saison hier nur 19 Turniere hat, sind ihre Preisgelder auf das umgerechnet, was im Spiel in zwei Saisons zu verdienen ist (etwa zwei Drittel der echten Summen). Du bekommst eine Tour Card für zwei Saisons und startest mit £0 auf Platz 128. Die Rangliste zählt das Preisgeld der letzten zwei Saisons. Anfangs spielst du nur Players Championships, kommst über die Qualifikation in die European Tour und musst dir die Majors erst verdienen. Stehst du nach zwei Saisons nicht in den Top 64, verlierst du die Tour Card.</p><h2>Wer spielt die Karriere?</h2><div class="chips">';
+      h += '<p class="lead">Spiel dich gegen die echten Tour-Card-Profis von 2026 von Platz 128 nach oben. Wähle unten deinen Spieler und leg los.</p><details class="more"><summary>Mehr erfahren</summary><p>Eine Saison hat hier ' + calSum() + '. Die Preisgelder der Profis sind auf das umgerechnet, was im Spiel in zwei Saisons zu verdienen ist. Du bekommst eine Tour Card für zwei Saisons und startest mit £0. Die Rangliste zählt das Preisgeld der letzten zwei Saisons. Anfangs spielst du nur Players Championships, kommst über die Qualifikation in die European Tour und musst dir die Majors erst verdienen. Stehst du nach zwei Saisons nicht in den Top 64, verlierst du die Tour Card.</p></details><h2>Wer spielt die Karriere?</h2><div class="chips">';
       S.data.players.forEach(p => { h += '<button class="chip big ' + (s.pid === p.id ? 'on' : '') + '" data-a="csP" data-id="' + p.id + '">' + esc(p.name) + '</button>'; });
       h += '</div><form class="add" data-f="addP"><input name="n" maxlength="20" placeholder="Neuer Spieler" autocomplete="off"><button class="btn">Hinzufügen</button></form>' +
         '<h2>Stärke der Gegner (Average vom schwächsten bis zum besten)</h2>' + genChips('csOpt', 'diff', Object.keys(DIFF).map(k => [k, DIFF[k][0] + ' · ' + DIFF[k][1][0] + ' bis ' + DIFF[k][1][1]]), s.diff) +
         '<h2>Deine Nationalität</h2><div class="chips">' + [['', 'Keine'], ['be', 'Belgien'], ['de', 'Deutschland'], ['nl', 'Niederlande'], ['en', 'England'], ['sc', 'Schottland'], ['wa', 'Wales'], ['ie', 'Irland'], ['at', 'Österreich'], ['ch', 'Schweiz'], ['fr', 'Frankreich'], ['lu', 'Luxemburg'], ['pl', 'Polen'], ['es', 'Spanien'], ['it', 'Italien'], ['us', 'USA']].map(n => '<button class="chip ' + ((s.nat || '') === n[0] ? 'on' : '') + '" data-a="csOpt" data-k="nat" data-val="' + esc(JSON.stringify(n[0])) + '">' + flag(n[0]) + n[1] + '</button>').join('') + '</div>' +
         '<h2>Matchlänge</h2>' + genChips('csOpt', 'len', [['short', 'Kurz · First to 2 bis 4'], ['mid', 'Mittel · First to 3 bis 7'], ['real', 'Echt · First to 6 bis 12']], s.len) +
-        '<div class="cta"><button class="btn pri xl" data-a="cNew" ' + (s.pid ? '' : 'disabled') + '>Karriere starten</button></div>';
+        '<div class="cta"><button class="btn pri xl" data-a="cNew" ' + (s.pid ? '' : 'disabled') + '>Karriere starten</button>' + (s.pid ? '' : '<small class="cnh">Wähle zuerst oben einen Spieler oder lege einen neuen an.</small>') + '</div>';
       return h + '</main>';
     }
     const myP = c.duo && myPid() && myPid() !== c.me.id ? c.pros.find(x => x.id === myPid()) || c.me : c.me; /* gemeinsame Karriere: eigene Werte statt der des Erstellers */
@@ -4004,7 +4031,7 @@ const L = (function () {
         q.lists.map(li => '<div class="qrow ' + (li.pos && li.pos <= li.n ? 'in' : '') + '"><span>' + li.name + (ev.t === 'wc' || ev.t === 'gs' || isPL(ev) ? '' : ': Top ' + li.n) + '</span><b>' + (li.pos === 99 ? 'Nicht dabei' : li.pos ? 'Du: Platz ' + li.pos : 'Du bist schon qualifiziert') + '</b>' + (isPL(ev) ? '' : '<i>Grenze ' + gbp(li.cut) + '</i>') + '</div>').join('') +
         (inq ? '<button class="btn pri" data-a="cStart">Qualifiziert! Turnier starten</button>' : ev.t === 'et' ? '<p class="am">Nicht direkt qualifiziert. Über die Qualifikation kommst du mit zwei Siegen ins Hauptfeld.</p><button class="btn pri" data-a="cStart">Qualifikation spielen</button>' : (isPL(ev) ? '<p class="bad">Du bist nicht dabei.</p><button class="btn pri" data-a="cStart">' + (ev.t === 'pl' ? 'Spieltag ansehen' : 'Finalabend ansehen') + '</button> <button class="btn" data-a="plTab">Tabelle</button>' : '<p class="bad">' + (ev.t === 'wc' ? 'Nicht nominiert.' : 'Nicht qualifiziert.') + '</p><button class="btn" data-a="cStart">Turnier ohne mich ausspielen lassen</button>'));
     }
-    h += '<div class="tact">' + evLogo(ev, 1) + '<span>' + (c.tour ? 'Läuft gerade' : 'Nächstes Turnier') + ' · ' + (c.idx + 1) + ' von ' + NSLOT + '</span><b>' + ev.name + (c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + '</b>' + act + (c.duo ? liveBtns() : '') + '</div>';
+    h += '<div class="tact">' + evLogo(ev, 1) + '<span>' + (c.tour ? 'Läuft gerade' : 'Nächstes Turnier') + ' · Termin ' + (c.idx + 1) + ' von ' + NSLOT + '</span><b>' + ev.name + (c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + '</b>' + act + (c.duo ? liveBtns() : '') + '</div>';
     h += '</section><section class="cs s-cal">';
     h += '<h2>Saisonkalender · noch zu spielen</h2><div class="list">' + EVENTS.map((e, i) => {
       const r = c.results[i];
@@ -4082,10 +4109,10 @@ const L = (function () {
         return '<div class="rleg"><span class="rs a"><i></i><b>' + n('a') + '</b> Tour Card läuft weiter<small>Die zwei Jahre der Karte sind noch nicht um.</small></span><span class="rs b"><i></i><b>' + n('b') + '</b> Karte läuft aus, aber in den Top 64<small>Sie bekommen über die Rangliste eine neue.</small></span><span class="rs c"><i></i><b>' + n('c') + '</b> Karte läuft aus und außerhalb der Top 64<small>Sie würden ihre Tour Card jetzt verlieren.</small></span></div>' +
           '<p class="note" style="margin:8px 0 0">Gezählt wird nur Preisgeld, das am Saisonende noch in der Weltrangliste steht: die ganze letzte Saison und die schon gespielten Turniere dieser Saison. Grenze aktuell ' + gbp(R[63].v) + ' (Platz 64).</p>';
       })() : '') +
-      '<table class="rtab l rank' + (tab === 'race' ? ' racet' : '') + '"><tr><th><button class="sth' + (srt ? '' : ' on') + '" data-a="rkSort" data-k="" title="Normale Rangliste anzeigen">#</button></th><th class="twc"></th><th>Spieler</th><th class="hhc">' + sth('h', 'Bilanz') + '</th><th>' + (tab === 'race' ? 'Tour Card' : sth('s', 'Stärke')) + '</th><th>Preisgeld</th></tr>' + RS.map(([x, i]) => (!srt && cuts[i] ? '<tr class="cutr"><td colspan="6">▲ ' + cuts[i] + '</td></tr>' : '') + '<tr class="clk ' + (x.p.me || x.p.hu ? 'me' : '') + (tab === 'race' ? ' r' + S.race.st[i] : '') + '" data-a="prof" data-id="' + x.p.id + '"><td>' + (i + 1) + (function () { const d = S.rkd && S.rkd.pr[x.p.id] ? S.rkd.pr[x.p.id] - (i + 1) : 0; return d > 0 ? '<i class="dl up">▲' + d + '</i>' : d < 0 ? '<i class="dl dn">▼' + -d + '</i>' : ''; })() + '</td><td class="twc">' + twH(x.p, tab) + '</td><td>' + (x.p.me ? flag(x.p.c) : fl(x.p.id)) + esc(x.p.name) + '</td><td class="hhc">' + hhCell(x.p) + '</td><td>' + (tab === 'race' ? (function () { const s = S.race.st[i]; return s === 'a' ? '<span class="rs a"><i></i>bis Ende Saison ' + (x.p.cs + 1) + '</span>' : s === 'b' ? '<span class="rs b"><i></i>läuft aus · gesichert<small>' + gbp(x.v - S.race.next) + ' Vorsprung</small></span>' : '<span class="rs c"><i></i>läuft aus · in Gefahr<small>' + gbp(S.race.cut - x.v) + ' fehlen</small></span>'; })() : x.p.me ? (function () { const A = L.agg(carGames(c))[c.pid]; return A && A.x.darts ? 'Ø ' + Math.round(A.x.points / A.x.darts * 3) : 'Ø –'; })() : 'Ø ' + Math.round(x.p.sk)) + '</td><td class="pmc" data-a="pMoney" data-id="' + x.p.id + '" title="Woher kommt das Preisgeld?">' + gbp(x.v) + (function () { const dm = S.rkd && S.rkd.pv[x.p.id] ? x.v - S.rkd.pv[x.p.id][S.rkd.ti] : 0; return dm > 0 ? '<i class="dm up">+' + gbp(dm) + '</i>' : dm < 0 ? '<i class="dm dn">−' + gbp(-dm) + '</i>' : ''; })() + '</td></tr>').join('') + '</table>';
+      '<button class="rkme" data-a="rkMe" aria-label="Zu meinem Platz">↓ Zu mir</button><table class="rtab l rank' + (tab === 'race' ? ' racet' : '') + '"><tr><th><button class="sth' + (srt ? '' : ' on') + '" data-a="rkSort" data-k="" title="Normale Rangliste anzeigen">#</button></th><th class="twc"></th><th>Spieler</th><th class="hhc">' + sth('h', 'Bilanz') + '</th><th>' + (tab === 'race' ? 'Tour Card' : sth('s', 'Stärke')) + '</th><th>Preisgeld</th></tr>' + RS.map(([x, i]) => (!srt && cuts[i] ? '<tr class="cutr"><td colspan="6">▲ ' + cuts[i] + '</td></tr>' : '') + '<tr class="clk ' + (x.p.me || x.p.hu ? 'me' : '') + (tab === 'race' ? ' r' + S.race.st[i] : '') + '" data-a="prof" data-id="' + x.p.id + '"><td>' + (i + 1) + (function () { const d = S.rkd && S.rkd.pr[x.p.id] ? S.rkd.pr[x.p.id] - (i + 1) : 0; return d > 0 ? '<i class="dl up">▲' + d + '</i>' : d < 0 ? '<i class="dl dn">▼' + -d + '</i>' : ''; })() + '</td><td class="twc">' + twH(x.p, tab) + '</td><td>' + (x.p.me ? flag(x.p.c) : fl(x.p.id)) + esc(x.p.name) + '</td><td class="hhc">' + hhCell(x.p) + '</td><td>' + (tab === 'race' ? (function () { const s = S.race.st[i]; return s === 'a' ? '<span class="rs a"><i></i>bis Ende Saison ' + (x.p.cs + 1) + '</span>' : s === 'b' ? '<span class="rs b"><i></i>läuft aus · gesichert<small>' + gbp(x.v - S.race.next) + ' Vorsprung</small></span>' : '<span class="rs c"><i></i>läuft aus · in Gefahr<small>' + gbp(S.race.cut - x.v) + ' fehlen</small></span>'; })() : x.p.me ? (function () { const A = L.agg(carGames(c))[c.pid]; return A && A.x.darts ? 'Ø ' + Math.round(A.x.points / A.x.darts * 3) : 'Ø –'; })() : 'Ø ' + Math.round(x.p.sk)) + '</td><td class="pmc" data-a="pMoney" data-id="' + x.p.id + '" title="Woher kommt das Preisgeld?">' + gbp(x.v) + (function () { const dm = S.rkd && S.rkd.pv[x.p.id] ? x.v - S.rkd.pv[x.p.id][S.rkd.ti] : 0; return dm > 0 ? '<i class="dm up">+' + gbp(dm) + '</i>' : dm < 0 ? '<i class="dm dn">−' + gbp(-dm) + '</i>' : ''; })() + '</td></tr>').join('') + '</table>';
     h += '</section><section class="cs s-ov s-more">';
     if (c.hist.length) h += '<h2>Bisherige Saisons</h2><div class="list">' + c.hist.map(x => '<div class="li"><div><b>Saison ' + x.season + '</b></div><div class="r">Platz ' + x.rank + ' · ' + gbp(x.money) + '</div></div>').join('') + '</div>';
-    return h + '<p class="note">Namen, Nationalitäten und die Start-Rangliste stammen von den echten Tour-Card-Inhabern 2026. Ihre Preisgelder sind mit dem Faktor ' + realFactor().toFixed(2).replace('.', ',') + ' auf die 14 Turniere einer Spielsaison umgerechnet; Spielstärken und alle Ergebnisse in der Karriere sind simuliert. Vereinfacht nach dem PDC-System: 6 statt 34 Players Championships (32er- statt 128er-Felder), 3 statt 15 European-Tour-Turniere, Preisgelder der Majors nur angelehnt. Titel: ' + c.titles + ' Players Championships, ' + c.majors + ' Majors.</p><div class="cta"><button class="btn dng" data-a="cReset">Karriere neu beginnen</button></div></section></main>' + (function () { const T = [['ov', '🏠', 'Übersicht'], ['cal', '📅', 'Kalender'], ['arch', '🏆', 'Turniere'], ['rank', '📈', 'Rangliste']], on = S.ct || 'ov'; return '<nav class="cnav" aria-label="Karriere">' + T.map(t => '<button data-a="cTab" data-t="' + t[0] + '" class="' + (on === t[0] ? 'on' : '') + '"' + (on === t[0] ? ' aria-current="page"' : '') + '><i>' + t[1] + '</i><span>' + t[2] + '</span></button>').join('') + '<button data-a="cStats"><i>📊</i><span>Statistik</span></button></nav>'; })();
+    return h + '<p class="note">Namen, Nationalitäten und die Start-Rangliste stammen von den echten Tour-Card-Inhabern 2026. Ihre Preisgelder sind mit dem Faktor ' + realFactor().toFixed(2).replace('.', ',') + ' auf die Turniere einer Spielsaison umgerechnet; Spielstärken und alle Ergebnisse in der Karriere sind simuliert. Eine Saison hat hier ' + calSum() + '. Vereinfacht nach dem PDC-System: ' + EVENTS.filter(e => e.t === 'pc').length + ' statt 34 Players Championships (zwei Staffeln mit je 64 statt einem 128er-Feld), ' + EVENTS.filter(e => e.t === 'et').length + ' statt 15 European-Tour-Turniere, Preisgelder der Majors nur angelehnt. Titel: ' + c.titles + ' Players Championships, ' + c.majors + ' Majors.</p><div class="cta"><button class="btn dng" data-a="cReset">Karriere neu beginnen</button></div></section></main>' + (function () { const T = [['ov', '🏠', 'Übersicht'], ['cal', '📅', 'Kalender'], ['arch', '🏆', 'Turniere'], ['rank', '📈', 'Rangliste']], on = S.ct || 'ov'; return '<nav class="cnav" aria-label="Karriere">' + T.map(t => '<button data-a="cTab" data-t="' + t[0] + '" class="' + (on === t[0] ? 'on' : '') + '"' + (on === t[0] ? ' aria-current="page"' : '') + '><i>' + t[1] + '</i><span>' + t[2] + '</span></button>').join('') + '<button data-a="cStats"><i>📊</i><span>Statistik</span></button></nav>'; })();
   }
   function vProfile(id) {
     const c = curCar(); if (!c) return '';
@@ -4286,7 +4313,7 @@ const L = (function () {
     else if (m.t === 'acct') h += '<p><b>' + (m.k === 'pw' ? 'Passwort ändern' : 'Name ändern') + '</b></p><div class="col" style="margin-top:10px;text-align:left">' + (m.k === 'pw' ? '<input id="ac1" type="password" placeholder="Altes Passwort" autocomplete="current-password"><input id="ac2" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"><input id="ac3" type="password" placeholder="Neues Passwort wiederholen" autocomplete="new-password">' : '<input id="ac1" placeholder="Neuer Name" value="' + esc(window.fbAcct ? window.fbAcct.name() : '') + '" autocapitalize="words"><p class="note">Ab jetzt meldest du dich mit dem neuen Namen an. Das Passwort bleibt gleich.</p>') + '</div>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + (m.ok ? '<p class="note good">' + esc(m.ok) + '</p>' : '') + '<div class="row c"><button class="btn" data-a="mNo">' + (m.ok ? 'Schließen' : 'Abbrechen') + '</button>' + (m.ok ? '' : '<button class="btn pri" data-a="acDo"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'Speichert …' : 'Speichern') + '</button>') + '</div>';
     else if (m.t === 'invite') h += '<p><b>Mitspieler einladen</b></p><p class="note">Wähle, wer bei deiner gemeinsamen Karriere mitspielen soll. Er bekommt eine Einladung und kann dann beitreten.</p>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + (m.list ? (m.list.length ? '<div class="list" style="text-align:left;max-height:45vh;overflow:auto">' + m.list.map(x => '<button class="li" style="width:100%;text-align:left" data-a="invPick" data-u="' + esc(x.uid) + '" data-n="' + esc(x.name) + '"' + (m.busy ? ' disabled' : '') + '><div><b>' + esc(x.name) + '</b><span>' + (S.duo && S.duo.duo && S.duo.duo.inv === x.uid ? 'Schon eingeladen' : 'Einladen') + '</span></div></button>').join('') + '</div>' : '<p class="note">Es gibt noch keine anderen Spieler.</p>') : '<p class="note">Lädt …</p>') + '<div class="row c"><button class="btn" data-a="mNo">Schließen</button></div>';
     else if (m.t === 'iport') h += '<p><b>Spielstand importieren</b></p><p class="note">Füge hier den kopierten Export ein. Karrieren und Spieler werden übernommen, Spiele kommen dazu. Es wird nichts gelöscht.</p><textarea id="ita" style="width:100%;height:140px;margin-top:10px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px;font:12px monospace"></textarea>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + '<div class="row c"><button class="btn" data-a="mNo">Abbrechen</button><button class="btn pri" data-a="xDo">Importieren</button></div>';
-    else if (m.t === 'darts') h += '<p>Checkout! Mit wie vielen Darts?</p><div class="row c">' + [1, 2, 3].map(n => '<button class="btn pri" data-a="coN" data-n="' + n + '">' + n + '</button>').join('') + '</div><div class="row c"><button class="btn" data-a="mNo">Abbrechen</button></div>';
+    else if (m.t === 'darts') h += '<p>Checkout! Mit wie vielen Darts?</p><div class="row c">' + [1, 2, 3].map(n => '<button class="btn pri" data-a="coN" data-n="' + n + '"' + (n < minCo(m.total, S.g && S.g.cfg.out) ? ' disabled' : '') + '>' + n + '</button>').join('') + '</div><div class="row c"><button class="btn" data-a="mNo">Abbrechen</button></div>';
     return h + '</div></div>';
   }
   function teamDuelFix() { /* laufendes Team-Match aus v37 nachträglich zum Live-Duell machen */
@@ -4294,13 +4321,19 @@ const L = (function () {
       g.ps.forEach(p => { if (!p.mem) { const tp = t.players.find(x => x.id === p.id); if (tp && tp.mem) p.mem = tp.mem.slice(); } if (p.mem && p.team && !p.bot) { p.team = [0, 0]; } });
       const dk = duelKeyFor(c, t, { r: tr.r, m: tr.m }); if (dk) { tr.duel = dk; duelPush(); saveCurrent(); } } catch (e) {}
   }
+  function pgTop() { const k = S.view + '|' + (S.view === 'career' ? (S.cv || '') + '|' + (S.ct || 'ov') : S.view === 'tour' ? (S.tv || '') : ''); if (S.pgK === k) return; const first = S.pgK === undefined; S.pgK = k; if (first) return; const m = document.querySelector('#app .page'); if (m && !S.modal) m.scrollTop = 0; }
+  function fitTiles() { document.querySelectorAll('.tile>b, .sst b').forEach(b => { b.style.fontSize = ''; let fs = parseFloat(getComputedStyle(b).fontSize), n = 0; while (b.scrollWidth > b.clientWidth + 1 && fs > 12 && n++ < 20) { fs -= 1.5; b.style.fontSize = fs + 'px'; } }); }
+  function brMe() { /* Handy, Turnierbaum-Reiter: beim Öffnen zum eigenen Match rollen */
+    const m = document.querySelector('main.page.tt-b'); if (!m) { S.brMeK = null; return; } const t = tourOf(S.tv), k = S.tv + '|' + (t ? t.name + ':' + t.rounds.length : ''); if (S.brMeK === k) return; S.brMeK = k;
+    const el = m.querySelector('.bm.next') || (m.querySelector('.bm .me') || {}).closest && m.querySelector('.bm .me').closest('.bm'); if (!el) return; const nav = m.querySelector('.brnav'), off = nav ? nav.getBoundingClientRect().height + 12 : 12;
+    setTimeout(() => { if (!document.body.contains(el)) return; m.scrollTop += el.getBoundingClientRect().top - m.getBoundingClientRect().top - off; }, 30); }
   function brStk() { const n = document.querySelector('.brnav'); if (!n) return; const m = n.closest('main') || document.scrollingElement; const top = m === document.scrollingElement ? 0 : m.getBoundingClientRect().top; n.classList.toggle('stk', m.scrollTop > 80 && n.getBoundingClientRect().top - top <= 12); }
   document.addEventListener('scroll', () => brStk(), true);
   function render() {
     const _k = () => { const d = document.querySelector('.ov .dlg'); if (!d) return ''; const h = d.querySelector('.pfh b'); return (d.className || '') + '|' + (h ? h.textContent.slice(0, 60) : ''); };
     const _k0 = _k(), _sv = [...document.querySelectorAll('.ov, .ov .dlg')].map(e => e.scrollTop);
     try { const c0 = typeof curCar === 'function' && curCar(); if (c0 && !c0.duo && legFix(c0)) saveData(); } catch (er) {}
-    render0(); brStk();
+    const _ul = liveApply(); try { render0(); } finally { _ul(); } brStk(); fitTiles(); brMe(); pgTop();
     if (_k0 && _k() === _k0) [...document.querySelectorAll('.ov, .ov .dlg')].forEach((e, i) => { if (_sv[i]) e.scrollTop = _sv[i]; });
   }
   function render0() {
@@ -4347,9 +4380,15 @@ const L = (function () {
   }
 
   /* ---------- Aktionen ---------- */
+  function minCo(t, out) { /* wie viele Darts braucht man mindestens für diesen Checkout? */
+    const one = []; for (let n = 1; n <= 20; n++) one.push(n, 2 * n, 3 * n); one.push(25, 50);
+    const fin = out === 'single' ? one : out === 'master' ? one.filter((v, i) => i % 3 || v === 50).concat([]) : [50].concat(Array.from({ length: 20 }, (_, i) => 2 * (i + 1)));
+    const F = new Set(fin), A = new Set(one);
+    if (F.has(t)) return 1; for (const a of A) if (F.has(t - a)) return 2; return 3;
+  }
   function sumSubmit() {
     const t = parseInt(S.sum, 10);
-    if (!L.validTotal(t)) { S.sum = ''; fx('bust'); render(); return; }
+    if (!L.validTotal(t)) { S.sumErr = t > 180 ? 'Mehr als 180 geht mit drei Darts nicht.' : t + ' ist mit drei Darts nicht möglich.'; render(); return; }
     if (L.x01WouldWin(S.g, t)) { S.modal = { t: 'darts', total: t }; render(); return; }
     snap(); after(L.x01Total(S.g, t));
   }
@@ -4417,12 +4456,13 @@ const L = (function () {
     mod(d) { S.mod = S.mod === +d.m ? 1 : +d.m; render(); },
     bob(d) { if (S.g.over || botTurn()) return; snap(); after(L.bobHits(S.g, +d.n)); },
     undo() { undo(); },
-    inp() { const o = inputModes(); S.inp = o[(o.indexOf(curInput()) + 1) % o.length]; S.sum = ''; S.mod = 1; render(); },
-    sumD(d) { if (S.sum.length < 3) S.sum = String(parseInt(S.sum + d.n, 10)); render(); },
-    sumC() { S.sum = ''; render(); },
+    inpSet(d) { S.inp = d.k; S.inpMenu = false; S.sum = ''; S.sumErr = ''; S.mod = 1; render(); },
+    inp() { S.inpMenu = !S.inpMenu; render(); return; const o = inputModes(); S.inp = o[(o.indexOf(curInput()) + 1) % o.length]; S.sum = ''; S.mod = 1; render(); },
+    sumD(d) { S.sumErr = ''; if (S.sum.length < 3) S.sum = String(parseInt(S.sum + d.n, 10)); render(); },
+    sumC() { S.sumErr = ''; S.sum = ''; render(); },
     sumQ(d) { if (botTurn() || remoteTurn()) return; S.sum = String(d.n); sumSubmit(); },
     sumOk() { if (S.sum !== '' && !botTurn() && !remoteTurn()) sumSubmit(); },
-    coN(d) { const t = S.modal.total; S.modal = null; snap(); after(L.x01Total(S.g, t, +d.n)); },
+    coN(d) { if (+d.n < minCo(S.modal.total, S.g && S.g.cfg.out)) return; const t = S.modal.total; S.modal = null; snap(); after(L.x01Total(S.g, t, +d.n)); },
     menu() { S.modal = { t: 'menu' }; render(); },
     mNo() {
       if (S.modal && S.modal.t === 'gain' && S.seasonEnd) { S.modal = { t: 'season' }; render(); return; }
@@ -4538,6 +4578,7 @@ const L = (function () {
     },
     prSort(d) { S.prSort = d.m === 't' ? 't' : 'd'; try { localStorage.setItem('darts.prSort', S.prSort); } catch (e) {} const sc = [...document.querySelectorAll('.ov, .ov .dlg, .ov .pf')].map(e => e.scrollTop); render(); [...document.querySelectorAll('.ov, .ov .dlg, .ov .pf')].forEach((e, k) => { if (sc[k] != null) e.scrollTop = sc[k]; }); },
     brUp() { const n = document.querySelector('.brnav'), m = (n && n.closest('main')) || document.scrollingElement; m.scrollTo({ top: 0, behavior: 'smooth' }); },
+    rkMe() { const r = document.querySelector('table.rank tr.me'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     cNat(d) { const c = curCar(); if (c && c.duo && S.duo && S.duo.duo && S.duo.duo.a.uid !== ME_UID) { const nc = d.c, u0 = ME_UID; const fx = D => { const m = duoMems(D).find(z => z.uid === u0); if (!m) return; m.c = nc; const p = D.pros.find(x => x.id === m.pid); if (p) p.c = nc; }; fx(S.duo); S.duoView = null; saveDuo(fx); render(); return; } if (c && !(c.duo && myPid() !== c.me.id)) { c.me.c = d.c; saveData(); } render(); },
     rk(d) { S.rk = d.t; render(); },
     cStart() { S.pcMsg = ''; const c = curCar(); if (c.tour) return; S.gain = null; startEvent(c); saveData(); duoQuiet(c); if (c.tour) { S.tv = 'career'; S.view = 'tour'; } else if (S.gain) S.modal = { t: 'gain' }; else if (S.seasonEnd) S.modal = { t: 'season' }; render(); },
