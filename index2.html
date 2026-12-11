@@ -1516,7 +1516,7 @@ const L = (function () {
   const clone = o => JSON.parse(JSON.stringify(o));
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const DEV = uid();
-  const DEF = { players: [], settings: { input: 'pad', fx: true, caller: true, lang: 'en', hints: true, anim: true, botSpd: 'normal', autoSkip: true }, last: {}, tour: null, careers: [null, null, null, null, null], cslot: 0 };
+  const DEF = { players: [], settings: { input: 'pad', fx: true, caller: true, lang: 'en', hints: true, anim: true, botSp: 'fast', autoSkip: true }, last: {}, tour: null, careers: [null, null, null, null, null], cslot: 0 };
   const norm = d => ({ players: Array.isArray(d.players) ? d.players : [], settings: Object.assign({}, DEF.settings, d.settings || {}), last: d.last || {}, tour: d.tour || null, careers: [0, 1, 2, 3, 4].map(i => migCareer(Array.isArray(d.careers) ? d.careers[i] : (i === 0 ? d.career : null))), cslot: d.cslot >= 0 && d.cslot <= 4 ? d.cslot : 0, goals: d.goals && typeof d.goals === 'object' ? d.goals : {} });
   const DUO = 5; let DUOP = 'shared/duo', DUELP = 'shared/duel'; /* gemeinsame Karriere: eigener Bereich, getrennt von den privaten Slots */
   const carAt = i => (i === DUO ? S.duo || null : S.data.careers[i] || null);
@@ -2160,7 +2160,7 @@ const L = (function () {
   function botNow() { if (!botTurn()) return; const bp = S.g.ps[S.g.cur], d = L.botThrow(S.g, bp.sg || L.sigmaFor(bp.bot)); dart(d.n, d.m, true); }
   function botTick() {
     if (S.botT || S.view !== 'game' || S.modal || !botTurn() || remoteTurn()) return;
-    S.botT = setTimeout(() => { S.botT = null; if (S.view === 'game' && !S.modal) botNow(); }, Math.round((S.g.turn.length ? 800 : 1150) * ({ fast: 0.45, instant: 0.06 }[S.data.settings.botSpd] || 1)));
+    S.botT = setTimeout(() => { S.botT = null; if (S.view === 'game' && !S.modal) botNow(); }, Math.round((S.g.turn.length ? 800 : 1150) * ({ slow: 2.6, mid: 1.7, instant: 0.06 }[S.data.settings.botSp] || 1)));
   }
   function dart(n, m, fromBot) {
     if (!S.g || S.g.over) return;
@@ -3207,7 +3207,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v83</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v84</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3668,7 +3668,7 @@ const L = (function () {
       '<p class="note">Im Spiel lässt sich die Eingabe oben rechts jederzeit wechseln. Die Summen-Eingabe gibt es nur bei X01, dort sind Checkout-Quote und First 9 weniger genau.</p>' +
       '<h2>Ton</h2><div class="list">' + sw('fx', 'Soundeffekte', 'Kurze Töne bei Wurf, Bust und Sieg') + sw('caller', 'Caller-Ansagen', 'Eine Stimme sagt die Aufnahme an') + '</div>' +
       '<h2>Sprache der Ansagen</h2>' + setChips('lang', [['en', 'Englisch'], ['de', 'Deutsch']]) +
-      '<h2>Bot-Tempo</h2>' + setChips('botSpd', [['normal', 'Normal'], ['fast', 'Schnell'], ['instant', 'Sofort']]) + '<p class="note">Wie schnell die Bots ihre Darts werfen.</p><h2>Karriere</h2><div class="list">' + sw('autoSkip', 'Turniere ohne mich automatisch ausspielen', 'Premier-League-Spieltage, World Cup und Majors, für die du nicht qualifiziert bist, laufen von selbst durch') + '</div><h2>Darstellung</h2><div class="list">' + sw('anim', 'Einblendungen und Konfetti', 'Große Effekte bei 180, Bust und Sieg') + '</div><h2>Spielhilfen</h2><div class="list">' + sw('hints', 'Checkout-Vorschläge', 'Zeigt den Finish-Weg ab 170 Rest') + '</div>' +
+      '<h2>Bot-Tempo</h2>' + setChips('botSp', [['slow', 'Langsam'], ['mid', 'Normal'], ['fast', 'Schnell'], ['instant', 'Sofort']]) + '<p class="note">Wie schnell die Bots ihre Darts werfen.</p><h2>Karriere</h2><div class="list">' + sw('autoSkip', 'Turniere ohne mich automatisch ausspielen', 'Premier-League-Spieltage, World Cup und Majors, für die du nicht qualifiziert bist, laufen von selbst durch') + '</div><h2>Darstellung</h2><div class="list">' + sw('anim', 'Einblendungen und Konfetti', 'Große Effekte bei 180, Bust und Sieg') + '</div><h2>Spielhilfen</h2><div class="list">' + sw('hints', 'Checkout-Vorschläge', 'Zeigt den Finish-Weg ab 170 Rest') + '</div>' +
       vStore() + '<h2>Daten</h2><div class="list">' + (window.FBX ? '<div class="li"><div><b>Angemeldet als ' + esc(window.FB_EMAIL || '') + '</b><span>' + (window.fbAcct ? 'Name und Passwort kannst du hier ändern' : 'Über Google angemeldet') + '</span></div><div class="row">' + (window.fbAcct ? '<button class="btn sm" data-a="acName">Name ändern</button><button class="btn sm" data-a="acPw">Passwort ändern</button>' : '') + '<button class="btn sm" data-a="fbOut">Abmelden</button></div></div>' + (window.fbAdmin ? '<div class="li"><div><b>Spieler verwalten</b><span>Wer sich schon angemeldet hat, Spieler entfernen</span></div><button class="btn sm" data-a="adList">Öffnen</button></div>' : '') + '<div class="li"><div><b>Spielstand importieren</b><span>Karrieren, Spieler und Statistiken aus einem Export übernehmen</span></div><button class="btn sm" data-a="xIn">Importieren</button></div>' : '') + '<div class="li"><div><b>Spielstand exportieren</b><span>Kopie von Karrieren, Spielern und allen Spielen, z. B. für eine andere Seite</span></div><button class="btn sm" data-a="xOut">Exportieren</button></div><div class="li"><div><b>Statistiken zurücksetzen</b><span>Löscht alle ' + S.games.length + ' gespeicherten Spiele</span></div><button class="btn sm dng" data-a="wipe">Löschen</button></div></div></main>' + nav('settings');
   }
   function genChips(act, key, opts, cur) {
