@@ -3220,7 +3220,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v89</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v90</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4248,8 +4248,9 @@ const L = (function () {
   function liveIn(c) { /* Spieler, die im laufenden Turnier noch dabei sind */
     const t = c && c.tour; if (!t || t.done || !t.players) return {};
     if (liveIn.t === t && liveIn.n === JSON.stringify(t.rounds).length) return liveIn.o;
-    const out = {}; t.players.forEach((p, i) => { out[p.id] = 1; });
-    (t.rounds || []).forEach(R => (R || []).forEach(m => { if (m && m.w >= 0) { const l = m.w === m.a ? m.b : m.a; const p = t.players[l]; if (p) delete out[p.id]; } }));
+    const out = {}, lost = {}, R = t.rounds || [], last = R[R.length - 1] || [];
+    last.forEach(m => { if (m && m.w >= 0) lost[m.w === m.a ? m.b : m.a] = 1; });
+    last.forEach(m => { if (!m) return; [m.a, m.b].forEach(i => { if (i >= 0 && !lost[i] && t.players[i]) out[t.players[i].id] = 1; }); }); /* nur wer in der aktuellen Runde steht und nicht verloren hat */
     liveIn.t = t; liveIn.n = JSON.stringify(t.rounds).length; liveIn.o = out; return out;
   }
   function vProfile(id) {
