@@ -2049,8 +2049,10 @@ const L = (function () {
       if (snap.exists) {
         const d = norm(clone(snap.data()));
         /* Schutz: ist der lokal gespeicherte Karrierestand weiter als der auf dem Server, gewinnt der lokale und wird hochgeladen */
-        let keep = false; const prog = c => (c ? c.season * 1000 + c.idx * 10 + (c.tour ? 1 : 0) : -1);
-        try { (S.data.careers || []).forEach((lc, i) => { if (lc && prog(lc) > prog(d.careers[i])) { d.careers[i] = lc; keep = true; } }); } catch (e) {}
+        let keep = false; const prog = c => (c ? c.season * 1e6 + c.idx * 1e3 + (c.tour ? 1 + Math.min(998, (c.tour.rounds || []).reduce((s, R) => s + (R || []).filter(m => m && m.w >= 0).length, 0)) : 0) : -1);
+        const same = (a, b) => !b || !a.cid || !b.cid || a.cid === b.cid; /* nur denselben Spielstand vergleichen, nie eine neu begonnene Karriere überschreiben */
+        const pv = !S.ds && !snap.metadata.fromCache ? lsGet('data.prev') : null; /* nach dem Laden: auch den zuletzt ersetzten Stand dieses Geräts prüfen */
+        try { [pv, S.data].forEach(src => { ((src && src.careers) || []).forEach((lc, i) => { if (lc && same(lc, d.careers[i]) && prog(lc) > prog(d.careers[i])) { d.careers[i] = clone(lc); keep = true; } }); }); } catch (e) {}
         if (!snap.metadata.fromCache) S.ds = 1;
         if (JSON.stringify(d) !== JSON.stringify(S.data)) { try { if (!keep) lsSet('data.prev', S.data); } catch (e) {} S.data = d; lsSet('data', d); }
         if (keep && !snap.metadata.fromCache) W.data(clone(S.data));
@@ -2962,7 +2964,8 @@ const L = (function () {
   function goalsOf(c) {
     const G = S.data.goals || (S.data.goals = {}), pre = (c.cid || 'x') + '|' + (ME_UID || '') + '|', key = pre + c.season + '|v2';
     if (G[key]) return G[key];
-    Object.keys(G).forEach(k => { if (k.indexOf(pre) === 0) delete G[k]; });
+    const tmp = typeof db !== 'undefined' && db && !S.ds;
+    if (!tmp) Object.keys(G).forEach(k => { if (k.indexOf(pre) === 0) delete G[k]; });
     const r0 = myRankNow(c) || 128, top = r0 <= 8, mid = r0 <= 32, sd = c.season * 3 + (c.cid || '').length;
     const tgt = r0 <= 4 ? 1 : r0 <= 8 ? 4 : r0 <= 16 ? 8 : r0 <= 32 ? 16 : r0 <= 64 ? 32 : 64;
     const A = myAvg(c) || 35, r5 = v => Math.max(5, Math.round(v / 5) * 5);
@@ -2976,7 +2979,7 @@ const L = (function () {
       A >= 42 ? { t: '180', n: 1 } : { t: 't140', n: A < 30 ? 1 : 3 }];
     const pk = [own[0]]; for (let i = 0; pk.length < 3; i++) { const o = own[1 + (sd + i * 2) % (own.length - 1)]; if (pk.indexOf(o) < 0) pk.push(o); }
     const g = { ts: Date.now(), r0, list: [{ t: 'rk', n: tgt }, tour[sd % 2]].concat(pk), seen: 0 };
-    G[key] = g; try { saveData(); } catch (e) {} return g;
+    if (tmp) return g; G[key] = g; try { saveData(); } catch (e) {} return g;
   }
   function goalProg(c, gl, x) {
     const res = (c.results || []).filter(r => r && !r.nq && !r.skip && r.total);
@@ -3006,7 +3009,7 @@ const L = (function () {
   }
   function autoRun(c) { if (_arBusy) return false; _arBusy = 1; try { return autoRun0(c); } finally { _arBusy = 0; } }
   function autoRun0(c) {
-    if (!c || c.duo || c.tour || c.next || S.data.settings.autoSkip === false || c.len === 'pre') return false;
+    if (!c || c.duo || c.tour || c.next || S.data.settings.autoSkip === false || c.len === 'pre' || (typeof db !== 'undefined' && db && !S.ds)) return false;
     const log = []; let n = 0;
     while (!c.tour && c.idx < NSLOT && n++ < 12 && !S.seasonEnd) {
       const idx = c.idx, ev = EVENTS[idx]; if (!ev || ev.t === 'pc' || ev.t === 'et') break;
@@ -3217,7 +3220,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v87</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v88</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
