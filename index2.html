@@ -725,7 +725,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .slot.empty{min-height:0!important;align-self:start;flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px}.slot.empty b{font-size:18px}.slot.empty small{display:none}.slot.empty span{margin:0}
 .page.ct-rank .s-rank{padding-bottom:110px}.rkme{transition:opacity .2s,transform .2s}.rkme.hid{opacity:0;transform:translateY(12px);pointer-events:none}
 .dlg .goals{text-align:left;margin-top:14px}.dlg.gdlg{max-width:560px;width:100%}.dlg.gdlg .pfh{text-align:left}.ic.gnew{background:linear-gradient(135deg,#f5c542,#b8860b);box-shadow:0 0 0 2px rgba(245,197,66,.35),0 0 16px rgba(245,197,66,.45)}
-.rtab tr td.pmc.gin,.rtab tr.me td.pmc.gin{color:#f5c542!important}\n.cltab tr.z1 td:first-child{box-shadow:inset 3px 0 0 #34d399}.cltab tr.z2 td:first-child{box-shadow:inset 3px 0 0 #f5c542}.cltab small{color:var(--mu);font-size:11px}.clpl{margin:6px 0 10px;border:1px solid var(--ln);border-radius:12px;padding:8px 12px;background:var(--pn)}.clpl summary{cursor:pointer;font-weight:700}.clsp{display:grid;grid-template-columns:46px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid var(--ln);align-items:center}.clsp i{color:var(--mu);font-style:normal;font-size:13px}.clsp small{color:var(--mu)}.clopp{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 14px;margin:8px 0;border:1px solid var(--ln);border-radius:12px;background:rgba(255,255,255,.03)}.clopp span{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}.clopp b{font-size:17px}.clopp small{color:var(--mu);font-size:13px}.cltab td:nth-child(2){text-align:left}.clh{display:flex;align-items:center;gap:10px}.clh .evlg{width:34px;height:34px;flex:none}.chip .evlg{display:inline-grid;width:24px;height:24px;border-radius:6px;vertical-align:middle;margin:-3px 6px -2px 0;box-shadow:none}\n</style>
+.rtab tr td.pmc.gin,.rtab tr.me td.pmc.gin{color:#f5c542!important}\n.cltab tr.z1 td:first-child{box-shadow:inset 3px 0 0 #34d399}.cltab tr.z2 td:first-child{box-shadow:inset 3px 0 0 #f5c542}.cltab small{color:var(--mu);font-size:11px}.clpl{margin:6px 0 10px;border:1px solid var(--ln);border-radius:12px;padding:8px 12px;background:var(--pn)}.clpl summary{cursor:pointer;font-weight:700}.clsp{display:grid;grid-template-columns:46px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid var(--ln);align-items:center}.clsp i{color:var(--mu);font-style:normal;font-size:13px}.clsp small{color:var(--mu)}.clopp{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 14px;margin:8px 0;border:1px solid var(--ln);border-radius:12px;background:rgba(255,255,255,.03)}.clopp span{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}.clopp b{font-size:17px}.clopp small{color:var(--mu);font-size:13px}.cltab td:nth-child(2){text-align:left}.clh{display:flex;align-items:center;gap:10px}.clh .evlg{width:34px;height:34px;flex:none}.chip .evlg{display:inline-grid;width:24px;height:24px;border-radius:6px;vertical-align:middle;margin:-3px 6px -2px 0;box-shadow:none}\n.qic sub{font-size:9px;vertical-align:baseline;margin-left:1px;opacity:.8}.qic.fown{box-shadow:inset 0 0 0 2px #f5c542;color:#f5c542}.fmtt td:first-child{text-align:left}.fst{display:inline-flex;align-items:center;gap:10px}.fst .ic{width:34px;height:34px;font-size:18px}.fst b{min-width:26px;text-align:center;font-size:18px}.fst b.chg{color:#f5c542}.fsr{display:flex;justify-content:space-between;align-items:center;margin:12px 0;padding:8px 14px;border:1px solid var(--ln);border-radius:12px}.gdlg .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}\n</style>
 </head>
 <body>
 <div id="app"></div>
@@ -2557,7 +2557,7 @@ const L = (function () {
   function mkEvent(c, ev, players) {
     if (ev.q === 'clf' && players.length === 32) { let sp = [1, 2]; while (sp.length < 16) { const m = sp.length * 2 + 1; sp = sp.reduce((a, s) => a.concat([s, m - s]), []); }
       return L.mkTour({ cl: 'off', order: sp.reduce((a, s) => a.concat([s - 1, 32 - s]), []), sd: 16, name: ev.name, players: players.map(p => ({ id: p.id, name: p.name, bot: p.me || p.hu ? 0 : p.sk })), legs: (ev.lg && ev.lg[c.len]) || ev.lg.real, start: 501, out: 'double', prize: ev.prize }); }
-    const ws = ev.t === 'wm' ? WMSETS[c.len] : ev.sets && ev.sets[c.len] ? { leg: 2, sets: ev.sets[c.len] } : null, sdd = ev.t === 'wm' && players.length === 64, smp = (ev.name === 'World Matchplay' || ev.name === 'World Grand Prix' || ev.wma || ev.q === 'pcf') && players.length === 32;
+    const ws = ev.t === 'wm' ? WMSETS[c.len] : ev.sets && ev.sets[c.len] ? { leg: ev.legSet2 || 2, sets: ev.sets[c.len] } : null, sdd = ev.t === 'wm' && players.length === 64, smp = (ev.name === 'World Matchplay' || ev.name === 'World Grand Prix' || ev.wma || ev.q === 'pcf') && players.length === 32;
     return L.mkTour({ cl: ev.t === 'pc' ? 'pc' : 'off', order: sdd ? seedOrder(64, 32) : smp ? seedOrder(32, 16) : undefined, sd: sdd ? 32 : smp ? 16 : undefined, sets: ws ? ws.sets : undefined, legSet: ws ? ws.leg : undefined, name: ev.name, players: players.map(p => ({ id: p.id, name: p.name, bot: p.me || p.hu ? 0 : p.sk })), legs: (ev.lg && ev.lg[c.len]) || LEGS[c.len][ev.t], start: 501, out: 'double', din: !!ev.din, prize: ev.t === 'pc' ? PCPRIZE : ev.prize });
   }
   const tp = p => ({ id: p.id, name: p.name, bot: p.me || p.hu ? 0 : p.sk });
@@ -3060,7 +3060,7 @@ const L = (function () {
   const isCLx = e => !!e && (e.t === 'cl' || e.t === 'clp');
   const isCLA = e => !!e && (e.t === 'cl' || e.t === 'clp' || e.q === 'clf');
   const CLKO = [20000, 40000, 75000, 125000, 250000, 500000];
-  const clTo = c => (c.len === 'pre' ? 1 : 3);
+  const clTo = c => { const o = c && c.fmt && c.fmt.cl; return o && o.legs && o.legs[0] ? o.legs[0] : c.len === 'pre' ? 1 : 3; };
   const clCfg = c => ({ mode: 'x01', start: 501, out: 'double', legs: clTo(c), sets: 1 });
   const clPts = (a, b, to) => (a >= to ? (b <= 0 ? 5 : b === 1 ? 4 : 3) : a >= 2 ? 2 : a >= 1 ? 1 : 0);
   const clSk = (c, p) => { if (!p.me) return p.sk || 40; let v = 0; try { v = goalAvg(c); } catch (e) {} if (!v) { try { v = myAvg(c.pid); } catch (e) {} } return Math.round((v || p.sk || 40) * 10) / 10; };
@@ -3150,7 +3150,7 @@ const L = (function () {
   function clPO(c, idx, ev, allBot) { /* Playoffs: 17 gegen 48, 18 gegen 47 … */
     clEnsure(c); const T = clTable(c);
     const po = T.slice(16, 48), ord = []; for (let a = 0; a < po.length / 2; a++) ord.push(po[a], po[po.length - 1 - a]);
-    const t = L.mkTour({ cl: 'off', name: ev.name, players: ord.map(x => { const o = tp(x.p); if (allBot && !o.bot) o.bot = clSk(c, x.p); return o; }), order: ord.map((_, i) => i), legs: [clTo(c)], start: 501, out: 'double', prize: [10000, 0], qk: 1, clx: 2 });
+    const t = L.mkTour({ cl: 'off', name: ev.name, players: ord.map(x => { const o = tp(x.p); if (allBot && !o.bot) o.bot = clSk(c, x.p); return o; }), order: ord.map((_, i) => i), legs: [((c.fmt && c.fmt[ev.name]) || {}).legs ? c.fmt[ev.name].legs[0] : (c.len === 'pre' ? 1 : 3)], start: 501, out: 'double', prize: [10000, 0], qk: 1, clx: 2 });
     L.tourAdvance(t); return t;
   }
   function clPODone(c, t, idx, sim) {
@@ -3261,7 +3261,52 @@ const L = (function () {
     void played; return h + '</div>';
   }
 
-  function startEvent(c) {
+  /* ---------- Spielformat je Turnier anzeigen und anpassen ---------- */
+  const fmtKey = e => (e.t === 'pc' || e.t === 'et' || e.t === 'pl' || e.t === 'cl' ? e.t : e.name);
+  const fmtName = e => ({ pc: 'alle Players Championships', et: 'alle European-Tour-Turniere', pl: 'alle Premier-League-Spieltage', cl: 'alle Champions-League-Spieltage' }[fmtKey(e)] || e.name);
+  function fmtDef(c, e) { /* Standardformat dieses Turniers in dieser Karriere */
+    const len = LEGS[c.len] ? c.len : 'short', LG = LEGS[len];
+    if (e.t === 'cl' || e.t === 'clp') return { legs: [c.len === 'pre' ? 1 : 3] };
+    if (e.t === 'wm') { const W = WMSETS[len] || WMSETS.short; return { legs: LG.wm.slice(), sets: W.sets.slice(), legSet: W.leg }; }
+    if (e.sets && e.sets[len]) return { legs: (e.lg && e.lg[len]) || LG.mj.slice(), sets: e.sets[len].slice(), legSet: 2 };
+    if (e.uko) return { legs: (UKLEGS[len] || UKLEGS.short).slice() };
+    if (e.lg) return { legs: (e.lg[len] || e.lg.real || LG.mj).slice() };
+    return { legs: (LG[e.t] || LG.mj).slice() };
+  }
+  function fmtGet(c, e) { const o = c && c.fmt && c.fmt[fmtKey(e)]; if (!o) return null; const d = fmtDef(c, e); if (!o.legs || o.legs.length !== d.legs.length || (d.sets && (!o.sets || o.sets.length !== d.sets.length))) return null; return o; }
+  const fmtOf = (c, e) => fmtGet(c, e) || fmtDef(c, e);
+  function fmtWith(c, e, fn) { /* beim Auslosen gilt das eigene Format: die Standardtabellen kurz ersetzen */
+    const o = e && fmtGet(c, e); if (!o) return fn();
+    const len = LEGS[c.len] ? c.len : 'short', LG = LEGS[len], undo = [];
+    const put = (obj, k, v) => { if (!obj) return; const had = Object.prototype.hasOwnProperty.call(obj, k); undo.push([obj, k, obj[k], had]); obj[k] = v; };
+    if (e.t === 'wm') { put(LG, 'wm', o.legs.slice()); put(WMSETS, len, { leg: o.legSet || 3, sets: o.sets.slice() }); }
+    else if (e.sets && e.sets[len]) { put(e.sets, len, o.sets.slice()); put(e, 'legSet2', o.legSet || 2); if (e.lg) put(e.lg, len, o.legs.slice()); else put(LG, 'mj', o.legs.slice()); }
+    else if (e.uko) put(UKLEGS, len, o.legs.slice());
+    else if (e.lg) put(e.lg, len, o.legs.slice());
+    else if (e.t !== 'cl' && e.t !== 'clp') put(LG, LG[e.t] ? e.t : 'mj', o.legs.slice());
+    try { return fn(); } finally { undo.reverse().forEach(([obj, k, v, had]) => { if (had) obj[k] = v; else delete obj[k]; }); }
+  }
+  function fmtRn(e, i, n) { const r = evTot(e) - n + i; return e.t === 'cl' ? 'Spieltag-Match' : e.t === 'clp' ? 'Playoff' : r < 0 ? 'Vorrunde' : evRn(e, r); }
+  function vFmt(m) {
+    const c = curCar(), e = EVENTS[m.i]; if (!c || !e) return '';
+    const d = fmtDef(c, e), o = fmtOf(c, e), own = !!fmtGet(c, e), st = !!o.sets, n = o.legs.length;
+    const run = c.tour && EVENTS[c.idx] && fmtKey(EVENTS[c.idx]) === fmtKey(e);
+    const step = (a, k, v, lo, hi, dv) => '<span class="fst"><button class="ic" data-a="fmtSet" data-k="' + a + '" data-j="' + k + '" data-d="-1"' + (v <= lo ? ' disabled' : '') + '>−</button><b class="' + (v !== dv ? 'chg' : '') + '">' + v + '</b><button class="ic" data-a="fmtSet" data-k="' + a + '" data-j="' + k + '" data-d="1"' + (v >= hi ? ' disabled' : '') + '>+</button></span>';
+    let h = '<div class="pf"><div class="pfh"><div><b class="clh">' + evLogo(e) + 'Spielformat</b><small>' + esc(fmtName(e)) + (own ? ' · eigenes Format' : ' · Standard (' + (LEN[c.len] || 'Kurz') + ')') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    h += '<table class="rtab fmtt"><tr><th>Runde</th><th>' + (st ? 'Sätze (First to)' : 'Legs (First to)') + '</th></tr>';
+    for (let i = 0; i < n; i++) {
+      const si = st ? Math.max(0, o.sets.length - (n - i)) : 0;
+      h += '<tr><td>' + esc(fmtRn(e, i, n)) + '</td><td>' + (st ? step('sets', si, o.sets[si], 1, 13, d.sets[si]) : step('legs', i, o.legs[i], 1, 21, d.legs[i])) + '</td></tr>';
+    }
+    h += '</table>';
+    if (st) h += '<div class="fsr"><span>Legs pro Satz (First to)</span>' + step('legSet', 0, o.legSet || 3, 1, 6, d.legSet || 3) + '</div>';
+    h += '<p class="note">' + (e.t === 'gs' || e.t === 'wc' ? 'Die ersten drei Zeilen sind die Gruppenspiele. ' : '') + 'Gilt ab dem nächsten Mal, wenn ' + (fmtKey(e) === e.t ? 'eines dieser Turniere' : 'das Turnier') + ' ausgelost wird' + (run ? ' – das laufende Turnier bleibt, wie es ist' : '') + '. Gilt für diese Karriere' + (c.duo ? ' und alle Mitspieler' : '') + '.</p>';
+    h += '<div class="row">' + (own ? '<button class="btn" data-a="fmtReset">Auf Standard zurücksetzen</button>' : '') + '<button class="btn pri" data-a="mNo">Fertig</button></div>';
+    return h + '</div>';
+  }
+
+  function startEvent(c) { const evF = EVENTS[c.idx]; return fmtWith(c, evF, () => startEvent1(c)); }
+  function startEvent1(c) {
     const idx = c.idx, ev = EVENTS[idx], k = par(c);
     rkRec(c);
     c.side = [];
@@ -3452,7 +3497,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v93</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v94</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4415,7 +4460,7 @@ const L = (function () {
       const ar = r && c.arch && c.arch[i];
       if (i < cqBase(c) && !(c.cq && c.cq.list.indexOf(i) >= 0 && !(r && !r.skip))) return ''; /* gespielte Turniere stehen unten bei den Turnierbäumen */
       let rc = ''; if (r && !r.skip && !r.nq && !r.wc && r.total) { const fe = r.champ === true ? 0 : (e.t === 'gs' ? r.total - 1 : r.total) - (r.stage || 0); rc = fe === 0 ? 'aw' : fe === 1 ? 'af' : isPL(e) ? '' : fe === 2 ? 'as' : fe === 3 ? 'aq' : ''; }
-      return '<div class="li ' + (i === c.idx ? 'cur' : '') + (r && !r.skip ? ' past' : '') + (rc ? ' ' + rc : '') + (ar ? ' clk" data-a="cArch" data-i="' + i : '') + '">' + evLogo(e) + '<div class="evtx"><b>' + e.name + (r && r.stf ? ' – S' + r.stf : i === c.idx && c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + (ar ? ' <em class="arl">Turnierbaum ›</em>' : '') + '</b><span>' + how + (e.t === 'wc' || e.t === 'gs' || isPL(e) || isCLx(e) ? '' : ' · Sieger ' + gbp(e.t === 'pc' ? PCPRIZE[6] : e.prize[e.prize.length - 1])) + '</span></div><div class="rq">' + (isCLA(e) ? '<button class="ic qic" data-a="clTab" aria-label="Champions-League-Tabelle" title="Champions-League-Tabelle">📋</button>' : '') + (e.t !== 'wc' && !isPL(e) && !isCLx(e) ? '<button class="ic qic" data-a="cPrize" data-i="' + i + '" aria-label="Preisgeld pro Runde" title="Preisgeld pro Runde">💷</button>' : '') + (e.t !== 'pc' && e.t !== 'cl' && c.len !== 'pre' && (!r || (c.arch && c.arch[i] && !c.arch[i].k)) ? '<button class="ic qic" data-a="cQual" data-i="' + i + '" aria-label="Qualifikationsrennen" title="Qualifikationsrennen">🏁</button>' : '') + (isPL(e) && c.pl && c.pl.se === c.season ? '<button class="ic qic" data-a="plTab" aria-label="Premier-League-Tabelle" title="Premier-League-Tabelle">📋</button>' : '') + '<div class="r">' + rt + '</div></div></div>';
+      return '<div class="li ' + (i === c.idx ? 'cur' : '') + (r && !r.skip ? ' past' : '') + (rc ? ' ' + rc : '') + (ar ? ' clk" data-a="cArch" data-i="' + i : '') + '">' + evLogo(e) + '<div class="evtx"><b>' + e.name + (r && r.stf ? ' – S' + r.stf : i === c.idx && c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + (ar ? ' <em class="arl">Turnierbaum ›</em>' : '') + '</b><span>' + how + (e.t === 'wc' || e.t === 'gs' || isPL(e) || isCLx(e) ? '' : ' · Sieger ' + gbp(e.t === 'pc' ? PCPRIZE[6] : e.prize[e.prize.length - 1])) + '</span></div><div class="rq">' + (e.t !== 'wc' || true ? '<button class="ic qic' + (fmtGet(c, e) ? ' fown' : '') + '" data-a="fmtOpen" data-i="' + i + '" aria-label="Spielformat" title="Spielformat: bis wie viele Legs/Sätze">' + (fmtOf(c, e).sets ? 'S' : 'FT') + '<sub>' + Math.max.apply(null, (fmtOf(c, e).sets || fmtOf(c, e).legs)) + '</sub></button>' : '') + (isCLA(e) ? '<button class="ic qic" data-a="clTab" aria-label="Champions-League-Tabelle" title="Champions-League-Tabelle">📋</button>' : '') + (e.t !== 'wc' && !isPL(e) && !isCLx(e) ? '<button class="ic qic" data-a="cPrize" data-i="' + i + '" aria-label="Preisgeld pro Runde" title="Preisgeld pro Runde">💷</button>' : '') + (e.t !== 'pc' && e.t !== 'cl' && c.len !== 'pre' && (!r || (c.arch && c.arch[i] && !c.arch[i].k)) ? '<button class="ic qic" data-a="cQual" data-i="' + i + '" aria-label="Qualifikationsrennen" title="Qualifikationsrennen">🏁</button>' : '') + (isPL(e) && c.pl && c.pl.se === c.season ? '<button class="ic qic" data-a="plTab" aria-label="Premier-League-Tabelle" title="Premier-League-Tabelle">📋</button>' : '') + '<div class="r">' + rt + '</div></div></div>';
     }).join('') + '</div>';
     h += '</section><section class="cs s-arch"><button class="btn hofb" data-a="hof">🏆 Ehrentafel – alle Turniersieger</button>';
     const olds = Object.keys(c.archOld || {}).map(Number).filter(n => n !== c.season).sort((x, y) => y - x);
@@ -4657,6 +4702,7 @@ const L = (function () {
     if (m.t === 'pavg') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPAvg(m.m) + '</div></div>';
     if (m.t === 'prk') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPRank(m.id, m.l, m.m) + '</div></div>';
     if (m.t === 'pmoney') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPMoney(m.id, m.tab) + '</div></div>';
+    if (m.t === 'fmt') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vFmt(m) + '</div></div>';
     if (m.t === 'cltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vCLTab() + '</div></div>';
     if (m.t === 'pltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPLTab() + '</div></div>';
     if (m.t === 'cprize') return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true">' + vCPrize(m.i) + '</div></div>';
@@ -4919,6 +4965,11 @@ const L = (function () {
     sideSt(d) { const c = curCar(), n = +d.n; if (!c || !c.tour) return; if (n === c.tour.stf) S.tv = 'career'; else { const i = (c.sideA || []).findIndex(x => x.s === n); if (i < 0) return; S.tv = 'side'; S.sideI = i; } render(); },
     plTab() { S.modal = { t: 'pltab' }; render(); },
     clTab() { S.modal = { t: 'cltab' }; render(); },
+    fmtOpen(d) { S.modal = { t: 'fmt', i: +d.i }; render(); },
+    fmtSet(ds) { const c = curCar(), m = S.modal, e = m && EVENTS[m.i]; if (!c || !e) return; const o = JSON.parse(JSON.stringify(fmtOf(c, e))), k = ds.k, j = +ds.j, d = +ds.d;
+      if (k === 'legSet') o.legSet = Math.max(1, Math.min(6, (o.legSet || 3) + d)); else { o[k][j] = Math.max(1, Math.min(k === 'sets' ? 13 : 21, o[k][j] + d)); }
+      const D = fmtDef(c, e); c.fmt = c.fmt || {}; if (JSON.stringify(o) === JSON.stringify(D)) delete c.fmt[fmtKey(e)]; else c.fmt[fmtKey(e)] = o; saveData(); render(); },
+    fmtReset() { const c = curCar(), m = S.modal, e = m && EVENTS[m.i]; if (!c || !e || !c.fmt) return; delete c.fmt[fmtKey(e)]; saveData(); render(); },
     tTab(d) { S.tt = d.t; render(); const pg = document.querySelector('#app .page'); if (pg) pg.scrollTop = 0; },
     cTab(d) { S.ct = d.t; render(); const pg = document.querySelector('#app .page'); if (pg) pg.scrollTop = 0; },
     archTog(d) { const sn = +d.s, c = curCar(); if (!c) return; S.ao = S.ao || {}; const now = S.ao[sn] !== undefined ? S.ao[sn] : sn === c.season; S.ao[sn] = !now; render(); },
