@@ -3133,7 +3133,7 @@ const L = (function () {
       if (x) { const s = x[0] === mi ? [x[2], x[3]] : [x[3], x[2]], o = by[C.ids[x[0] === mi ? x[1] : x[0]]]; c.results[idx] = { cl: 1, sim: 1, s, opp: o ? o.name : '', won: s[0] > s[1], pts: clPts(s[0], s[1], clTo(c)), prize: s[0] > s[1] ? 1000 : 0 }; }
       return null;
     }
-    pr.forEach((j, i) => { if (j < i) return; const A = by[C.ids[i]], B = by[C.ids[j]]; if (A && B && (clHum(A) || clHum(B))) tpl.push(i, j); });
+    pr.forEach((j, i) => { if (j < i) return; const A = by[C.ids[i]], B = by[C.ids[j]]; if (A && B) { if (clHum(A) || clHum(B)) tpl.unshift(i, j); else tpl.push(i, j); } }); /* alle 64 Matches, eigene zuerst */
     const players = tpl.map(i => tp(by[C.ids[i]]));
     const t = L.mkTour({ cl: 'off', name: ev.name, players, order: players.map((_, i) => i), legs: [clTo(c)], start: 501, out: 'double', prize: [0, 1000], qk: 1, clx: 1, cmd: n, cix: tpl.slice() });
     L.tourAdvance(t); return t;
@@ -3497,7 +3497,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v95</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v96</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3825,7 +3825,7 @@ const L = (function () {
     const key = M => (RK ? Math.min(rk(M.a), rk(M.b)) : -Math.max(t.players[M.a].bot || 0, t.players[M.b].bot || 0));
     const all = RR[tr.r].map((M, i) => ({ M, i })).filter(x => x.i !== tr.m && x.M.a >= 0 && x.M.b >= 0 && x.M.w >= 0 && x.M.s).sort((x, y) => key(x.M) - key(y.M));
     const ingr = t.gr && tr.r < t.gr.md, myM = RR[tr.r][tr.m], myG = ingr ? t.gr.groups.find(G => G.indexOf(myM.a) >= 0) : null;
-    const sib = ingr ? RR[tr.r].findIndex((m, i) => i !== tr.m && myG && myG.indexOf(m.a) >= 0) : t.seeds && tr.r === 0 ? -1 : tr.m ^ 1, nxo = all.find(x => x.i === sib);
+    const sib = ingr ? RR[tr.r].findIndex((m, i) => i !== tr.m && myG && myG.indexOf(m.a) >= 0) : t.clx || (t.seeds && tr.r === 0) ? -1 : tr.m ^ 1, nxo = all.find(x => x.i === sib);
     const isHu = x => huIds.indexOf(t.players[x.M.a].id) >= 0 || huIds.indexOf(t.players[x.M.b].id) >= 0;
     const mates = all.filter(x => x !== nxo && isHu(x));
     const oth = (nxo ? [nxo] : []).concat(mates, all.filter(x => x !== nxo && !isHu(x)).slice(0, Math.max(0, 8 - (nxo ? 1 : 0) - mates.length)));
@@ -4327,7 +4327,7 @@ const L = (function () {
     if (S.brWk !== wk) { S.brWk = wk; S.brW = autoW; }
     const w0 = Math.max(md, Math.min(S.brW, wMax)), w1 = Math.min(total, w0 + cols), wp = cols === 1 && w1 < total ? w1 + 1 : w1;
     if (t.prize && !t.qual) { /* Preisgeld je Runde */
-      const P = t.prize, lab = []; if (!t.gr && P.length === total + 1) { for (let r = 0; r < total; r++) lab.push(r === total - 1 ? 'Finalist' : rn(r)); lab.push('Sieger'); } else if (t.gr && P.length === nR + 3) { lab.push('Gruppe 4.'); lab.push('Gruppe 3.'); for (let r = md; r < total; r++) lab.push(r === total - 1 ? 'Finalist' : rn(r)); lab.push('Sieger'); }
+      const P = t.prize, lab = []; if (t.clx) {} else if (!t.gr && P.length === total + 1) { for (let r = 0; r < total; r++) lab.push(r === total - 1 ? 'Finalist' : rn(r)); lab.push('Sieger'); } else if (t.gr && P.length === nR + 3) { lab.push('Gruppe 4.'); lab.push('Gruppe 3.'); for (let r = md; r < total; r++) lab.push(r === total - 1 ? 'Finalist' : rn(r)); lab.push('Sieger'); }
       let myI = -1, mtI = []; try { const c9 = curCar(), stOf = mi9 => { let st9 = L.tourStage(t)[mi9]; if (!(st9 >= 0)) { let lr = -1, lm = null; t.rounds.forEach((Rr, r) => Rr.forEach(m => { if (m.a === mi9 || m.b === mi9) { lr = r; lm = m; } })); st9 = lr < 0 ? 0 : t.gr ? (lr < md ? 0 : (lm.w === mi9 ? lr + 1 : lr) - md + 2) : lm.w === mi9 ? lr + 1 : lr; } return Math.max(0, Math.min(st9, lab.length - 1)); };
         const sameT = c9 && ((c9.tour && (c9.tour === t || c9.tour.name === t.name)) || (c9.next && c9.next.tour && (c9.next.tour === t || c9.next.tour.name === t.name)));
         if (c9 && c9.duo && sameT) t.players.forEach((p, i) => { if (p && !p.bot && !isMine(c9, p) && !p.mem) mtI.push({ i: stOf(i), n: p.name.split(' ')[0] }); }); } catch (e) {}
@@ -4360,7 +4360,7 @@ const L = (function () {
       }
       h += '</div></div>';
     }
-    h += '</div><p class="note">Die ' + (ord.length === 8 ? 'acht ' : 'vier ') + (car ? 'bestplatzierten' : 'stärksten') + ' Spieler im Feld sind golden markiert' + (myN && t.players.some((p, i) => cmp(i)) ? ', Spieler aus deinem Land (' + CN[myN] + ') blau' : '') + '. Bei gespielten Matches steht hinter dem Namen der Average aus genau diesem Match (Ø), bei noch offenen die Grundstärke des Gegners' + (car ? ', davor der Platz in der Weltrangliste' : '') + '.' + (t.seeds ? ' Die 16 Besten der Weltrangliste sind gesetzt und steigen erst in der Runde der letzten 32 ein; verlieren sie dort, zählt ihr Preisgeld nicht für die Ranglisten.' : '') + (t.qual ? ' Wer beide Quali-Runden gewinnt, steht im Hauptfeld.' : t.wc ? ' Im World Cup spielen zwei Spieler je Land im Doppel und wechseln sich nach jeder Aufnahme ab. Es gibt kein Preisgeld und keine Ranglistenpunkte.' : car && t.prize && t.gr ? ' Gruppenspiele bringen 2 Punkte je Sieg, bei Gleichstand zählt die Leg-Differenz; die ersten ' + t.gr.adv + ' kommen weiter. Preisgeld: Gruppenvierter ' + gbp(t.prize[0]) + ' · Gruppendritter ' + gbp(t.prize[1]) + ' · ' + t.prize.slice(2).map(gbp).join(' · ') + ', dazu ' + gbp(t.bonus) + ' für jeden Gruppensieger.' : car && t.prize ? ' Preisgeld nach Runde: ' + t.prize.map(gbp).join(' · ') + '.' : '') + '</p>';
+    h += '</div><p class="note">Die ' + (ord.length === 8 ? 'acht ' : 'vier ') + (car ? 'bestplatzierten' : 'stärksten') + ' Spieler im Feld sind golden markiert' + (myN && t.players.some((p, i) => cmp(i)) ? ', Spieler aus deinem Land (' + CN[myN] + ') blau' : '') + '. Bei gespielten Matches steht hinter dem Namen der Average aus genau diesem Match (Ø), bei noch offenen die Grundstärke des Gegners' + (car ? ', davor der Platz in der Weltrangliste' : '') + '.' + (t.seeds ? ' Die 16 Besten der Weltrangliste sind gesetzt und steigen erst in der Runde der letzten 32 ein; verlieren sie dort, zählt ihr Preisgeld nicht für die Ranglisten.' : '') + (t.qual ? ' Wer beide Quali-Runden gewinnt, steht im Hauptfeld.' : t.wc ? ' Im World Cup spielen zwei Spieler je Land im Doppel und wechseln sich nach jeder Aufnahme ab. Es gibt kein Preisgeld und keine Ranglistenpunkte.' : car && t.prize && t.gr ? ' Gruppenspiele bringen 2 Punkte je Sieg, bei Gleichstand zählt die Leg-Differenz; die ersten ' + t.gr.adv + ' kommen weiter. Preisgeld: Gruppenvierter ' + gbp(t.prize[0]) + ' · Gruppendritter ' + gbp(t.prize[1]) + ' · ' + t.prize.slice(2).map(gbp).join(' · ') + ', dazu ' + gbp(t.bonus) + ' für jeden Gruppensieger.' : t.clx === 1 ? ' Champions League: £1.000 für jeden Sieg, Punkte 3:0 = 5, 3:1 = 4, 3:2 = 3, 2:3 = 2, 1:3 = 1.' : t.clx === 2 ? ' Die Sieger ziehen in die Endrunde ein, die Verlierer bekommen £10.000.' : car && t.prize ? ' Preisgeld nach Runde: ' + t.prize.map(gbp).join(' · ') + '.' : '') + '</p>';
     if (!car) h += '<div class="cta"><button class="btn dng" data-a="tAbort">Turnier verwerfen</button></div>';
     return h + '</section></main>' + (function () { const arch = S.tv === 'arch' || S.tv === 'side', on = arch && (S.tt || 'm') === 'm' ? 'b' : S.tt || 'm', T = (arch ? [] : [['m', '🎯', 'Match']]).concat([['f', '👥', 'Teilnehmer'], ['b', '🌳', 'Turnierbaum']]); return '<nav class="cnav" aria-label="Turnier">' + T.map(x => '<button data-a="tTab" data-t="' + x[0] + '" class="' + (on === x[0] ? 'on' : '') + '"><i>' + x[1] + '</i><span>' + x[2] + '</span></button>').join('') + '</nav>'; })();
   }
