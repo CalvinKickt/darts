@@ -3541,7 +3541,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v106</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v107</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4801,7 +4801,14 @@ const L = (function () {
     setTimeout(() => { if (!document.body.contains(el)) return; m.scrollTop += el.getBoundingClientRect().top - m.getBoundingClientRect().top - off; }, 30); }
   function rkVis() { const b = document.querySelector('.rkme'), r = document.querySelector('table.rank tr.me'); if (!b) return; if (!r) { b.classList.add('hid'); return; } const R = r.getBoundingClientRect(); b.classList.toggle('hid', R.top >= 60 && R.bottom <= innerHeight - 90); }
   function brStk() { const n = document.querySelector('.brnav'); if (!n) return; const m = n.closest('main') || document.scrollingElement; const top = m === document.scrollingElement ? 0 : m.getBoundingClientRect().top; n.classList.toggle('stk', m.scrollTop > 80 && n.getBoundingClientRect().top - top <= 12); }
-  document.addEventListener('scroll', () => { brStk(); rkVis(); }, true);
+  function brEl() { const L = [...document.querySelectorAll('main .bm .me')].map(x => x.closest('.bm')).filter(x => x && x.offsetParent); const nx = [...document.querySelectorAll('main .bm.next')].find(x => x.offsetParent); return nx || L[L.length - 1] || null; }
+  function brVis() { /* „Zu mir“ im Turnierbaum: nur zeigen, wenn das eigene Match nicht im Bild ist */
+    let b = document.getElementById('brme'); const el = S.modal ? null : brEl();
+    if (!el) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'brme'; b.className = 'rkme'; b.dataset.a = 'brGo'; b.setAttribute('aria-label', 'Zu meinem Match'); b.textContent = '↓ Zu mir'; document.body.appendChild(b); }
+    const R = el.getBoundingClientRect(), up = R.bottom < 60; b.textContent = up ? '↑ Zu mir' : '↓ Zu mir'; b.classList.toggle('hid', R.top >= 60 && R.bottom <= innerHeight - 70);
+  }
+  document.addEventListener('scroll', () => { brStk(); rkVis(); brVis(); }, true);
   function render() {
     const _k = () => { const d = document.querySelector('.ov .dlg'); if (!d) return ''; const h = d.querySelector('.pfh b'); return (d.className || '') + '|' + (h ? h.textContent.slice(0, 60) : ''); };
     const _k0 = _k(), _sv = [...document.querySelectorAll('.ov, .ov .dlg')].map(e => e.scrollTop);
@@ -4809,7 +4816,7 @@ const L = (function () {
     try { const c3 = typeof curCar === 'function' && curCar(); if (c3 && plFix(c3)) { if (c3.duo && typeof saveDuo === 'function') saveDuo(); saveData(); } } catch (er) {}
     try { const c2 = typeof curCar === 'function' && curCar(); if (c2 && (!S.g || S.g.over || !S.g.tour) && !(typeof db !== 'undefined' && db && !S.ds) && clFix(c2)) { if (c2.duo && typeof saveDuo === 'function') saveDuo(); saveData(); } } catch (er) {}
     try { const c1 = curCar(); if (S.view === 'career' && S.cv !== 'slots' && c1 && !S.modal && (!S.g || S.g.over) && autoRun(c1)) saveData(); } catch (er) {}
-    const _ul = liveApply(); try { render0(); } finally { _ul(); } brStk(); fitTiles(); brMe(); pgTop();
+    const _ul = liveApply(); try { render0(); } finally { _ul(); } brStk(); fitTiles(); brMe(); pgTop(); setTimeout(brVis, 60);
     if (_k0 && _k() === _k0) [...document.querySelectorAll('.ov, .ov .dlg')].forEach((e, i) => { if (_sv[i]) e.scrollTop = _sv[i]; });
   }
   function render0() {
@@ -5012,6 +5019,7 @@ const L = (function () {
     sideSt(d) { const c = curCar(), n = +d.n; if (!c || !c.tour) return; if (n === c.tour.stf) S.tv = 'career'; else { const i = (c.sideA || []).findIndex(x => x.s === n); if (i < 0) return; S.tv = 'side'; S.sideI = i; } render(); },
     plTab() { S.modal = { t: 'pltab' }; render(); },
     clTab() { S.modal = { t: 'cltab' }; render(); },
+    brGo() { const el = brEl(); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     clMe() { setTimeout(() => { const d = document.querySelector('.dlg'), r = d && d.querySelector('.cltab tr.me'); if (!r) return; d.scrollTo({ top: Math.max(0, r.getBoundingClientRect().top - d.getBoundingClientRect().top + d.scrollTop - d.clientHeight / 2 + r.offsetHeight / 2), behavior: 'smooth' }); }, 60); },
     fmtOpen(d) { S.modal = { t: 'fmt', i: +d.i }; render(); },
     fmtSet(ds) { const c = curCar(), m = S.modal, e = m && EVENTS[m.i]; if (!c || !e) return; const o = JSON.parse(JSON.stringify(fmtOf(c, e))), k = ds.k, j = +ds.j, d = +ds.d;
