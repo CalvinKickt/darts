@@ -732,6 +732,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .rkw{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin:14px 0 4px;border-radius:14px}.rkw>svg.rkc{margin:0;max-width:none!important}
 .plres{margin:8px 0 12px;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}.plres>span{display:block;font:700 12px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-bottom:4px}.plres div{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:4px 0}.plres div b:last-child{text-align:right}.plres b{font-weight:500}.plres b.w{font-weight:800;color:var(--ac)}.plres i{font-style:normal;font:700 15px var(--num)}
 .brnav .brzm{flex:none;padding:8px 14px;min-height:0;font-size:14px;border-radius:999px;border:1px solid var(--ac);color:var(--ac);background:transparent;white-space:nowrap}@media (max-width:640px){.brnav .brzm{padding:6px 10px;font-size:12px}}
+.tavt td:nth-child(2){text-align:left}.tavt td small{display:block;color:var(--mu);font-size:11px}.tavt tr.me td{background:rgba(52,211,153,.14);color:var(--ac)}.tavt tr.me td small{color:inherit;opacity:.75}.chips .tavb{margin-left:auto}
 </style>
 </head>
 <body>
@@ -3350,6 +3351,22 @@ const L = (function () {
       if (A[0][3] !== B[0][3]) return ga === 0 ? A[0][3] - B[0][3] : num(a) - num(b) || A[0][3] - B[0][3];
       return (B[0][2] || 0) - (A[0][2] || 0) || A[1] - B[1]; }).map(x => x[0]);
   }
+  function vTAvg() { /* die zehn höchsten Match-Averages dieses Turniers (bei Players Championships nur die angezeigte Staffel) */
+    const t = S._tavT; if (!t) return '';
+    const c = curCar(), mine = p => (c && S.tv === 'career' ? isMine(c, p) : p && !p.bot), L = [];
+    (t.rounds || []).forEach((R, r) => (R || []).forEach(m => { if (!m || !(m.w >= 0) || !m.v || !m.s) return;
+      [0, 1].forEach(k => { const me = t.players[k ? m.b : m.a], op = t.players[k ? m.a : m.b], a = (m.v[k] || 0) / 10; if (!me || !a) return;
+        L.push({ p: me, op, a, r, s: k ? [m.s[1], m.s[0]] : m.s.slice(), won: (m.w === (k ? m.b : m.a)) }); }); }));
+    L.sort((x, y) => y.a - x.a);
+    const row = (x, i) => '<tr class="' + (mine(x.p) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + (x.p.id && !mine(x.p) ? fl(x.p.id) : '') + esc(x.p.name) + '<small>gegen ' + esc(x.op ? x.op.name : '?') + ' · ' + esc(tRn(t, x.r)) + '</small></td><td class="' + (x.won ? 'good' : 'bad') + '">' + x.s[0] + ':' + x.s[1] + '</td><td><b>' + x.a.toFixed(1) + '</b></td></tr>';
+    let h = '<div class="pf"><div class="pfh"><div><b class="clh">' + esc(t.name) + '</b><small>Die 10 höchsten Match-Averages' + (t.stf ? ' · Staffel ' + t.stf : '') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    if (!L.length) return h + '<p class="note">Noch keine Matches mit Average gespielt.</p></div>';
+    h += '<table class="rtab tavt"><tr><th>#</th><th>Spieler</th><th>Erg.</th><th>Ø</th></tr>' + L.slice(0, 10).map(row).join('');
+    const bi = L.findIndex(x => mine(x.p));
+    if (bi >= 10) h += '<tr class="cutr"><td colspan="4">… dein bestes Match</td></tr>' + row(L[bi], bi);
+    h += '</table><p class="note">' + L.length + ' Einzelleistungen' + (bi >= 0 ? ' · dein bestes Match: Platz ' + (bi + 1) : '') + '. Jedes Match zählt für beide Spieler einzeln.</p>';
+    return h + '</div>';
+  }
   function startEvent(c) { const evF = EVENTS[c.idx]; return fmtWith(c, evF, () => startEvent1(c)); }
   function startEvent1(c) {
     const idx = c.idx, ev = EVENTS[idx], k = par(c);
@@ -3542,7 +3559,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v109</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v110</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4325,7 +4342,9 @@ const L = (function () {
     let h = '<header class="top"><button class="ic" data-a="go" data-keep="1" data-v="' + (car ? 'career' : 'home') + '" aria-label="Zurück">‹</button>' + (car && evOfName(t.name) >= 0 ? '<span class="evh">' + evLogo(EVENTS[evOfName(t.name)]) + '</span>' : '') + '<h1>' + esc(t.name) + '</h1></header><main class="page tt-' + (isA && (S.tt || 'm') === 'm' ? 'b' : S.tt || 'm') + (BA ? ' ba' : '') + '">';
     { /* Staffeln der Players Championship: eigene und parallele, jederzeit umschaltbar */
       const cs9 = S.tv === 'career' && cc && cc.tour === t && cc.sideA && cc.sideA.length && t.stf ? [t.stf].concat(cc.sideA.map(x => x.s)).filter(Boolean).sort() : null, stfs = t.stfs || cs9, my = t.myStf || (cs9 ? t.stf : 0);
-      if (stfs && stfs.length > 1) h += '<div class="chips stc top">' + stfs.map(n => '<button class="chip ' + (n === t.stf ? 'on' : '') + '" data-a="' + (S.tv === 'arch' ? 'archSt' : 'sideSt') + '" data-n="' + n + '">Staffel ' + n + (n === my ? ' · deine' : '') + '</button>').join('') + '</div>';
+      S._tavT = t; const avB = '<button class="chip tavb" data-a="tAvg">📈 Top-Averages</button>';
+      if (stfs && stfs.length > 1) h += '<div class="chips stc top">' + stfs.map(n => '<button class="chip ' + (n === t.stf ? 'on' : '') + '" data-a="' + (S.tv === 'arch' ? 'archSt' : 'sideSt') + '" data-n="' + n + '">Staffel ' + n + (n === my ? ' · deine' : '') + '</button>').join('') + avB + '</div>';
+      else if (t.rounds && t.rounds.some(R => R.some(m => m && m.v))) h += '<div class="chips stc top">' + avB + '</div>';
     }
     h += '<section class="cs s-m">';
     if (BA) {
@@ -4750,6 +4769,7 @@ const L = (function () {
     if (m.t === 'prk') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPRank(m.id, m.l, m.m) + '</div></div>';
     if (m.t === 'pmoney') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPMoney(m.id, m.tab) + '</div></div>';
     if (m.t === 'fmt') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vFmt(m) + '</div></div>';
+    if (m.t === 'tavg') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vTAvg() + '</div></div>';
     if (m.t === 'cltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vCLTab() + '</div></div>';
     if (m.t === 'pltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPLTab() + '</div></div>';
     if (m.t === 'cprize') return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true">' + vCPrize(m.i) + '</div></div>';
@@ -5019,6 +5039,7 @@ const L = (function () {
     sideSt(d) { const c = curCar(), n = +d.n; if (!c || !c.tour) return; if (n === c.tour.stf) S.tv = 'career'; else { const i = (c.sideA || []).findIndex(x => x.s === n); if (i < 0) return; S.tv = 'side'; S.sideI = i; } render(); },
     plTab() { S.modal = { t: 'pltab' }; render(); },
     clTab() { S.modal = { t: 'cltab' }; render(); },
+    tAvg() { S.modal = { t: 'tavg' }; render(); },
     brGo() { const el = brEl(); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
     clMe() { setTimeout(() => { const d = document.querySelector('.dlg'), r = d && d.querySelector('.cltab tr.me'); if (!r) return; d.scrollTo({ top: Math.max(0, r.getBoundingClientRect().top - d.getBoundingClientRect().top + d.scrollTop - d.clientHeight / 2 + r.offsetHeight / 2), behavior: 'smooth' }); }, 60); },
     fmtOpen(d) { S.modal = { t: 'fmt', i: +d.i }; render(); },
