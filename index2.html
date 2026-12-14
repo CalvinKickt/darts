@@ -730,6 +730,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .qic sub{font-size:9px;vertical-align:baseline;margin-left:1px;opacity:.8}.qic.fown{box-shadow:inset 0 0 0 2px #f5c542;color:#f5c542}.fmtt td:first-child{text-align:left}.fmtt td small{color:var(--mu);font-size:11px}.fmtt tr.win td{color:#f5c542}.fst{display:inline-flex;align-items:center;gap:10px}.fst .ic{width:34px;height:34px;font-size:18px}.fst b{min-width:26px;text-align:center;font-size:18px}.fst b.chg{color:#f5c542}.fsr{display:flex;justify-content:space-between;align-items:center;margin:12px 0;padding:8px 14px;border:1px solid var(--ln);border-radius:12px}.gdlg .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .cltab tr.me td{background:rgba(52,211,153,.14);color:var(--ac)!important;font-weight:700}.cltab tr.mate td{background:rgba(251,146,60,.13);color:#fb923c!important;font-weight:700}.cltab tr.me small,.cltab tr.mate small{color:inherit;opacity:.75}.clme{position:sticky;float:right;bottom:12px;margin-top:-44px}.ov{z-index:25}
 @media (max-width:640px){.slot{padding:12px 14px;gap:5px;border-radius:16px}.slot>span{font-size:10px;letter-spacing:.08em;line-height:1.3}.slot>b{font-size:21px;line-height:1.05}.slot>b .flag,.slot>b img{transform:scale(.85)}.slot .sst{grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:5px}.slot .sst div{padding:5px 8px;border-radius:8px}.slot .sst b{font-size:17px}.slot .sst i{font-size:9px;letter-spacing:.03em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot>small{font-size:12px;margin-bottom:2px}.slot>.row{padding-top:4px;gap:8px}.slot .row .btn{padding:9px 10px;font-size:14px;min-height:0;line-height:1.15}.slot.empty{padding:8px 14px!important;border-radius:14px}.slot.empty b{font-size:16px!important}.slot.empty em{padding:5px 14px;margin-top:0;font-size:14px}.slots{gap:8px}}
+.slotinfo{margin-top:18px;font-size:14px;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -3508,7 +3509,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v100</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v101</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4376,7 +4377,7 @@ const L = (function () {
     return h + '</section></main>' + (function () { const arch = S.tv === 'arch' || S.tv === 'side', on = arch && (S.tt || 'm') === 'm' ? 'b' : S.tt || 'm', T = (arch ? [] : [['m', '🎯', 'Match']]).concat([['f', '👥', 'Teilnehmer'], ['b', '🌳', 'Turnierbaum']]); return '<nav class="cnav" aria-label="Turnier">' + T.map(x => '<button data-a="tTab" data-t="' + x[0] + '" class="' + (on === x[0] ? 'on' : '') + '"><i>' + x[1] + '</i><span>' + x[2] + '</span></button>').join('') + '</nav>'; })();
   }
   function vSlots() {
-    let h = '<header class="top"><button class="ic" data-a="go" data-v="home" aria-label="Zurück">‹</button><h1>Karrieren</h1></header><main class="page"><p class="lead">Fünf Speicherplätze, jeder mit eigener Weltrangliste und eigenen Gegnern, dazu zwei Plätze für gemeinsame Mehrspieler-Karrieren.</p><div class="slots">' + duoCard();
+    let h = '<header class="top"><button class="ic" data-a="go" data-v="home" aria-label="Zurück">‹</button><h1>Karrieren</h1></header><main class="page"><div class="slots">' + duoCard();
     S.data.careers.forEach((c, i) => {
       if (!c) { h += '<button class="slot empty" data-a="cOpen" data-i="' + i + '"><span>Slot ' + (i + 1) + '</span><b>Leer</b><small>Neue Karriere starten</small><em>+ Neu</em></button>'; return; }
       const ev = EVENTS[c.idx];
@@ -4384,7 +4385,7 @@ const L = (function () {
         '<div class="sst"><div><b>' + myRank(c) + '.</b><i>Weltrangliste</i></div><div><b>' + gbp(oom(c.me)) + '</b><i>Preisgeld</i></div><div><b>' + c.season + '</b><i>Saison</i></div><div><b>' + (c.titles + c.majors) + '</b><i>Titel</i></div></div>' +
         '<small>' + (c.tour ? 'Läuft: ' : 'Als Nächstes: ') + ev.name + '</small><div class="row"><button class="btn pri" data-a="cOpen" data-i="' + i + '">Weiterspielen</button><button class="btn dng" data-a="cDel" data-i="' + i + '">Löschen</button></div></div>';
     });
-    return h + '</div></main>';
+    return h + '</div><p class="lead slotinfo">Fünf Speicherplätze, jeder mit eigener Weltrangliste und eigenen Gegnern, dazu zwei Plätze für gemeinsame Mehrspieler-Karrieren.</p></main>';
   }
   /* Live-Rangliste: solange ein Turnier läuft, zählt für jeden Teilnehmer das Preisgeld mit, das er bereits sicher hat.
      Die Werte werden nur für die Anzeige eingesetzt und danach wieder zurückgenommen. */
