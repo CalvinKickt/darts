@@ -733,6 +733,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .plres{margin:8px 0 12px;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}.plres>span{display:block;font:700 12px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-bottom:4px}.plres div{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:4px 0}.plres div b:last-child{text-align:right}.plres b{font-weight:500}.plres b.w{font-weight:800;color:var(--ac)}.plres i{font-style:normal;font:700 15px var(--num)}
 .brnav .brzm{flex:none;padding:8px 14px;min-height:0;font-size:14px;border-radius:999px;border:1px solid var(--ac);color:var(--ac);background:transparent;white-space:nowrap}@media (max-width:640px){.brnav .brzm{padding:6px 10px;font-size:12px}}
 .tavt td:nth-child(2){text-align:left}.tavt td small{display:block;color:var(--mu);font-size:11px}.tavt tr.me td{background:rgba(52,211,153,.14);color:var(--ac)}.tavt tr.me td small{color:inherit;opacity:.75}.chips .tavb{margin-left:auto}
+.ptsh{margin:16px 0 8px;text-align:left}.ptsg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ptsg div{border-radius:10px;padding:7px 4px;text-align:center;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.35)}.ptsg div.l{background:rgba(248,113,113,.10);border-color:rgba(248,113,113,.32)}.ptsg b{display:block;font:700 18px/1.15 var(--num)}.ptsg span{font-size:12px;color:var(--mu)}.ptsg div.w b{color:var(--ac)}.ptsg div.l b{color:var(--rd)}
 </style>
 </head>
 <body>
@@ -3346,7 +3347,7 @@ const L = (function () {
     if (pz && e.t !== 'clp' && e.t !== 'cl' && !isPL(e)) rows.push('<tr class="win"><td>Sieger</td><td>1</td><td></td><td><b>' + gb(pz[pz.length - 1]) + '</b></td></tr>');
     let h = '<div class="pf"><div class="pfh"><div><b class="clh">' + evLogo(e) + esc(e.name) + '</b><small>Turnierformat · Spiellänge ' + (LEN[c.len] || 'Kurz') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
     h += '<table class="rtab fmtt"><tr><th>Runde</th><th>Spieler</th><th>Format</th><th>' + (e.t === 'pl' ? 'Punkte' : 'Preisgeld*') + '</th></tr>' + rows.join('') + '</table>';
-    h += e.t === 'pl' ? '<p class="note">Ein Match pro Spieler und Spieltag, jeder spielt einmal gegen jeden. Punkte: 4:0 = 7, 4:1 = 6, 4:2 = 5, 4:3 = 4, 3:4 = 3, 2:4 = 2, 1:4 = 1, 0:4 = 0. Halbfinale und Finale gibt es erst beim Premier League Finale.</p>' : '<p class="note">* Preisgeld für das Ausscheiden in dieser Runde.' + (e.t === 'gs' || e.t === 'wc' ? ' Die ersten Zeilen sind die Gruppenspiele.' : '') + '</p>';
+    h += e.t === 'pl' ? '<h2 class="ptsh">Punkte je Ergebnis</h2><div class="ptsg">' + [[4, 0, 7], [4, 1, 6], [4, 2, 5], [4, 3, 4], [3, 4, 3], [2, 4, 2], [1, 4, 1], [0, 4, 0]].map(x => '<div class="' + (x[0] > x[1] ? 'w' : 'l') + '"><b>' + x[0] + ':' + x[1] + '</b><span>' + x[2] + (x[2] === 1 ? ' Punkt' : ' Punkte') + '</span></div>').join('') + '</div><p class="note">Jeder spielt einmal gegen jeden. Halbfinale und Finale erst beim Premier League Finale.</p>' : '<p class="note">* Preisgeld für das Ausscheiden in dieser Runde.' + (e.t === 'gs' || e.t === 'wc' ? ' Die ersten Zeilen sind die Gruppenspiele.' : '') + '</p>';
     return h + '<div class="row"><button class="btn pri" data-a="mNo">Schließen</button></div></div>';
   }
 
@@ -3567,7 +3568,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v115</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v116</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
