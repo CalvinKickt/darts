@@ -3228,6 +3228,13 @@ const L = (function () {
   }
   function clFix(c) { /* Spielstände von vor der Champions League: verpasste (oder simulierte) Termine dieser Saison zum Nachspielen vormerken */
     if (!c || !c.results || !c.pros) return false; let ch = false;
+    try { const C = c.cl; if (C && C.s === c.season && !C.lgf && C.md) { /* ältere Spieltage: Ergebnisse aller Matches ins Spielprotokoll */
+      C.lgf = 1; ch = true; const lg = c.log || (c.log = []), has = new Set(lg.map(x => x[0] + '|' + x[1] + '|' + x[3] + '|' + x[4]));
+      EVENTS.forEach((e, idx) => { if (e.t !== 'cl') return; const L0 = C.md[(e.n || 1) - 1]; if (!L0) return;
+        L0.forEach(x => { const pa = pnum(C.ids[x[0]]), pb = pnum(C.ids[x[1]]); if (has.has(c.season + '|' + idx + '|' + pa + '|' + pb) || has.has(c.season + '|' + idx + '|' + pb + '|' + pa)) return;
+          lg.push([c.season, idx, 0, pa, pb, x[2], x[3], x[2] > x[3] ? 0 : 1, 0, 0]); }); });
+      const now = c.season * NSLOT + Math.min(cqBase(c), NSLOT);
+      c.log = lg.map((x, i) => [x, i]).sort((A, B) => (A[0][0] * NSLOT + A[0][1]) - (B[0][0] * NSLOT + B[0][1]) || A[1] - B[1]).map(z => z[0]).filter(x => x[0] * NSLOT + x[1] > now - 14); } } catch (er) {}
     const base = cqBase(c), Q = c.cq || { list: [] }, add = [];
     for (let i = 0; i < Math.min(base, NSLOT); i++) {
       const e = EVENTS[i], r = c.results[i]; if (!isCLA(e) || !r || Q.list.indexOf(i) >= 0) continue;
@@ -3559,7 +3566,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v111</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v112</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
