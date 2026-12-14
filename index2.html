@@ -731,6 +731,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .slotinfo{margin-top:18px;font-size:14px;color:var(--mu)}
 .rkw{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin:14px 0 4px;border-radius:14px}.rkw>svg.rkc{margin:0;max-width:none!important}
 .plres{margin:8px 0 12px;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}.plres>span{display:block;font:700 12px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-bottom:4px}.plres div{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:4px 0}.plres div b:last-child{text-align:right}.plres b{font-weight:500}.plres b.w{font-weight:800;color:var(--ac)}.plres i{font-style:normal;font:700 15px var(--num)}
+.brnav .brzm{flex:none;padding:8px 14px;min-height:0;font-size:14px;border-radius:999px;border:1px solid var(--ac);color:var(--ac);background:transparent;white-space:nowrap}@media (max-width:640px){.brnav .brzm{padding:6px 10px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -3541,7 +3542,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v107</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v108</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4382,7 +4383,7 @@ const L = (function () {
     }
     try { const fx = fixable(t); if (fx) { const P = t.players, M = t.rounds[fx.r][fx.m]; h += '<div class="fixr"><span>Dein letztes Match: <b>' + esc(P[M.a].name) + ' ' + M.s[0] + ':' + M.s[1] + ' ' + esc(P[M.b].name) + '</b></span><button class="btn sm" data-a="fixOpen" data-r="' + fx.r + '" data-m="' + fx.m + '">✎ Ergebnis korrigieren</button></div>'; } } catch (er) {}
     if (nR > cols) {
-      h += '<div class="brnav"><button class="ic" data-a="brNav" data-d="-1"' + (w0 <= md ? ' disabled' : '') + ' aria-label="Frühere Runde">‹</button><div class="brdots">';
+      h += '<div class="brnav"><button class="ic" data-a="brNav" data-d="-1"' + (w0 <= md ? ' disabled' : '') + ' aria-label="Frühere Runde">‹</button><button class="btn brzm" data-a="brGo" aria-label="Zu meinem Match" style="display:none">↓ Zu mir</button><div class="brdots">';
       for (let r = md; r < total; r++) h += '<button class="' + (r >= w0 && r < w1 ? 'on' : '') + '" data-a="brNav" data-to="' + r + '">' + rn(r) + '</button>';
       h += '</div><button class="ic" data-a="brNav" data-d="1"' + (w0 >= wMax ? ' disabled' : '') + ' aria-label="Nächste Runde">›</button><button class="ic brup" data-a="brUp" aria-label="Nach oben">↑</button></div>';
     }
@@ -4803,10 +4804,9 @@ const L = (function () {
   function brStk() { const n = document.querySelector('.brnav'); if (!n) return; const m = n.closest('main') || document.scrollingElement; const top = m === document.scrollingElement ? 0 : m.getBoundingClientRect().top; n.classList.toggle('stk', m.scrollTop > 80 && n.getBoundingClientRect().top - top <= 12); }
   function brEl() { const L = [...document.querySelectorAll('main .bm .me')].map(x => x.closest('.bm')).filter(x => x && x.offsetParent); const nx = [...document.querySelectorAll('main .bm.next')].find(x => x.offsetParent); return nx || L[L.length - 1] || null; }
   function brVis() { /* „Zu mir“ im Turnierbaum: nur zeigen, wenn das eigene Match nicht im Bild ist */
-    let b = document.getElementById('brme'); const el = S.modal ? null : brEl();
-    if (!el) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('button'); b.id = 'brme'; b.className = 'rkme'; b.dataset.a = 'brGo'; b.setAttribute('aria-label', 'Zu meinem Match'); b.textContent = '↓ Zu mir'; document.body.appendChild(b); }
-    const R = el.getBoundingClientRect(), up = R.bottom < 60; b.textContent = up ? '↑ Zu mir' : '↓ Zu mir'; b.classList.toggle('hid', R.top >= 60 && R.bottom <= innerHeight - 70);
+    const b = document.querySelector('.brnav .brzm'); if (!b) return; const el = brEl();
+    if (!el) { b.style.display = 'none'; return; } b.style.display = '';
+    const R = el.getBoundingClientRect(); b.textContent = R.bottom < 120 ? '↑ Zu mir' : '↓ Zu mir';
   }
   document.addEventListener('scroll', () => { brStk(); rkVis(); brVis(); }, true);
   function render() {
