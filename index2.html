@@ -3566,7 +3566,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v112</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v113</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4623,7 +4623,7 @@ const L = (function () {
     const ms = mine.map(view), W = ms.filter(m => m.won).length, RO = rankBy(c, oom), RP = rankBy(c, q => protour(c, q)), ro = RO.findIndex(x => x.p === p) + 1, rp = RP.findIndex(x => x.p === p) + 1;
     const titles = ms.filter(m => m.won && m.x[2] < 100 && (EVENTS[m.x[1]] || {}).t !== 'pl' && m.x[2] === tot(EVENTS[m.x[1]]) - 1).length, safe = c.season - p.cs < 1, A = L.agg(carGames(c).filter(gm => !(gm.cfg && gm.cfg.din)))[p.id];
     const str = p.me ? (A && A.x.darts ? (A.x.points / A.x.darts * 3).toFixed(1) : '–') : p.sk.toFixed(1), nat = p.me ? p.c : natOf(p.id);
-    let h = '<div class="pf"><div class="pfh"><span class="pff">' + flag(nat) + '</span><div><b>' + esc(p.name) + '</b><small>' + (nat ? CN[nat] : 'Ohne Nationalität') + (p.me ? ' · Du' : '') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    let h = '<div class="pf"><div class="pfh"><span class="pff">' + flag(nat) + '</span><div><b>' + esc(p.name) + '</b><small>' + (nat ? CN[nat] : 'Ohne Nationalität') + (p.me ? ' · Du' : '') + '</small></div>' + (S.modal && S.modal.back ? '<button class="ic" data-a="pBack" aria-label="Zurück" title="Zurück">←</button>' : '') + '<button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
     h += '<div class="tiles"><div class="tile clk tsel" data-a="pRk" data-id="' + p.id + '" data-l="w"><b>' + ro + '.</b><span>Weltrangliste ›</span></div><div class="tile clk tsel" data-a="pRk" data-id="' + p.id + '" data-l="p"><b>' + rp + '.</b><span>ProTour-Rangliste ›</span></div>' + (p.me ? '<div class="tile clk tsel" data-a="pAvg" data-m="t"><b>' + str + '</b><span>Dein Average ›</span></div>' : tile('Average (Stärke)', str)) + tile('Preisgeld, 2 Saisons', gbp(oom(p))) + tile('Tour Card', safe ? 'bis Saison ' + (p.cs + 1) : ro <= 64 ? 'Top 64' : 'in Gefahr') + tile('Turniersiege zuletzt', titles) + '</div>';
     if (!c.dfm && !p.me && S.ds) { /* Stärke wurde schon vor dieser Version geändert: Bestwerte einmalig zurücksetzen */
       const tp = c.pros.reduce((a, b) => (b.sk > a.sk ? b : a), c.pros[0]), tn = pnum(tp.id), tv = (c.log || []).filter(x => (x[3] === tn && x[8] > 0) || (x[4] === tn && x[9] > 0)).map(x => (x[3] === tn ? x[8] : x[9]) / 10);
@@ -4994,7 +4994,8 @@ const L = (function () {
       startGame(clone(g.cfg), ps);
     },
     statP(d) { S.statP = d.id; render(); },
-    prof(d) { S.modal = { t: 'prof', id: d.id }; render(); },
+    prof(d) { const o = S.modal, bk = o && o.t !== 'prof' ? { m: o, sv: [...document.querySelectorAll('.ov, .ov .dlg')].map(e => e.scrollTop) } : o && o.back; S.modal = { t: 'prof', id: d.id, back: bk || null }; render(); },
+    pBack() { const b = S.modal && S.modal.back; if (!b) { S.modal = null; render(); return; } S.modal = b.m; render(); const f = () => [...document.querySelectorAll('.ov, .ov .dlg')].forEach((e, i) => { if (b.sv[i]) e.scrollTop = b.sv[i]; }); f(); requestAnimationFrame(f); },
     ovClose() {},
     addBot(d) {
       const s = S.setup; if (s.sel.length >= 8) return;
