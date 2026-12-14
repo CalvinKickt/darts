@@ -730,6 +730,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 @media (max-width:640px){.slot{padding:12px 14px;gap:5px;border-radius:16px}.slot>span{font-size:10px;letter-spacing:.08em;line-height:1.3}.slot>b{font-size:21px;line-height:1.05}.slot>b .flag,.slot>b img{transform:scale(.85)}.slot .sst{grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:5px}.slot .sst div{padding:5px 8px;border-radius:8px}.slot .sst b{font-size:17px}.slot .sst i{font-size:9px;letter-spacing:.03em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.slot>small{font-size:12px;margin-bottom:2px}.slot>.row{padding-top:4px;gap:8px}.slot .row .btn{padding:9px 10px;font-size:14px;min-height:0;line-height:1.15}.slot.empty{padding:8px 14px!important;border-radius:14px}.slot.empty b{font-size:16px!important}.slot.empty em{padding:5px 14px;margin-top:0;font-size:14px}.slots{gap:8px}}
 .slotinfo{margin-top:18px;font-size:14px;color:var(--mu)}
 .rkw{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin:14px 0 4px;border-radius:14px}.rkw>svg.rkc{margin:0;max-width:none!important}
+.plres{margin:8px 0 12px;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--pn)}.plres>span{display:block;font:700 12px var(--num);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-bottom:4px}.plres div{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:4px 0}.plres div b:last-child{text-align:right}.plres b{font-weight:500}.plres b.w{font-weight:800;color:var(--ac)}.plres i{font-style:normal;font:700 15px var(--num)}
 </style>
 </head>
 <body>
@@ -2283,8 +2284,8 @@ const L = (function () {
   }
   function roundName(total, r) { if (total === 8) return ['Runde 1', 'Runde 2', 'Letzte 64', 'Letzte 32', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'][r] || 'Runde ' + (r + 1); return { 1: 'Finale', 2: 'Halbfinale', 3: 'Viertelfinale', 4: 'Achtelfinale', 5: 'Letzte 32', 6: 'Runde 1' }[total - r] || 'Runde ' + (r + 1); }
   const evTot = e => (e.uko ? 8 : 0) || ({ pc: 6, mj: 5, gs: 8, wc: 6, pl: 3, plf: 2, cl: 1, clp: 1 }[e.t] || 6), evMd = e => (e.t === 'gs' || e.t === 'wc' ? 3 : 0);
-  const evRn = (e, r) => (e && e.t === 'cl' ? 'Ligaphase' : e && e.t === 'clp' ? 'Playoff-Runde' : r >= 100 ? 'Quali-Runde ' + (r - 99) : r < evMd(e) ? 'Gruppenphase, Spieltag ' + (r + 1) : roundName(evTot(e) - evMd(e), r - evMd(e)));
-  const tRn = (t, r) => (t.clx === 1 || /Champions League – Spieltag/.test(t.name || '') ? 'Spieltag' : t.clx === 2 || /Champions League – Playoffs/.test(t.name || '') ? 'Playoffs' : t.qual ? 'Quali-Runde ' + (r + 1) : t.gr ? (r < t.gr.md ? 'Gruppenphase · Spieltag ' + (r + 1) : roundName(L.tourTotal(t) - t.gr.md, r - t.gr.md)) : roundName(L.tourTotal(t), r));
+  const evRn = (e, r) => (e && e.t === 'pl' && r === 0 ? 'Spieltag ' + (e.n || '') : e && e.t === 'cl' ? 'Ligaphase' : e && e.t === 'clp' ? 'Playoff-Runde' : r >= 100 ? 'Quali-Runde ' + (r - 99) : r < evMd(e) ? 'Gruppenphase, Spieltag ' + (r + 1) : roundName(evTot(e) - evMd(e), r - evMd(e)));
+  const tRn = (t, r) => (t.pl === 1 && t.qk ? 'Spieltag' : t.clx === 1 || /Champions League – Spieltag/.test(t.name || '') ? 'Spieltag' : t.clx === 2 || /Champions League – Playoffs/.test(t.name || '') ? 'Playoffs' : t.qual ? 'Quali-Runde ' + (r + 1) : t.gr ? (r < t.gr.md ? 'Gruppenphase · Spieltag ' + (r + 1) : roundName(L.tourTotal(t) - t.gr.md, r - t.gr.md)) : roundName(L.tourTotal(t), r));
   const evNm = (idx, stf) => (EVENTS[idx] ? EVENTS[idx].name : '?') + (stf ? ' – S' + stf : ''); /* S1/S2: Staffel einer Players Championship */
   const resName = r => r.stn || roundName(r.total, r.stage !== undefined ? r.stage : r.wins);
   const isMine = (c, p) => (p.mem ? p.mem.indexOf(c.me.id) >= 0 : p.id === c.me.id);
@@ -2401,6 +2402,12 @@ const L = (function () {
   function plAward(c, t, ev) { /* Punkte eines Spieltags: Sieger 5, Finalist 3, Halbfinalisten 2 */
     const P = plGet(c, true), st = L.tourStage(t), add = (o, id, v) => { o[id] = (o[id] || 0) + v; };
     if (ev.t === 'plf') { P.champ = t.players[t.champ].id; P.fin = 1; return; }
+    if (t.qk) { /* neues Format: 2 Punkte pro Sieg */
+      const res = []; if (!P.rrf) P.p7 = 1; P.rrf = 1;
+      t.rounds[0].forEach(m => { if (m.w < 0 || !m.s) return; const a = t.players[m.a].id, b = t.players[m.b].id, wa = m.w === m.a;
+        const to = t.legs[0] || 4; add(P.pts, a, plP(m.s[0], m.s[1], to)); add(P.pts, b, plP(m.s[1], m.s[0], to)); add(P.lf, a, m.s[0]); add(P.la, a, m.s[1]); add(P.lf, b, m.s[1]); add(P.la, b, m.s[0]); add(P.mw, wa ? a : b, 1); add(P.ml, wa ? b : a, 1); res.push([a, b, m.s[0], m.s[1]]); });
+      P.n = Math.max(P.n, ev.n || 0); P.last = { n: ev.n, r: res }; return;
+    }
     t.players.forEach((p, i) => { add(P.pts, p.id, [0, 2, 3, 5][st[i]] || 0); if (st[i] === 3) add(P.nw, p.id, 1); });
     t.rounds.forEach(R => R.forEach(m => { if (m.w < 0 || !m.s) return; const a = t.players[m.a].id, b = t.players[m.b].id; add(P.lf, a, m.s[0]); add(P.la, a, m.s[1]); add(P.lf, b, m.s[1]); add(P.la, b, m.s[0]); add(P.mw, m.w === m.a ? a : b, 1); add(P.ml, m.w === m.a ? b : a, 1); }));
     const F = t.rounds[t.rounds.length - 1][0]; P.n = Math.max(P.n, ev.n || 0);
@@ -2411,7 +2418,7 @@ const L = (function () {
     if (ev.t === 'plf') { const T = plTable(c, P).slice(0, 4).map(x => x.p); return { t: L.mkTour({ name: ev.name, players: T.map(tp), order: [0, 3, 1, 2], legs: LEGS[c.len].plf, start: 501, out: 'double', pl: 2 }), field: T }; }
     const F = P.ids.map(id => by[id]).filter(Boolean);
     let order; if (F.length === 8) { if (!P.rr || P.rr.length !== 8) P.rr = shuffle([0, 1, 2, 3, 4, 5, 6, 7]); const r = ((ev.n || 1) - 1) % 7, a = [P.rr[0]]; for (let i = 0; i < 7; i++) a.push(P.rr[1 + (i + r) % 7]); order = []; shuffle([0, 1, 2, 3]).forEach(i => { const pr = [a[i], a[7 - i]]; if (Math.random() < .5) pr.reverse(); order.push(pr[0], pr[1]); }); }
-    return { t: L.mkTour({ name: ev.name, players: F.map(tp), order, legs: LEGS[c.len].pl, start: 501, out: 'double', pl: 1 }), field: F };
+    return { t: L.mkTour({ cl: 'off', name: ev.name, players: F.map(tp), order, legs: [c.len === 'pre' ? 1 : 4], start: 501, out: 'double', pl: 1, qk: 1 }), field: F };
   }
   /* Sicher qualifiziert: Für jeden Spieler X gilt der schlimmste Fall – X verdient bis zum Turnier nichts mehr,
      jeder einzelne Konkurrent könnte jedes Turnier davor gewinnen. Nur wer dann trotzdem in seiner Route drin ist, ist sicher. */
@@ -2528,6 +2535,23 @@ const L = (function () {
     let W = null; try { W = wcTeams(c); } catch (e) {} if (!W || W.teams.length < 16) return true;
     const nt = mkWC(c, ev, W); L.tourAdvance(nt); nt.wcf = 1; c.tour = nt; return true;
   }
+  const plP = (a, b, to) => (a >= to ? 3 + to - b : a); /* 4:0 = 7, 4:1 = 6, 4:2 = 5, 4:3 = 4, 3:4 = 3, 2:4 = 2, 1:4 = 1, 0:4 = 0 */
+  function plFix(c) {
+    const P0 = c && c.pl; if (P0 && P0.rrf && !P0.p7) { P0.p7 = 1; ((P0.last && P0.last.r) || []).forEach(x => { const to = Math.max(x[2], x[3]), w = x[2] > x[3] ? x[0] : x[1]; P0.pts[w] = (P0.pts[w] || 0) - 2; P0.pts[x[0]] = (P0.pts[x[0]] || 0) + plP(x[2], x[3], to); P0.pts[x[1]] = (P0.pts[x[1]] || 0) + plP(x[3], x[2], to); }); return true; }
+    const t = c && c.tour; if (!t || t.pl !== 1 || t.fx4 || !t.rounds || !t.rounds[0]) return false;
+    const to = c.len === 'pre' ? 1 : 4;
+    t.rounds = [t.rounds[0]]; t.qk = 1; t.legs = [to]; t.done = false; delete t.champ; t.cl = 'off'; t.fx4 = 1;
+    t.rounds[0].forEach(m => { if (!(m.w >= 0) || !m.s || Math.max(m.s[0], m.s[1]) >= to) return; const A = t.players[m.a], B = t.players[m.b];
+      if (A.bot && B.bot) { m.w = -1; m.s = null; delete m.v; return; } /* Bot-Matches neu über First to 4 */
+      const wa = m.w === m.a, me = isMine(c, A) ? A : isMine(c, B) ? B : null, op = me === A ? B : A, lo = Math.min(to - 1, wa ? m.s[1] : m.s[0]);
+      let s = wa ? [to, lo] : [lo, to]; if (me && op && /Littler/.test(op.name) && c.season === 5 && !c.duo && ((me === A) === wa)) s = me === A ? [4, 2] : [2, 4]; /* Mirkos Spieltag 1: 4:2 gegen Littler */
+      m.s = s; });
+    try { L.tourAdvance(t); } catch (e) {}
+    let dr = 0; Object.keys(S.res || {}).forEach(k => { const g = S.res[k]; if (g && g.tour && g.tour.k === 'career' && g.tour.r > 0 && !g.over) { delete S.res[k]; dr = 1; } });
+    if (S.g && S.g.tour && S.g.tour.k === 'career' && S.g.tour.r > 0 && !S.g.over) { S.g = null; dr = 1; }
+    if (dr) try { saveCurrent(); } catch (e) {}
+    return true;
+  }
   function legFix(c) {
     const t = c && c.tour; if (!t || t.qual || !Array.isArray(t.legs) || t.ws || t.sets || t.gr) return false;
     const r = t.rounds.length - 1, R = t.rounds[r], need = L.tourCfg ? L.tourCfg(t, r).legs : t.legs[Math.max(0, t.legs.length - (L.tourTotal(t) - r))]; if (!R || typeof need !== 'number') return false;
@@ -2632,7 +2656,7 @@ const L = (function () {
     R.lw += m.lw; R.ll += m.ll; if (m.s) recStats(R, m.s);
     R.st = m.won ? R.st + 1 : 0; R.bs = Math.max(R.bs, R.st);
     rsAdd(R, m);
-    { const ev = EVENTS[m.idx], k = m.r >= 100 ? 'Q' : ev && isCLx(ev) ? '' : ev && m.r < evMd(ev) ? 'G' : ev ? String(evTot(ev) - 1 - m.r) : ''; if (k !== '') { const x = (R.rd || (R.rd = {}))[k] || (R.rd[k] = [0, 0]); x[m.won ? 0 : 1]++; (x[2] || (x[2] = [])).push([m.won ? 1 : 0, m.opp, m.se, m.idx, m.r, m.ork || 0, m.av || 0, m.oav || 0, m.f, m.a, m.stf || 0, m.sets ? 1 : 0]); } }
+    { const ev = EVENTS[m.idx], k = m.r >= 100 ? 'Q' : ev && (isCLx(ev) || ev.t === 'pl') ? '' : ev && m.r < evMd(ev) ? 'G' : ev ? String(evTot(ev) - 1 - m.r) : ''; if (k !== '') { const x = (R.rd || (R.rd = {}))[k] || (R.rd[k] = [0, 0]); x[m.won ? 0 : 1]++; (x[2] || (x[2] = [])).push([m.won ? 1 : 0, m.opp, m.se, m.idx, m.r, m.ork || 0, m.av || 0, m.oav || 0, m.f, m.a, m.stf || 0, m.sets ? 1 : 0]); } }
     const e = [0, m.opp, m.se, m.idx, m.r, m.ork, m.av, m.oav, m.est ? 1 : 0, m.f, m.a, m.stf || 0];
     if (m.ork) { if (m.won && (!R.bw || m.ork < R.bw[5])) R.bw = e; if (!m.won && (!R.wl || m.ork > R.wl[5])) R.wl = e; }
     if (m.av) { if (m.won && (!R.la || m.av < R.la[6])) R.la = e; if (!m.won && (!R.hl || m.av > R.hl[6])) R.hl = e; if (!R.ha || m.av > R.ha[6]) R.ha = e; if (!R.lo || m.av < R.lo[6]) R.lo = e; }
@@ -3517,7 +3541,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v104</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v106</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4061,9 +4085,10 @@ const L = (function () {
     const nm = p => (p.me ? flag(c.me.c) : fl(p.id)) + esc(p.me ? c.pname : p.name);
     let h = '<div class="pf"><div class="pfh"><div><b>Premier League</b><small>Saison ' + c.season + ' · ' + (P.fin ? 'beendet' : P.n ? 'nach Spieltag ' + P.n + ' von 7' : 'noch kein Spieltag gespielt') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
     if (P.champ && by[P.champ]) h += '<div class="plch"><span>Premier-League-Sieger</span><b>🏆 ' + nm(by[P.champ]) + '</b></div>';
+    else if (P.last && P.last.r) h += '<div class="plres"><span>Spieltag ' + P.last.n + '</span>' + P.last.r.map(x => by[x[0]] && by[x[1]] ? '<div><b class="' + (x[2] > x[3] ? 'w' : '') + '">' + nm(by[x[0]]) + '</b><i>' + x[2] + ':' + x[3] + '</i><b class="' + (x[3] > x[2] ? 'w' : '') + '">' + nm(by[x[1]]) + '</b></div>' : '').join('') + '</div>';
     else if (P.last && by[P.last.w] && by[P.last.l]) h += '<p class="note">Spieltag ' + P.last.n + ': Sieger ' + nm(by[P.last.w]) + ', im Finale ' + P.last.s[0] + ':' + P.last.s[1] + ' gegen ' + nm(by[P.last.l]) + '.</p>';
-    h += '<table class="rtab pltab"><tr><th>#</th><th>Spieler</th><th>Abendsiege</th><th>Spiele S:N</th><th>Legs</th><th>Diff.</th><th>Punkte</th></tr>' + T.map((x, i) => '<tr class="' + (i < 4 ? 'po' : '') + (x.p.me ? ' me' : '') + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + '</td><td>' + x.nw + '</td><td>' + x.mw + ':' + x.ml + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>';
-    return h + '<p class="note">Jeder Spieltag ist ein K.-o.-Abend mit allen acht Spielern, im Viertelfinale trifft über die sieben Spieltage jeder einmal auf jeden: Sieger 5 Punkte, Finalist 3, Halbfinalisten 2. Bei Punktgleichheit zählen Abendsiege, dann die Leg-Differenz. Die besten vier (grün) spielen nach sieben Spieltagen das Finale aus. Preisgeld gibt es nicht.</p></div>';
+    h += '<table class="rtab pltab"><tr><th>#</th><th>Spieler</th>' + (P.rrf ? '<th>Sp</th>' : '<th>Abendsiege</th>') + '<th>Spiele S:N</th><th>Legs</th><th>Diff.</th><th>Punkte</th></tr>' + T.map((x, i) => '<tr class="' + (i < 4 ? 'po' : '') + (x.p.me ? ' me' : '') + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + '</td><td>' + (P.rrf ? x.mw + x.ml : x.nw) + '</td><td>' + x.mw + ':' + x.ml + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>';
+    return h + '<p class="note">Jeder spielt einmal gegen jeden: sieben Spieltage mit je einem Match pro Spieler, First to 4. Punkte: 4:0 = 7, 4:1 = 6, 4:2 = 5, 4:3 = 4, 3:4 = 3, 2:4 = 2, 1:4 = 1, 0:4 = 0. Bei Punktgleichheit zählt die Leg-Differenz. Die besten vier (grün) spielen nach sieben Spieltagen das Finale aus. Preisgeld gibt es nicht.</p></div>';
   }
   /* ---------- Turnier-Logos: eigene Embleme je Turnierart (inline SVG) ---------- */
   function evIc(i) { const e = EVENTS[i]; return e ? '<span class="evi">' + evLogo(e) + '</span>' : ''; }
@@ -4306,7 +4331,7 @@ const L = (function () {
       h += '<div class="tact bra"><span><em class="lvd">●</em> ' + (t.watch ? 'Der Abend läuft – du bist nicht dabei' : 'Das Turnier läuft weiter') + '</span><b>' + rn(BA.r) + '</b><small class="archn">' + (BA.ph === 'adv' ? 'Die Sieger rücken vor' : lenTxt(L.tourCfg(t, BA.r))) + '</small><button class="btn" data-a="brSkip">Überspringen</button></div>';
     } else if (t.done) {
       const meWon = t.qk ? (t.rounds[t.qk - 1] || []).some(m => { const p9 = t.players[m.w]; return p9 && p9.id === myPid(); }) : !t.players[t.champ].bot;
-      h += '<div class="tact"><span>' + (t.qual ? (meWon ? 'Qualifiziert für das Hauptfeld!' : 'Qualifikation verpasst') : t.clx ? (meWon ? 'Match gewonnen!' : 'Spieltag beendet') : t.pl === 1 ? (meWon ? 'Spieltag gewonnen!' : 'Spieltag beendet') : meWon ? 'Turniersieg!' : 'Turnier beendet') + '</span><b>' + (t.qual ? '' : '🏆 ') + nm(t.champ) + '</b>' + (t.arch ? '<small class="archn">' + (t.side ? 'Parallele Staffel dieses Turniers' : 'Archiv') + (!t.side && S.archS ? ' · Saison ' + S.archS : '') + (t.cut ? ' · ab Viertelfinale' : '') + ' · Ranglistenplätze zeigen den heutigen Stand</small>' + '' : S.tv === 'next' ? '<small class="archn">Wird verbucht, sobald das laufende Turnier beendet ist.</small>' : car ? '<button class="btn pri" data-a="cFinish">' + (t.qual ? (meWon ? 'Weiter zum Hauptfeld' : 'Weiter') : t.pl ? 'Weiter zur Tabelle' : 'Preisgeld verbuchen und weiter') + '</button>' : '<button class="btn pri" data-a="tClose">Turnier schließen</button>') + '</div>';
+      h += '<div class="tact"><span>' + (t.qual ? (meWon ? 'Qualifiziert für das Hauptfeld!' : 'Qualifikation verpasst') : t.clx ? (meWon ? 'Match gewonnen!' : 'Spieltag beendet') : t.pl === 1 && t.qk ? 'Spieltag beendet' : t.pl === 1 ? (meWon ? 'Spieltag gewonnen!' : 'Spieltag beendet') : meWon ? 'Turniersieg!' : 'Turnier beendet') + '</span><b>' + (t.qual ? '' : '🏆 ') + nm(t.champ) + '</b>' + (t.arch ? '<small class="archn">' + (t.side ? 'Parallele Staffel dieses Turniers' : 'Archiv') + (!t.side && S.archS ? ' · Saison ' + S.archS : '') + (t.cut ? ' · ab Viertelfinale' : '') + ' · Ranglistenplätze zeigen den heutigen Stand</small>' + '' : S.tv === 'next' ? '<small class="archn">Wird verbucht, sobald das laufende Turnier beendet ist.</small>' : car ? '<button class="btn pri" data-a="cFinish">' + (t.qual ? (meWon ? 'Weiter zum Hauptfeld' : 'Weiter') : t.pl ? 'Weiter zur Tabelle' : 'Preisgeld verbuchen und weiter') + '</button>' : '<button class="btn pri" data-a="tClose">Turnier schließen</button>') + '</div>';
     } else if (pend && duoT && !(DV && DV.play)) {
       const M = t.rounds[pend.r] && t.rounds[pend.r][pend.m], kn = M && M.a >= 0 && M.b >= 0;
       h += '<div class="tact"><span>' + rn(pend.r) + '</span><b>Warten auf deinen Mitspieler</b><small>' + (DV && !DV.out ? 'Dein nächster Gegner steht erst fest, wenn auf der anderen Seite des Turnierbaums gespielt ist. Dein Mitspieler muss dort erst seine Runde spielen.' : kn ? nm(M.a) + ' gegen ' + nm(M.b) + ' wird gerade gespielt. Danach geht das Turnier automatisch weiter.' : 'Dein Mitspieler spielt gerade seine Runde. Danach geht das Turnier automatisch weiter.') + '</small>' + liveBtns() + (S.tv === 'career' && cc ? duoNextBtn(cc) : '') + '</div>';
@@ -4477,7 +4502,7 @@ const L = (function () {
         const q = qualify(c, e), inq = q.field.indexOf(myP) >= 0, det = myP !== c.me ? '' : q.lists.filter(li => li.pos).map(li => (li.pos === 99 ? li.sh + ': nicht dabei' : li.sh + ': Platz ' + li.pos + ' (Top ' + li.n + ' nötig)')).join(' · ');
         rt = (i === c.idx ? 'Als Nächstes<br>' : '') + (inq ? (sureQ(c, i) ? '<span class="good">✓ Sicher qualifiziert</span>' : '<span class="good">Aktuell qualifiziert</span>') : e.t === 'et' ? '<span class="am">Nur über die Qualifikation</span>' : '<span class="bad">Noch nicht qualifiziert</span>') + (inq ? '' : '<br><span>' + det + '</span>');
       }
-      const how = e.t === 'cl' ? 'Alle 128 Spieler · ein Match First to ' + clTo(c) + ' · 5/4/3/2/1/0 Punkte · £1.000 pro Sieg' : e.t === 'clp' ? 'Tabellenplatz 17–48: 17 gegen 48, 18 gegen 47 … · Platz 1–16 direkt in der Endrunde' : e.q === 'clf' ? 'Top 16 der Tabelle gesetzt + 16 Playoff-Sieger' : e.t === 'pc' ? 'Offen für alle mit Tour Card' : e.q === 'et' ? 'Top 16 Weltrangliste + 16 ProTour + 16 Qualifikanten' : e.q === 'ec' ? 'Top 32 der European-Tour-Rangliste' : e.q === 'pcf' ? 'Top 32 der Players-Championship-Rangliste' : e.q === 'wm' ? 'Top 32 Weltrangliste + 32 ProTour' : e.q === 'pl' ? '8 Spieler: Top 4 der Weltrangliste und Major-Sieger · K.-o.-Abend um Tabellenpunkte' : e.q === 'plf' ? 'Play-offs der besten vier der Tabelle · kein Preisgeld' : e.q === 'wc' ? 'Die zwei besten Spieler jedes Landes · Doppel · kein Preisgeld' : e.q === 'uk' ? 'Offen für alle mit Tour Card · Top 32 steigen in den Letzten 64 ein, Platz 33–64 in Runde 2' : e.q === 'gs' ? '64 Spieler: Major-Finalisten und Turniersieger, Weltrangliste, 16 über die ProTour · Sieger ' + gbp(e.prize[e.prize.length - 1]) : 'Top 16 Weltrangliste + 16 ProTour' + (e.din ? ' · Double In' : '');
+      const how = e.t === 'cl' ? 'Alle 128 Spieler · ein Match First to ' + clTo(c) + ' · 5/4/3/2/1/0 Punkte · £1.000 pro Sieg' : e.t === 'clp' ? 'Tabellenplatz 17–48: 17 gegen 48, 18 gegen 47 … · Platz 1–16 direkt in der Endrunde' : e.q === 'clf' ? 'Top 16 der Tabelle gesetzt + 16 Playoff-Sieger' : e.t === 'pc' ? 'Offen für alle mit Tour Card' : e.q === 'et' ? 'Top 16 Weltrangliste + 16 ProTour + 16 Qualifikanten' : e.q === 'ec' ? 'Top 32 der European-Tour-Rangliste' : e.q === 'pcf' ? 'Top 32 der Players-Championship-Rangliste' : e.q === 'wm' ? 'Top 32 Weltrangliste + 32 ProTour' : e.q === 'pl' ? '8 Spieler: Top 4 der Weltrangliste und Major-Sieger · jeder gegen jeden, ein Match First to 4 · 7 bis 0 Punkte je nach Ergebnis' : e.q === 'plf' ? 'Play-offs der besten vier der Tabelle · kein Preisgeld' : e.q === 'wc' ? 'Die zwei besten Spieler jedes Landes · Doppel · kein Preisgeld' : e.q === 'uk' ? 'Offen für alle mit Tour Card · Top 32 steigen in den Letzten 64 ein, Platz 33–64 in Runde 2' : e.q === 'gs' ? '64 Spieler: Major-Finalisten und Turniersieger, Weltrangliste, 16 über die ProTour · Sieger ' + gbp(e.prize[e.prize.length - 1]) : 'Top 16 Weltrangliste + 16 ProTour' + (e.din ? ' · Double In' : '');
       const ar = r && c.arch && c.arch[i];
       if (i < cqBase(c) && !(c.cq && c.cq.list.indexOf(i) >= 0 && !(r && !r.skip))) return ''; /* gespielte Turniere stehen unten bei den Turnierbäumen */
       let rc = ''; if (r && !r.skip && !r.nq && !r.wc && r.total) { const fe = r.champ === true ? 0 : (e.t === 'gs' ? r.total - 1 : r.total) - (r.stage || 0); rc = fe === 0 ? 'aw' : fe === 1 ? 'af' : isPL(e) ? '' : fe === 2 ? 'as' : fe === 3 ? 'aq' : ''; }
@@ -4781,6 +4806,7 @@ const L = (function () {
     const _k = () => { const d = document.querySelector('.ov .dlg'); if (!d) return ''; const h = d.querySelector('.pfh b'); return (d.className || '') + '|' + (h ? h.textContent.slice(0, 60) : ''); };
     const _k0 = _k(), _sv = [...document.querySelectorAll('.ov, .ov .dlg')].map(e => e.scrollTop);
     try { const c0 = typeof curCar === 'function' && curCar(); if (c0 && !c0.duo && legFix(c0)) saveData(); } catch (er) {}
+    try { const c3 = typeof curCar === 'function' && curCar(); if (c3 && plFix(c3)) { if (c3.duo && typeof saveDuo === 'function') saveDuo(); saveData(); } } catch (er) {}
     try { const c2 = typeof curCar === 'function' && curCar(); if (c2 && (!S.g || S.g.over || !S.g.tour) && !(typeof db !== 'undefined' && db && !S.ds) && clFix(c2)) { if (c2.duo && typeof saveDuo === 'function') saveDuo(); saveData(); } } catch (er) {}
     try { const c1 = curCar(); if (S.view === 'career' && S.cv !== 'slots' && c1 && !S.modal && (!S.g || S.g.over) && autoRun(c1)) saveData(); } catch (er) {}
     const _ul = liveApply(); try { render0(); } finally { _ul(); } brStk(); fitTiles(); brMe(); pgTop();
