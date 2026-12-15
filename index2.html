@@ -2734,7 +2734,7 @@ const L = (function () {
     if (typeof window !== 'undefined' && window.__dartsDbg) window.__dartsDbg({ ok, pre, plan, G });
     (c.ti0 || []).forEach(x => { /* Spiele eines gemerkten Turniersiegs benennen, wenn sie sonst nicht zuzuordnen sind */
       const e = EVENTS[x[1]]; if (!e) return; const fi = G.findIndex(g => g.k && g.k.lost && g.k.se === x[0] && g.won && g.opp === x[3] && g.f === x[4] && g.a === x[5]); if (fi < 0) return;
-      const last = evTot(e) - 1; for (let j = 0; j < 6 && fi - j >= 0; j++) { const g = G[fi - j]; if (!g.won || !g.k || !g.k.lost) break; g.k = { se: x[0], idx: x[1], r: last - j, stf: x[10] || 0, est: 1 }; if (last - j <= (e.t === 'pc' ? 1 : 0)) break; } });
+      const last = evTot(e) - 1; for (let j = 0; j < 6 && fi - j >= 0; j++) { const g = G[fi - j]; if (!g.won || !g.k || !g.k.lost) break; g.k = { se: Math.max(x[0], c.season - 2), idx: x[1], r: last - j, stf: x[10] || 0, est: 1 }; if (last - j <= (e.t === 'pc' ? 1 : 0)) break; } });
     return { G, left, ok };
   }
   function recFromGames(c, skip) {
@@ -2749,6 +2749,7 @@ const L = (function () {
     (c.ti0 || []).forEach(x => { if (!c.rec.ti.some(y => y[0] === x[0] && y[1] === x[1])) c.rec.ti.push(x.slice()); }); /* dauerhaft gemerkte Turniersiege */
     c.rec.ti.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
     c.rec.est = 1; c.rec.src = ok ? 2 : 1;
+    if (c.season > 3 && c.rec.se[c.season - 2]) c.rec.lump = c.season - 2; /* ältere Saisons lassen sich nicht mehr einzeln trennen */
     return true;
   }
   function recInit(c, skip) { /* einmalig: bisherige Matches aus dem Karriere-Protokoll nachtragen */
@@ -2868,9 +2869,9 @@ const L = (function () {
       h += '<h2>Turniersiege</h2>' + (ti.length ? '<div class="list sm">' + ti.map(x => { const e = EVENTS[x[1]], mj = e.t !== 'pc' && e.t !== 'et', o = pOf(x[3]); return '<div class="li"><div><b>' + (mj ? '🏆 ' : '') + evNm(x[1], x[10]) + ' <small class="mut2">Saison ' + x[0] + '</small></b><span>Finale gegen ' + pfl(o) + esc(o.name) + ' · ' + x[4] + ':' + x[5] + (x[8] ? ' Sätze' : '') + (x[6] ? ' · Ø ' + (x[6] / 10).toFixed(1) + ' gegen ' + (x[7] / 10).toFixed(1) : '') + '</span></div><div class="r"><span class="gold">' + (x[2] ? 'Ø ' + (x[2] / 10).toFixed(1) : '–') + '</span><br><span>im Turnier</span></div></div>'; }).join('') + '</div>' : '<p class="note">Noch kein Turniersieg.</p>') +
         (ti.length < c.titles + c.majors ? '<p class="note">' + (c.titles + c.majors - ti.length) + ' ältere Turniersiege sind ohne Einzelheiten, weil sie vor diesem Update lagen und nicht mehr im Protokoll stehen.</p>' : '');
     }
-    h += '<div class="chips" style="margin-top:16px">' + sns.map(s => '<button class="chip ' + (tab === s ? 'on' : '') + '" data-a="msTab" data-t="' + s + '">Saison ' + s + '</button>').join('') + '<button class="chip ' + (all ? 'on' : '') + '" data-a="msTab" data-t="all">All Time</button></div>';
+    h += '<div class="chips" style="margin-top:16px">' + sns.map(s => '<button class="chip ' + (tab === s ? 'on' : '') + '" data-a="msTab" data-t="' + s + '">Saison ' + (c.rec && c.rec.lump === s ? '1–' : '') + s + '</button>').join('') + '<button class="chip ' + (all ? 'on' : '') + '" data-a="msTab" data-t="all">All Time</button></div>';
     if (!n) return h + '<p class="note">In ' + (all ? 'dieser Karriere' : 'Saison ' + tab) + ' sind noch keine Matches gespielt.</p><div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + c.me.id + '">Form und letzte Spiele</button></div></div>';
-    h += '<h2>Bilanz · ' + (all ? 'All Time' : 'Saison ' + tab) + '</h2><div class="tiles">' + '<div class="tile clk tsel' + (S.msRes ? ' on' : '') + '" data-a="msRes"><b>' + R.w + ' : ' + R.l + '</b><span>Siege : Niederlagen · ' + (S.msRes ? 'Ergebnisse ausblenden' : 'Ergebnisse zeigen ›') + '</span></div>' + '<div class="tile clk tsel' + (S.msRd ? ' on' : '') + '" data-a="msRd"><b>' + pct(R.w, n) + '</b><span>Siegquote · ' + (S.msRd ? 'Runden ausblenden' : 'nach Runden ›') + '</span></div>' + tile('Legs gewonnen : verloren', R.lw + ' : ' + R.ll) + tile('Matches', n) + tile('Längste Siegesserie', R.bs) + tile('Aktuelle Serie', R.st + (R.st === 1 ? ' Sieg' : ' Siege')) + '</div>';
+    h += '<h2>Bilanz · ' + (all ? 'All Time' : 'Saison ' + (c.rec && c.rec.lump === tab ? '1–' : '') + tab) + '</h2><div class="tiles">' + '<div class="tile clk tsel' + (S.msRes ? ' on' : '') + '" data-a="msRes"><b>' + R.w + ' : ' + R.l + '</b><span>Siege : Niederlagen · ' + (S.msRes ? 'Ergebnisse ausblenden' : 'Ergebnisse zeigen ›') + '</span></div>' + '<div class="tile clk tsel' + (S.msRd ? ' on' : '') + '" data-a="msRd"><b>' + pct(R.w, n) + '</b><span>Siegquote · ' + (S.msRd ? 'Runden ausblenden' : 'nach Runden ›') + '</span></div>' + tile('Legs gewonnen : verloren', R.lw + ' : ' + R.ll) + tile('Matches', n) + tile('Längste Siegesserie', R.bs) + tile('Aktuelle Serie', R.st + (R.st === 1 ? ' Sieg' : ' Siege')) + '</div>';
     if (S.msRd) { /* Siege links (grün), Niederlagen rechts (rot), je Runde */
       const LB = { 0: 'Finale', 1: 'Halbfinale', 2: 'Viertelfinale', 3: 'Letzte 16', 4: 'Letzte 32', 5: 'Letzte 64', 6: 'Letzte 128', G: 'Gruppenphase', Q: 'Qualifikation' }, ORD = ['0', '1', '2', '3', '4', '5', '6', 'G', 'Q'];
       const rd = R.rd || {}, ks = ORD.filter(k => rd[k] && (rd[k][0] || rd[k][1])), mx = Math.max.apply(null, [1].concat(ks.map(k => Math.max(rd[k][0], rd[k][1]))));
@@ -3652,7 +3653,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v118</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v119</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5164,7 +5165,7 @@ const L = (function () {
     msRd() { S.msRd = !S.msRd; render(); },
     msRdK(d) { S.msRdK = S.msRdK === d.k ? null : d.k; render(); },
     goalsOpen() { const c = curCar(); if (!c) return; try { if (!c.duo && recInit(c)) saveData(); } catch (e) {} const gl = goalsOf(c), n = goalRows(c).filter(r => r.done).length; if (gl.seen !== n) { gl.seen = n; saveData(); } S.modal = { t: 'goals' }; render(); },
-    cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.msWho = ''; S.duoSt = null; S.modal = { t: 'mystat' }; render(); if (c.duo) duoPubSt(); },
+    cStats() { const c = curCar(); if (!c) return; rsFix(c); if (c.duo) c.rec = undefined; else if (c.rec && !c.rec.src && !(typeof db !== 'undefined' && db && !S.gl) && carGames(c).length) c.rec = undefined; if (recInit(c)) saveData(); S.msRes = false; S.msTi = false; S.msTab = c.season; S.msWho = ''; S.duoSt = null; S.modal = { t: 'mystat' }; render(); if (c.duo) duoPubSt(); },
     async msWho(d) { S.msWho = d.w === 'p' ? 'p' : ''; S.msUid = d.u || ''; S.duoSt = null; render(); const c = curCar(); if (S.msWho !== 'p' || !c || !c.duo || !window.fbDuo) return; const o = d.u; if (!o) return; S.duoStLoad = 1; render(); const st9 = await window.fbDuo.getSt(DUOP.split('/')[1], o); if (S.msUid === o) S.duoSt = st9; S.duoStLoad = 0; if (S.modal && S.modal.t === 'mystat') render(); },
     fixOpen(d) { const c = curCar(), t = c && c.tour, M = t && t.rounds[+d.r] && t.rounds[+d.r][+d.m]; if (!M) return; S.modal = { t: 'fixres', r: +d.r, m: +d.m, w: M.w === M.a ? 0 : 1, l: Math.min(M.s[0], M.s[1]) }; render(); },
     fixSet(d) { if (!S.modal || S.modal.t !== 'fixres') return; if (d.w !== undefined) S.modal.w = +d.w; if (d.l !== undefined) S.modal.l = +d.l; render(); },
