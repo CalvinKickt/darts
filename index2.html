@@ -1347,19 +1347,20 @@ const L = (function () {
     const c = checkout(score, left) || checkout(score, 3);
     return c ? c[0] : { n: 20, m: 3 };
   }
-  let SIG = [[9.3,88.59],[11.3,79.31],[13.7,69.08],[15.2,63.3],[17.6,56.77],[19.8,52.93],[22.5,44.98],[24.4,41.59],[27,37.3],[29.4,34.65],[31.7,31.97],[34.2,29.39],[36.7,27],[39.3,24.38],[42.4,22.52],[46.4,20.17],[52.8,17.46],[57.9,15.69],[64.4,14.11],[72.6,12.18],[82.9,10.15],[95.3,8.31],[111.8,6.25],[122.2,4.97],[127.7,4.62],[133.2,4.13]];
+  let SIG = [[9.3,86.02],[11.3,71.79],[13.7,61.6],[15.2,57.07],[17.6,50.54],[19.8,45.03],[22.5,40.55],[24.4,39.6],[27,35.07],[29.4,32.65],[31.7,29.11],[34.2,26.93],[36.7,25.44],[39.3,23.53],[42.4,21.73],[46.4,19.68],[52.8,17.09],[57.9,15.67],[64.4,14.38],[72.6,12.24],[82.9,10.14],[95.3,7.92],[111.8,6.19],[122.2,5.07],[127.7,4.57],[133.2,4.1]];
   function setSig(t) { SIG = t; }
   function sigmaFor(avg) {
     if (avg <= SIG[0][0]) return SIG[0][1];
     for (let i = 1; i < SIG.length; i++) if (avg <= SIG[i][0]) { const a = SIG[i - 1], b = SIG[i]; return a[1] + (b[1] - a[1]) * (avg - a[0]) / (b[0] - a[0]); }
     return SIG[SIG.length - 1][1];
   }
-  const DBLF = 0.88, FK = 0.04; /* Doppel: Streuung 88 % statt 72 %; FK: je Average-Punkt über/unter Soll 4 % mehr/weniger Streuung */
+  const DBLF = 0.96, FK = 0.04; /* Doppel: Streuung 96 % statt 72 %; FK: je Average-Punkt über/unter Soll 4 % mehr/weniger Streuung */
   function botThrow(g, sigma, rnd) {
     rnd = rnd || Math.random;
     const p = g.ps[g.cur], t = botAim(p.score, p.opened, g.cfg.out, 3 - g.turn.length);
     const a = ORDER.indexOf(t.n) * 18 * Math.PI / 180, r = t.n === 25 ? (t.m === 2 ? 0 : 11) : t.m === 3 ? 103 : t.m === 2 ? 166 : 134;
-    const st = p.st || {}, tg = +p.bot || 0, fo = tg > 0 && st.darts >= 6 ? Math.max(0.8, Math.min(1.4, 1 + FK * (st.points / st.darts * 3 - tg))) : 1; sigma *= fo;
+    const st = p.st || {}, tg = +p.bot || 0, ld = p.legDarts || 0, lp = (g.cfg.start || 501) - p.score, me = tg > 0 && st.darts >= 6 ? st.points / st.darts * 3 - tg : 0, le = tg > 0 && ld >= 3 && p.score > 100 ? lp / ld * 3 - tg * 1.08 : 0; /* Leg nur in der Punktephase, dort liegt der Schnitt etwas über dem Match-Average */
+    const fo = Math.max(0.75, Math.min(1.5, 1 + FK * me + FK * le)); sigma *= fo;
     const sg = !p.opened && g.cfg.din ? sigma * 1.2 : t.m === 2 ? sigma * DBLF : sigma; /* auf Doppel konzentrierter; Anfangsdoppel beim Double-In deutlich schwerer */
     return hitAt(r * Math.sin(a) + gauss(rnd) * sg, -r * Math.cos(a) + gauss(rnd) * sg);
   }
@@ -3686,7 +3687,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v128</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v129</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4270,21 +4271,22 @@ const L = (function () {
     const c = curCar(); if (!c) return ''; const me = c.me.id;
     const all = carGames(c).filter(gm => gm.mode === 'x01' && !(gm.cfg && gm.cfg.din) && gm.ps && gm.ps.some(p => p.id === me)).slice().sort((a, b) => (a.ts || 0) - (b.ts || 0));
     let A = null; try { A = recAssign(c); } catch (e) {} const kts = {}; ((A && A.G) || []).forEach(g => { if (g.k) kts[g.ts] = g.k; });
-    const short = e => RKAX[e.name] || e.name.replace('Players Championship ', 'PC').replace('Premier League – Spieltag ', 'PL').replace('Premier League – Finale', 'PL-Finale');
-    let P = 0, D = 0, cur = null; const grp = [];
+    const short = e => RKAX[e.name] || e.name.replace('Players Championship ', 'PC').replace('Premier League – Spieltag ', 'PL').replace('Premier League – Finale', 'PL-Finale').replace('Champions League – Spieltag ', 'CL').replace('Champions League – Playoffs', 'CL-PO');
+    let P = 0, D = 0, SP = 0, SD = 0, cur = null; const grp = [];
     all.forEach(gm => { const s = (gm.ps.find(p => p.id === me) || {}).st || {}; const k = kts[gm.ts || 0];
       if (k && (!cur || cur.se !== k.se || cur.idx !== k.idx)) { cur = { se: k.se, idx: k.idx }; grp.push(cur); } else if (!cur) { cur = { se: 0, idx: -1 }; grp.push(cur); }
-      P += s.points || 0; D += s.darts || 0; cur.v = D ? P / D * 3 : 0; cur.P = P; cur.D = D; });
+      P += s.points || 0; D += s.darts || 0; cur.v = D ? P / D * 3 : 0; cur.P = P; cur.D = D; if (cur.se === c.season) { SP += s.points || 0; SD += s.darts || 0; } cur.sv = SD ? SP / SD * 3 : 0; });
     let pts = [];
     if (md === 's') { const by = {}; grp.forEach(g => { if (g.se) by[g.se] = g; }); Object.keys(by).map(Number).sort((a, b) => a - b).forEach(se => pts.push({ l: 'Saison ' + se + (se === c.season ? ' (aktuell)' : ''), ax: 'Saison ' + se, v: by[se].v })); }
     else { let pre = null; grp.forEach(g => { if (g.se && g.se < c.season) pre = g; });
       if (pre) pts.push({ l: 'Saisonstart', ax: 'Start', v: pre.v });
       const cs = grp.filter(g => g.se === c.season), mrg = []; cs.forEach(g => { const l = mrg[mrg.length - 1]; if (l && l.idx === g.idx) Object.assign(l, g); else mrg.push(Object.assign({}, g)); });
-      mrg.forEach(g => pts.push({ l: 'nach ' + EVENTS[g.idx].name, ax: short(EVENTS[g.idx]), v: g.v })); }
+      if (md === 'n' && pts.length) pts.shift();
+      mrg.forEach(g => pts.push({ l: 'nach ' + EVENTS[g.idx].name, ax: short(EVENTS[g.idx]), v: md === 'n' ? g.sv : g.v })); }
     pts = pts.filter(q => q.v > 0);
-    const tot = D ? (P / D * 3).toFixed(1) : '–';
-    let h = '<div class="pf"><div class="pfh"><button class="ic" data-a="prof" data-id="' + me + '" aria-label="Zurück zum Profil">‹</button><div><b>' + flag(c.me.c) + esc(c.pname) + '</b><small>Verlauf Gesamt-Average · aktuell Ø ' + tot + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
-    h += '<div class="chips" style="margin-top:14px"><button class="chip ' + (md !== 's' ? 'on' : '') + '" data-a="pAvg" data-m="t">Diese Saison · pro Turnier</button><button class="chip ' + (md === 's' ? 'on' : '') + '" data-a="pAvg" data-m="s">Pro Saison</button></div>';
+    const tot = md === 'n' ? (SD ? (SP / SD * 3).toFixed(1) : '–') : D ? (P / D * 3).toFixed(1) : '–';
+    let h = '<div class="pf"><div class="pfh"><button class="ic" data-a="prof" data-id="' + me + '" aria-label="Zurück zum Profil">‹</button><div><b>' + flag(c.me.c) + esc(c.pname) + '</b><small>' + (md === 'n' ? 'Average nur Saison ' + c.season : 'Verlauf Gesamt-Average') + ' · aktuell Ø ' + tot + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    h += '<div class="chips" style="margin-top:14px"><button class="chip ' + (md !== 's' && md !== 'n' ? 'on' : '') + '" data-a="pAvg" data-m="t">Gesamt · pro Turnier</button><button class="chip ' + (md === 'n' ? 'on' : '') + '" data-a="pAvg" data-m="n">Nur diese Saison</button><button class="chip ' + (md === 's' ? 'on' : '') + '" data-a="pAvg" data-m="s">Pro Saison</button></div>';
     const W = Math.max(600, pts.length * 34 + 70), H = 280, pl = 46, pr = 22, pt = 30, pb = 62, n1 = Math.max(1, pts.length - 1);
     const vs = pts.map(q => q.v), lo = vs.length ? Math.floor(Math.min.apply(null, vs) - 0.5) : 40, hi = vs.length ? Math.ceil(Math.max.apply(null, vs) + 0.5) : 50;
     const X = i => (pts.length < 2 ? (pl + W - pr) / 2 : pl + i / n1 * (W - pl - pr)), Y = v => pt + (hi - v) / Math.max(0.5, hi - lo) * (H - pt - pb);
@@ -4299,7 +4301,7 @@ const L = (function () {
     if (pts.length) { const f = pts[0], la = pts[pts.length - 1], d = la.v - f.v;
       h += '<div class="rksum"><span>' + esc(f.l) + ' <b>Ø ' + f.v.toFixed(2) + '</b></span><i>→</i><span>' + esc(la.l) + ' <b>Ø ' + la.v.toFixed(2) + '</b></span>' + (pts.length > 1 ? (d >= 0.005 ? '<em class="good">▲ ' + d.toFixed(2) + '</em>' : d <= -0.005 ? '<em class="bad">▼ ' + (-d).toFixed(2) + '</em>' : '<em>±0</em>') : '') + '</div>';
       h += '<div class="list sm" style="margin-top:10px">' + pts.slice().reverse().map((q, j, arr) => { const pv = arr[j + 1], d = pv ? q.v - pv.v : 0; return '<div class="li"><div><b>' + esc(q.l) + '</b></div><div class="r">Ø ' + q.v.toFixed(2) + (pv ? ' <span class="' + (d >= 0.005 ? 'good' : d <= -0.005 ? 'bad' : 'mut2') + '">' + (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + '</span>' : '') + '</div></div>'; }).join('') + '</div>'; }
-    h += '<p class="note">Gezeigt wird dein Gesamt-Average über alle Karriere-Matches, jeweils nach dem Turnier. Matches mit Double-In (World Grand Prix) zählen nicht mit. Die Zahl über dem Punkt ist die Veränderung zum vorherigen Punkt.</p>';
+    h += '<p class="note">' + (md === 'n' ? 'Gezeigt wird dein Average nur aus den Matches dieser Saison, jeweils nach dem Turnier. ' : 'Gezeigt wird dein Gesamt-Average über alle Karriere-Matches, jeweils nach dem Turnier. ') + 'Matches mit Double-In (World Grand Prix) zählen nicht mit. Die Zahl über dem Punkt ist die Veränderung zum vorherigen Punkt.</p>';
     return h + '</div>';
   }
   function vPRank(id, l, md) { /* Ranking-Verlauf als Liniengrafik: pro Saison oder pro Turnier der laufenden Saison */
