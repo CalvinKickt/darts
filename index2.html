@@ -751,6 +751,14 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .plsr.an .plsv u{display:inline-block;animation:plmv .6s .5s both}@keyframes plmv{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
 .plsb.end{border-color:rgba(245,197,66,.6)}
 @media (max-width:560px){.plsr{grid-template-columns:minmax(0,1fr) minmax(64px,auto);gap:6px 10px}.plsp{grid-column:1/-1;grid-row:2}.plsp i{line-height:22px;font-size:12px}}
+.tvb.tvpl{--pw:74px}.tvb.tvpl .tvr{grid-template-columns:var(--hw) minmax(0,1fr) var(--cw) var(--pw) var(--sw)}
+.tvb.tvpl .tvh .tvt{color:#f5c542}.tvb.tvpl .tvh i.pk{color:#f5c542}
+.tvp{background:linear-gradient(180deg,#4c1d95,#2e1065);color:#fde68a;display:grid;place-items:center;font:800 22px var(--num);font-variant-numeric:tabular-nums;position:relative;overflow:hidden}
+.tvp.fin{background:linear-gradient(180deg,#ffe08a,#f0b429);color:#2e1065;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.tvp.an b{animation:tvpk .7s cubic-bezier(.2,1.6,.4,1) both}.tvp.fin.an b{animation:tvpk2 .9s cubic-bezier(.2,1.6,.4,1) both}
+.tvp.an:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(245,197,66,.55),transparent 70%);animation:tvglow .9s ease-out both}
+@keyframes tvpk{0%{transform:translateY(-60%) scale(.6);opacity:0}100%{transform:none;opacity:1}}@keyframes tvpk2{0%{transform:scale(0) rotate(-15deg)}60%{transform:scale(1.45) rotate(4deg)}100%{transform:none}}@keyframes tvglow{0%{opacity:1}100%{opacity:0}}
+@media (max-width:560px){.tvb.tvpl{--hw:40px;--pw:50px;--sw:60px}.tvp{font-size:16px}.tvb.tvpl .tvhint i{min-width:16px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -3537,10 +3545,17 @@ const L = (function () {
   }
 
   /* ---------- Premier League: Punkte-Tafel im Match ---------- */
-  function plPanel(g) {
+  function plCtx(g) {
     const c = curCar(), t = c && c.tour, ev = c && EVENTS[c.idx];
-    if (!c || !t || !t.qk || t.pl !== 1 || !ev || ev.t !== 'pl' || !g || !g.tour || g.ps.length !== 2 || g.cfg.sets > 1) return '';
-    const P = c.pl; if (!P || !P.pts) return '';
+    if (!c || !t || !t.players || !ev || ev.t !== 'pl' || !g || !g.tour || g.mode !== 'x01' || g.ps.length !== 2 || (g.cfg.sets || 1) > 1 || (t.rounds || []).length > 1) return null;
+    const P = c.pl; if (!P || !P.pts || P.se !== c.season) return null;
+    const to = g.cfg.legs || 4, lg = g.ps.map(p => p.legs || 0), pp = (a, b) => plP(a, b, to), done = !!g.over;
+    const mn = k => done ? pp(lg[k], lg[1 - k]) : lg[k] >= to ? pp(lg[k], lg[1 - k]) : lg[k], mx = k => done ? pp(lg[k], lg[1 - k]) : lg[1 - k] >= to ? pp(lg[k], lg[1 - k]) : 3 + to - lg[1 - k];
+    return { c, t, ev, P, to, lg, done, mn, mx };
+  }
+  function plPanel(g) {
+    const X = plCtx(g); if (!X) return '';
+    const c = X.c, t = X.t, ev = X.ev, P = X.P;
     const to = g.cfg.legs || 4, idOf = p => { const q = t.players.find(x => x.name === p.name); return q ? q.id : p.bot ? p.id : c.me.id; }, ids = g.ps.map(idOf);
     const lg = g.ps.map(p => p.legs || 0), done = !!g.over, pp = (a, b) => plP(a, b, to);
     const aw = !!(P.last && P.last.n === ev.n && P.last.r && P.last.r.some(r => ids.indexOf(r[0]) >= 0 && ids.indexOf(r[1]) >= 0));
@@ -3559,6 +3574,12 @@ const L = (function () {
         '<div class="plsv">' + (done ? '<b class="pop">+' + earn[k] + '</b><span>' + (base + earn[k]) + ' Pkt · Platz ' + p1 + (mv > 0 ? ' <u class="up">▲' + mv + '</u>' : mv < 0 ? ' <u class="dn">▼' + -mv + '</u>' : '') + '</span>' : '<b>' + (mn === mx ? mn : mn + '–' + mx) + '</b><span>möglich</span>') + '</div></div>';
     };
     return '<div class="plsb' + (done ? ' end' : '') + '"><div class="plsh"><span>★ Premier League · Punkte-Tafel</span><em>Spieltag ' + ev.n + ' · ' + (done ? 'Endstand ' + lg[0] + ':' + lg[1] : 'Stand ' + lg[0] + ':' + lg[1]) + '</em></div>' + row(0) + row(1) + '</div>';
+  }
+
+  function plBoardCell(g, k) { /* Punkte-Spalte in der Anzeigetafel */
+    const X = plCtx(g); if (!X) return '';
+    const a = X.mn(k), b = X.mx(k), key = X.c.idx + ':' + X.lg.join('-') + (X.done ? 'o' : '') + ':' + k, fr = (S.plBC || {})[k] !== key; (S.plBC || (S.plBC = {}))[k] = key;
+    return '<div class="tvp' + (X.done ? ' fin' : '') + (fr ? ' an' : '') + '"><b>' + (X.done ? '+' + a : a === b ? a : a + '–' + b) + '</b></div>';
   }
 
   function startEvent(c) { const evF = EVENTS[c.idx]; return fmtWith(c, evF, () => startEvent1(c)); }
@@ -3753,7 +3774,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v134</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v135</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3861,14 +3882,14 @@ const L = (function () {
   }
   function boardTV(g) {
     const tr = g.tour, c = g.cfg, sets = c.sets > 1, hints = S.data.settings.hints && c.out !== 'single';
-    const tcol = g.tour.col || ((curCar() || {}).opt || {}).col || 'blue';
-    let h = '<div class="tvb tv-' + tcol + ' ' + (sets ? '' : 'nos') + '"><div class="tvr tvh"><span></span><span class="tvt">' + esc(tr.rn) + ' · First to ' + (sets ? c.sets : c.legs) + '</span>' + (sets ? '<i>Sätze</i>' : '') + '<i>Legs</i><i></i></div>';
+    const tcol = g.tour.col || ((curCar() || {}).opt || {}).col || 'blue', PX = plCtx(g);
+    let h = '<div class="tvb tv-' + (PX ? 'purple tvpl' : tcol) + ' ' + (sets ? '' : 'nos') + '"><div class="tvr tvh"><span></span><span class="tvt">' + (PX ? '★ Premier League · Spieltag ' + PX.ev.n + ' · First to ' + c.legs : esc(tr.rn) + ' · First to ' + (sets ? c.sets : c.legs)) + '</span>' + (sets ? '<i>Sätze</i>' : '') + '<i>Legs</i>' + (PX ? '<i class="pk">Punkte</i>' : '') + '<i></i></div>';
     g.ps.forEach((p, i) => {
       const act = i === g.cur && !g.over;
       let hint = '';
       if (hints && p.opened && !g.over) { const r = L.checkout(p.score, act ? (curInput() === 'sum' ? 3 : 3 - g.turn.length) : 3); if (r) hint = r.map(d => '<i>' + L.dl(d) + '</i>').join(''); }
       h += '<div class="tvr ' + (act ? 'act' : '') + (i === S.flash ? ' pop' : '') + (g.over && g.winner === i ? ' win' : '') + '"><div class="tvhint">' + hint + '</div><div class="tvn">' + (act ? '<em></em>' : '') + '<b>' + esc(p.name) + '</b>' + (p.mn ? '<small class="thr">' + esc(thr(p).split(' ').pop()) + '</small>' : '') + (tr.rk && tr.rk[i] ? '<small>(' + tr.rk[i] + ')</small>' : '') + '<span class="tvfl">' + fl(p.id) + '</span>' + (i === g.starter && !g.over ? '<u title="Beginnt das Leg"></u>' : '') + '</div>' +
-        (sets ? '<div class="tvc">' + p.sets + '</div>' : '') + '<div class="tvc">' + p.legs + '</div><div class="tvs">' + p.score + '</div></div>';
+        (sets ? '<div class="tvc">' + p.sets + '</div>' : '') + '<div class="tvc">' + p.legs + '</div>' + (PX ? plBoardCell(g, i) : '') + '<div class="tvs">' + p.score + '</div></div>';
     });
     h += '<div class="tvr tvf' + (matchDart(g) ? ' md' : '') + '"><span></span><span class="tvt2">' + (matchDart(g) ? '<b class="mdl">Match Dart · ' + esc(g.ps[g.cur].name) + '</b>' : '') + '<span class="tvtt">' + esc(tr.title) + (tr.season ? ' · Saison ' + tr.season : '') + '</span></span></div></div>';
     h += '<div class="tvx">' + g.ps.map((p, i) => '<div class="' + (i === g.cur && !g.over ? 'act' : '') + '"><b>' + esc(p.name) + (p.bot ? ' <i class="botb">Bot ' + Math.round(p.bot) + '</i>' : '') + '</b><span>Ø ' + avg(p.st) + '</span><span>' + p.st.darts + ' Darts</span><span>' + (p.last ? (p.last.bust ? 'Zuletzt Bust' : 'Zuletzt ' + p.last.total) : 'Noch keine Aufnahme') + '</span></div>').join('') + '</div>';
