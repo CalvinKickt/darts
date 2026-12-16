@@ -3504,7 +3504,13 @@ const L = (function () {
       if (e.t !== lg) return;
       if (c.tour && i === c.idx && c.tour.rounds) { const t = visT(c.tour) || c.tour; ((t.rounds || [])[0] || []).forEach(m => { if (!m || m.w < 0 || !m.s) return; const A = t.players[m.a], B = t.players[m.b]; if (!A || !B) return; const sd = A.id === id ? 0 : B.id === id ? 1 : -1; if (sd < 0) return;
         rows.push({ i, nn: e.n, on: pnum((sd ? A : B).id), f: m.s[sd], a: m.s[1 - sd], won: m.w === (sd ? m.b : m.a), av: m.v ? m.v[sd] : 0, oav: m.v ? m.v[1 - sd] : 0 }); }); return; }
-      const a = c.arch && c.arch[i]; if (!a || !a.p || !a.r || !a.r[0]) return; const pi = a.p.indexOf(n); if (pi < 0) return;
+      const a = c.arch && c.arch[i];
+      if (lg === 'cl' && c.cl && c.cl.s === c.season && c.cl.md) { const C = c.cl, L0 = C.md[(e.n || 1) - 1] || [], me = C.ids.indexOf(id), x = me >= 0 ? L0.find(y => y[0] === me || y[1] === me) : null; if (!x) return;
+        const sd = x[0] === me ? 0 : 1, oid = C.ids[sd ? x[0] : x[1]], on = pnum(oid), f = x[2 + sd], ag = x[3 - sd]; let av = 0, oav = 0;
+        if (a && a.p && a.r && a.r[0]) { const pi = a.p.indexOf(n), oi = a.p.indexOf(on), m = a.r[0].find(z => (z[0] === pi && z[1] === oi) || (z[0] === oi && z[1] === pi)); if (m) { const s2 = m[0] === pi ? 0 : 1; av = m[5 + s2] || 0; oav = m[6 - s2] || 0; } }
+        if (!av) { const z = (c.log || []).find(y => y[0] === c.season && y[1] === i && ((y[3] === n && y[4] === on) || (y[3] === on && y[4] === n))); if (z) { const s2 = z[3] === n ? 0 : 1; av = z[8 + s2] || 0; oav = z[9 - s2] || 0; } }
+        rows.push({ i, nn: e.n, on, f, a: ag, won: f > ag, av, oav }); return; }
+      if (!a || !a.p || !a.r || !a.r[0]) return; const pi = a.p.indexOf(n); if (pi < 0) return;
       a.r[0].forEach(m => { if (m[0] !== pi && m[1] !== pi) return; const sd = m[0] === pi ? 0 : 1; rows.push({ i, nn: e.n, on: a.p[sd ? m[0] : m[1]], f: m[3 + sd], a: m[4 - sd], won: m[2] === sd, av: m[5 + sd] || 0, oav: m[6 - sd] || 0 }); });
     });
     const w = rows.filter(r => r.won).length, ln = lg === 'pl' ? 'Premier League' : 'Champions League', va = rows.filter(r => r.av > 0), avg = va.length ? (va.reduce((s, r) => s + r.av, 0) / va.length / 10).toFixed(1) : '';
@@ -3706,7 +3712,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v131</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v132</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
