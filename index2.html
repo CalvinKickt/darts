@@ -735,6 +735,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .tavt td:nth-child(2){text-align:left}.tavt td small{display:block;color:var(--mu);font-size:11px}.tavt tr.me td{background:rgba(52,211,153,.14);color:var(--ac)}.tavt tr.me td small{color:inherit;opacity:.75}.chips .tavb{margin-left:auto}
 .ptsh{margin:16px 0 8px;text-align:left}.ptsg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ptsg div{border-radius:10px;padding:7px 4px;text-align:center;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.35)}.ptsg div.l{background:rgba(248,113,113,.10);border-color:rgba(248,113,113,.32)}.ptsg b{display:block;font:700 18px/1.15 var(--num)}.ptsg span{font-size:12px;color:var(--mu)}.ptsg div.w b{color:var(--ac)}.ptsg div.l b{color:var(--rd)}
 .pltab tr.pos td:first-child{box-shadow:inset 3px 0 0 #f5c542}.pltab tr.pos td:first-child{color:#f5c542}
+.pltab tr[data-a]{cursor:pointer}.pltab tr[data-a]:hover td{background:rgba(255,255,255,.04)}
 </style>
 </head>
 <body>
@@ -3313,7 +3314,7 @@ const L = (function () {
       h += '<details class="clpl"><summary>Dein Spielplan · Gegner im Schnitt Platz ' + avg.toFixed(1).replace('.', ',') + ' zu Saisonbeginn</summary>' + rows.join('') + '</details>';
     }
     h += '<p class="note">Platz 1–16: direkt in der Endrunde · 17–48: Playoffs (17 gegen 48 …) · ab 49: ausgeschieden (49–64 £10.000, 65–96 £6.000, 97–128 £3.000). Bei Punktgleichheit zählt die Legdifferenz.</p>';
-    h += '<table class="rtab cltab"><tr><th>#</th><th>Spieler</th><th>Sp</th><th>S</th><th>Legs</th><th>Diff.</th><th>Pkt</th></tr>' + T.map((x, r) => '<tr class="clk ' + (r < 16 ? 'z1' : r < 48 ? 'z2' : '') + (isMine(c, x.p) ? ' me' : clHum(x.p) ? ' mate' : '') + '" data-a="prof" data-id="' + x.id + '"><td>' + (r + 1) + '</td><td>' + clF(x.p) + esc(x.p.name) + ' <small>(' + (x.i + 1) + '.)</small></td><td>' + x.m + '</td><td>' + x.w + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>' + (r === 15 || r === 47 ? '<tr class="cutr"><td colspan="7">' + (r === 15 ? '▲ Endrunde' : '▲ Playoffs') + '</td></tr>' : '')).join('') + '</table>';
+    h += '<table class="rtab cltab"><tr><th>#</th><th>Spieler</th><th>Sp</th><th>S</th><th>Legs</th><th>Diff.</th><th>Pkt</th></tr>' + T.map((x, r) => '<tr class="clk ' + (r < 16 ? 'z1' : r < 48 ? 'z2' : '') + (isMine(c, x.p) ? ' me' : clHum(x.p) ? ' mate' : '') + '" data-a="lgM" data-lg="cl" data-id="' + x.id + '"><td>' + (r + 1) + '</td><td>' + clF(x.p) + esc(x.p.name) + ' <small>(' + (x.i + 1) + '.)</small></td><td>' + x.m + '</td><td>' + x.w + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>' + (r === 15 || r === 47 ? '<tr class="cutr"><td colspan="7">' + (r === 15 ? '▲ Endrunde' : '▲ Playoffs') + '</td></tr>' : '')).join('') + '</table>';
     setTimeout(clObs, 30);
     void played; return h + '<button class="rkme clme" data-a="clMe" aria-label="Zu meinem Platz">↓ Zu mir</button></div>';
   }
@@ -3495,6 +3496,24 @@ const L = (function () {
       [c.rec.all, c.rec.se[x[0]] || (c.rec.se[x[0]] = REC0())].forEach(R => { const y = (R.rd || (R.rd = {})).S || (R.rd.S = [0, 0]); y[won ? 0 : 1]++; (y[2] || (y[2] = [])).push(row); }); });
     return true;
   }
+  /* ---------- Spiele eines Spielers in der Premier League bzw. Champions League (diese Saison) ---------- */
+  function vLgM(lg, id) {
+    const c = curCar(); if (!c) return ''; const p = allP(c).find(q => q.id === id); if (!p) return '';
+    const n = pnum(id), rows = [], nmOf = k => { const q = k < 0 ? c.me : c.pros.find(z => z.id === 'pro:' + k); return q ? (q.me ? flag(c.me.c) + esc(c.pname) : fl(q.id) + esc(q.name)) : '?'; };
+    EVENTS.forEach((e, i) => {
+      if (e.t !== lg) return;
+      if (c.tour && i === c.idx && c.tour.rounds) { const t = visT(c.tour) || c.tour; ((t.rounds || [])[0] || []).forEach(m => { if (!m || m.w < 0 || !m.s) return; const A = t.players[m.a], B = t.players[m.b]; if (!A || !B) return; const sd = A.id === id ? 0 : B.id === id ? 1 : -1; if (sd < 0) return;
+        rows.push({ i, nn: e.n, on: pnum((sd ? A : B).id), f: m.s[sd], a: m.s[1 - sd], won: m.w === (sd ? m.b : m.a), av: m.v ? m.v[sd] : 0, oav: m.v ? m.v[1 - sd] : 0 }); }); return; }
+      const a = c.arch && c.arch[i]; if (!a || !a.p || !a.r || !a.r[0]) return; const pi = a.p.indexOf(n); if (pi < 0) return;
+      a.r[0].forEach(m => { if (m[0] !== pi && m[1] !== pi) return; const sd = m[0] === pi ? 0 : 1; rows.push({ i, nn: e.n, on: a.p[sd ? m[0] : m[1]], f: m[3 + sd], a: m[4 - sd], won: m[2] === sd, av: m[5 + sd] || 0, oav: m[6 - sd] || 0 }); });
+    });
+    const w = rows.filter(r => r.won).length, ln = lg === 'pl' ? 'Premier League' : 'Champions League', va = rows.filter(r => r.av > 0), avg = va.length ? (va.reduce((s, r) => s + r.av, 0) / va.length / 10).toFixed(1) : '';
+    let h = '<div class="pf"><div class="pfh"><button class="ic" data-a="' + lg + 'Tab" aria-label="Zurück zur Tabelle">‹</button><div><b>' + (p.me ? flag(c.me.c) + esc(c.pname) : fl(p.id) + esc(p.name)) + '</b><small>' + ln + ' · Saison ' + c.season + ' · ' + w + ' : ' + (rows.length - w) + (avg ? ' · Ø ' + avg : '') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    if (!rows.length) h += '<p class="note">In dieser Saison noch kein Spiel in der ' + ln + '.</p>';
+    else h += '<div class="list sm">' + rows.map(r => '<div class="li"><div><b>' + nmOf(r.on) + '</b><span>Spieltag ' + r.nn + '</span></div><div class="r"><span class="' + (r.won ? 'good' : 'bad') + '">' + (r.won ? 'Sieg' : 'Niederlage') + '</span> ' + r.f + ':' + r.a + (r.av ? '<br><span>Ø ' + (r.av / 10).toFixed(1) + ' gegen ' + (r.oav / 10).toFixed(1) + '</span>' : '') + '</div></div>').join('') + '</div>';
+    return h + '<div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + p.id + '">Profil öffnen</button></div></div>';
+  }
+
   function startEvent(c) { const evF = EVENTS[c.idx]; return fmtWith(c, evF, () => startEvent1(c)); }
   function startEvent1(c) {
     const idx = c.idx, ev = EVENTS[idx], k = par(c);
@@ -3687,7 +3706,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v130</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v131</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4233,7 +4252,7 @@ const L = (function () {
     if (P.champ && by[P.champ]) h += '<div class="plch"><span>Premier-League-Sieger</span><b>🏆 ' + nm(by[P.champ]) + '</b></div>';
     else if (P.last && P.last.r) h += '<div class="plres"><span>Spieltag ' + P.last.n + '</span>' + P.last.r.map(x => by[x[0]] && by[x[1]] ? '<div><b class="' + (x[2] > x[3] ? 'w' : '') + '">' + nm(by[x[0]]) + '</b><i>' + x[2] + ':' + x[3] + '</i><b class="' + (x[3] > x[2] ? 'w' : '') + '">' + nm(by[x[1]]) + '</b></div>' : '').join('') + '</div>';
     else if (P.last && by[P.last.w] && by[P.last.l]) h += '<p class="note">Spieltag ' + P.last.n + ': Sieger ' + nm(by[P.last.w]) + ', im Finale ' + P.last.s[0] + ':' + P.last.s[1] + ' gegen ' + nm(by[P.last.l]) + '.</p>';
-    h += '<table class="rtab pltab"><tr><th>#</th><th>Spieler</th>' + (P.rrf ? '<th>Sp</th>' : '<th>Abendsiege</th>') + '<th>Spiele S:N</th><th>Legs</th><th>Diff.</th><th>Punkte</th></tr>' + T.map((x, i) => '<tr class="' + (i < 2 ? 'po pos' : i < 6 ? 'po' : '') + (x.p.me ? ' me' : '') + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + '</td><td>' + (P.rrf ? x.mw + x.ml : x.nw) + '</td><td>' + x.mw + ':' + x.ml + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>';
+    h += '<table class="rtab pltab"><tr><th>#</th><th>Spieler</th>' + (P.rrf ? '<th>Sp</th>' : '<th>Abendsiege</th>') + '<th>Spiele S:N</th><th>Legs</th><th>Diff.</th><th>Punkte</th></tr>' + T.map((x, i) => '<tr class="' + (i < 2 ? 'po pos' : i < 6 ? 'po' : '') + (x.p.me ? ' me' : '') + '" data-a="lgM" data-lg="pl" data-id="' + x.p.id + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + '</td><td>' + (P.rrf ? x.mw + x.ml : x.nw) + '</td><td>' + x.mw + ':' + x.ml + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>';
     return h + '<p class="note">10 Spieler, jeder spielt einmal gegen jeden: neun Spieltage mit je fünf Matches, First to 4. Punkte: 4:0 = 7, 4:1 = 6, 4:2 = 5, 4:3 = 4, 3:4 = 3, 2:4 = 2, 1:4 = 1, 0:4 = 0. Bei Punktgleichheit zählt die Leg-Differenz. Die besten sechs (grün) kommen in die Play-offs: 3 gegen 6 und 4 gegen 5 im Viertelfinale, Platz 1 und 2 (gold) steigen erst im Halbfinale ein. Preisgeld gibt es nicht.</p></div>';
   }
   /* ---------- Turnier-Logos: eigene Embleme je Turnierart (inline SVG) ---------- */
@@ -4910,6 +4929,7 @@ const L = (function () {
     if (m.t === 'fmt') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vFmt(m) + '</div></div>';
     if (m.t === 'tavg') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vTAvg() + '</div></div>';
     if (m.t === 'cltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vCLTab() + '</div></div>';
+    if (m.t === 'lgm') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vLgM(m.lg, m.id) + '</div></div>';
     if (m.t === 'pltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPLTab() + '</div></div>';
     if (m.t === 'cprize') return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true">' + vCPrize(m.i) + '</div></div>';
     if (m.t === 'fixres') { const c = curCar(), t = c && c.tour, M = t && t.rounds[m.r] && t.rounds[m.r][m.m]; if (!M) return '';
@@ -5178,6 +5198,7 @@ const L = (function () {
     rkSort(d) { const k = d.k; if (!k) { S.rks = ''; render(); return; } S.rks = S.rks === k + 'p' ? k + 'n' : S.rks === k + 'n' ? '' : k + 'p'; render(); },
     sideSt(d) { const c = curCar(), n = +d.n; if (!c || !c.tour) return; if (n === c.tour.stf) S.tv = 'career'; else { const i = (c.sideA || []).findIndex(x => x.s === n); if (i < 0) return; S.tv = 'side'; S.sideI = i; } render(); },
     plTab() { S.modal = { t: 'pltab' }; render(); },
+    lgM(d) { S.modal = { t: 'lgm', lg: d.lg, id: d.id }; render(); },
     clTab() { S.modal = { t: 'cltab' }; render(); },
     tAvg() { S.modal = { t: 'tavg' }; render(); },
     brGo() { const el = brEl(); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
