@@ -737,6 +737,20 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .pltab tr.pos td:first-child{box-shadow:inset 3px 0 0 #f5c542}.pltab tr.pos td:first-child{color:#f5c542}
 .pltab tr[data-a]{cursor:pointer}.pltab tr[data-a]:hover td{background:rgba(255,255,255,.04)}
 .ptsg.g3{grid-template-columns:repeat(3,1fr)}
+.plsb{flex:none;margin:12px 0 4px;border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#2e1065 0%,#4c1d95 55%,#1e1b4b 100%);border:1px solid rgba(196,181,253,.35);box-shadow:0 8px 30px rgba(76,29,149,.35);position:relative;overflow:hidden}
+.plsb:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.10) 50%,transparent 70%);transform:translateX(-100%);animation:plsh 4s ease-in-out infinite}
+@keyframes plsh{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.plsh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;position:relative}.plsh span{font:800 13px/1 var(--num);letter-spacing:.12em;text-transform:uppercase;color:#f5c542}.plsh em{font-style:normal;font-size:12px;color:#ddd6fe}
+.plsr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) minmax(70px,.9fr);align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);position:relative}
+.plsr.me .plsn b{color:#6ee7b7}.plsn b{display:block;font:700 16px/1.1 var(--num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}.plsn span{font-size:11.5px;color:#c4b5fd}
+.plsp{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.plsp i{font-style:normal;text-align:center;font:700 13px/26px var(--num);border-radius:7px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.3);transition:all .35s}
+.plsp i.on{background:rgba(245,197,66,.22);color:#fde68a}.plsp i.hi{background:#f5c542;color:#2e1065}.plsp i.fx{background:#f5c542;color:#2e1065;box-shadow:0 0 14px rgba(245,197,66,.8)}
+.plsr.an .plsp i.on{animation:plpip .5s both;animation-delay:var(--d)}@keyframes plpip{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+.plsv{text-align:right}.plsv b{display:block;font:800 22px/1 var(--num);color:#fde68a}.plsv span{font-size:11.5px;color:#c4b5fd}.plsv u{text-decoration:none;font-weight:800}.plsv u.up{color:#6ee7b7}.plsv u.dn{color:#fca5a5}
+.plsr.an .plsv b.pop{animation:plpop .8s cubic-bezier(.2,1.6,.4,1) both}@keyframes plpop{0%{transform:scale(0) rotate(-12deg);opacity:0}60%{transform:scale(1.35) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+.plsr.an .plsv u{display:inline-block;animation:plmv .6s .5s both}@keyframes plmv{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+.plsb.end{border-color:rgba(245,197,66,.6)}
+@media (max-width:560px){.plsr{grid-template-columns:minmax(0,1fr) minmax(64px,auto);gap:6px 10px}.plsp{grid-column:1/-1;grid-row:2}.plsp i{line-height:22px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -3522,6 +3536,31 @@ const L = (function () {
     return h + '<div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + p.id + '">Profil öffnen</button></div></div>';
   }
 
+  /* ---------- Premier League: Punkte-Tafel im Match ---------- */
+  function plPanel(g) {
+    const c = curCar(), t = c && c.tour, ev = c && EVENTS[c.idx];
+    if (!c || !t || !t.qk || t.pl !== 1 || !ev || ev.t !== 'pl' || !g || !g.tour || g.ps.length !== 2 || g.cfg.sets > 1) return '';
+    const P = c.pl; if (!P || !P.pts) return '';
+    const to = g.cfg.legs || 4, idOf = p => { const q = t.players.find(x => x.name === p.name); return q ? q.id : p.bot ? p.id : c.me.id; }, ids = g.ps.map(idOf);
+    const lg = g.ps.map(p => p.legs || 0), done = !!g.over, pp = (a, b) => plP(a, b, to);
+    const aw = !!(P.last && P.last.n === ev.n && P.last.r && P.last.r.some(r => ids.indexOf(r[0]) >= 0 && ids.indexOf(r[1]) >= 0));
+    const earn = [pp(lg[0], lg[1]), pp(lg[1], lg[0])];
+    const rows = plTable(c, P).map(x => ({ id: x.id, pts: x.pts, d: x.lf - x.la, nw: x.nw, lf: x.lf }));
+    if (aw) rows.forEach(r => { const k = ids.indexOf(r.id); if (k >= 0) { r.pts -= earn[k]; r.d -= lg[k] - lg[1 - k]; r.lf -= lg[k]; } });
+    const srt = R => R.slice().sort((x, y) => y.pts - x.pts || (y.d - x.d) || y.lf - x.lf), pre = srt(rows), posPre = id => pre.findIndex(r => r.id === id) + 1;
+    const post = srt(rows.map(r => { const k = ids.indexOf(r.id); return k < 0 ? r : Object.assign({}, r, { pts: r.pts + earn[k], d: r.d + lg[k] - lg[1 - k], lf: r.lf + lg[k] }); })), posPost = id => post.findIndex(r => r.id === id) + 1;
+    const key = c.season + ':' + c.idx + ':' + lg.join('-') + (done ? 'o' : ''), fresh = S.plAL !== key; S.plAL = key;
+    const row = (k) => {
+      const a = lg[k], b = lg[1 - k], mn = done ? earn[k] : a >= to ? pp(a, b) : a, mx = done ? earn[k] : b >= to ? pp(a, b) : 3 + to - b, base = (rows.find(r => r.id === ids[k]) || {}).pts || 0;
+      const pre0 = posPre(ids[k]), p1 = posPost(ids[k]), mv = pre0 - p1, me = ids[k] === c.me.id || isMine(c, { id: ids[k] });
+      let pips = ''; for (let v = 0; v <= 7; v++) pips += '<i class="' + (v >= mn && v <= mx ? (done ? 'on fx' : v === mx ? 'on hi' : 'on') : '') + '" style="--d:' + (v * 40) + 'ms">' + v + '</i>';
+      return '<div class="plsr' + (me ? ' me' : '') + (fresh ? ' an' : '') + '"><div class="plsn"><b>' + esc(g.ps[k].name) + '</b><span>Platz ' + pre0 + ' · ' + base + ' Pkt</span></div>' +
+        '<div class="plsp">' + pips + '</div>' +
+        '<div class="plsv">' + (done ? '<b class="pop">+' + earn[k] + '</b><span>' + (base + earn[k]) + ' Pkt · Platz ' + p1 + (mv > 0 ? ' <u class="up">▲' + mv + '</u>' : mv < 0 ? ' <u class="dn">▼' + -mv + '</u>' : '') + '</span>' : '<b>' + (mn === mx ? mn : mn + '–' + mx) + '</b><span>möglich</span>') + '</div></div>';
+    };
+    return '<div class="plsb' + (done ? ' end' : '') + '"><div class="plsh"><span>★ Premier League · Punkte-Tafel</span><em>Spieltag ' + ev.n + ' · ' + (done ? 'Endstand ' + lg[0] + ':' + lg[1] : 'Stand ' + lg[0] + ':' + lg[1]) + '</em></div>' + row(0) + row(1) + '</div>';
+  }
+
   function startEvent(c) { const evF = EVENTS[c.idx]; return fmtWith(c, evF, () => startEvent1(c)); }
   function startEvent1(c) {
     const idx = c.idx, ev = EVENTS[idx], k = par(c);
@@ -3714,7 +3753,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v133</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v134</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4097,7 +4136,7 @@ const L = (function () {
     if (m === 'x01') b = g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); else if (m === 'cricket') b = boardCricket(g); else if (m === 'atc') b = boardAtc(g); else b = boardTr(g);
     return '<div class="game ' + (curInput() === 'board' ? 'wb' : '') + '"><header class="top"><button class="ic" data-a="menu" aria-label="Menü">☰</button><h1 class="sm' + (g.tour ? ' gtt' : '') + '">' + gTourHead(g) + '<span class="gcf">' + esc(cfgLabel(g.cfg)) + (g.legNo > 1 && !isTr(m) ? ' <span class="mut">· Leg ' + g.legNo + '</span>' : '') + '</span></h1>' +
       (ims.length > 1 && !g.over ? '<div class="inpw"><button class="btn sm" data-a="inp"><span class="inl">Eingabe: </span>' + nm[curInput()] + ' ▾</button>' + (S.inpMenu ? '<div class="inpm">' + ims.map(k => '<button class="' + (k === curInput() ? 'on' : '') + '" data-a="inpSet" data-k="' + k + '">' + nm[k] + '</button>').join('') + '</div>' : '') + '</div>' : '') + '</header>' +
-      '<div class="sb">' + b + ticker(g, 'tmain') + (['x01', 'cricket', 'tr-score', 'tr-co'].indexOf(m) >= 0 && curInput() !== 'board' ? '<div class="stage">' + liveBoard(g) + '</div>' : '') + '</div>' +
+      '<div class="sb">' + b + plPanel(g) + ticker(g, 'tmain') + (['x01', 'cricket', 'tr-score', 'tr-co'].indexOf(m) >= 0 && curInput() !== 'board' ? '<div class="stage">' + liveBoard(g) + '</div>' : '') + '</div>' +
       (g.over ? resultBox(g).replace(/^<div class="result">/, x => x + ticker(g, 'tside')) : pad(g).replace(/^<div class="pad[^"]*">/, x => x + ticker(g, 'tside') + '<div class="padh"><b>' + esc(thr(g.ps[g.cur])) + '</b><span>' + (m === 'tr-bob' ? 'Treffer mit 3 Darts' : curInput() === 'sum' ? (S.sumErr ? '<em class="serr">' + esc(S.sumErr) + '</em>' : 'Aufnahme eingeben') : 'Dart ' + (g.turn.length + 1) + ' von 3') + '</span></div>')) + '</div>';
   }
 
