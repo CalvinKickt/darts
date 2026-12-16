@@ -767,6 +767,8 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .s-cal .list>.li .rq .r{margin-left:auto;text-align:right;font-size:12.5px;line-height:1.25}
 .s-cal .list>.li .qic{width:28px;height:28px;font-size:13px;border-radius:7px}
 }
+.chip.glogo{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px}.chip.glogo small{font:700 14px var(--num);color:var(--mu)}.chip.glogo small b{color:var(--gd)}.chip.glogo i,.glx i{font-style:normal;color:var(--mu);font-size:12px}
+.chip.grp .glx{display:inline-flex;align-items:center;gap:4px;background:none!important;border:0!important;box-shadow:none!important;padding:0 6px 0 0!important;min-width:0!important;opacity:1!important;filter:none!important;cursor:pointer}
 </style>
 </head>
 <body>
@@ -3782,7 +3784,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v137</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v138</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4779,7 +4781,8 @@ const L = (function () {
           return d < 0 ? '' : fromEnd === 0 ? 'af' : fromEnd === 1 ? 'as' : fromEnd === 2 && ty !== 'pl' ? 'aq' : ''; }; /* Premier League: Viertelfinale spielt jeder, daher erst ab Halbfinale farbig */
         const grp = {};
         ks.forEach(i => { const a = A[i], e = EVENTS[i], ty = e && GN[e.t] ? e.t : '';
-          if (ty) { if (done[ty]) return; done[ty] = 1; grp[ty] = ('<span class="chip grp"><strong>' + GN[ty] + '</strong>' + ks.filter(j => EVENTS[j] && EVENTS[j].t === ty).map(j => '<button class="' + myRes(A[j], ty, j) + '" data-a="cArch" data-s="' + ds + '" data-i="' + j + '" aria-label="' + esc(EVENTS[j].name) + '">' + (EVENTS[j].n || (EVENTS[j].name.match(/(\d+)\s*$/) || [0, '?'])[1]) + '</button>').join('<i>/</i>') + '</span>'); return; }
+          if (ty) { if (done[ty]) return; done[ty] = 1; const gk = sn + ':' + ty, gop = !!(S.ag && S.ag[gk]), gl = evLogo({ t: ty, name: ty === 'pc' ? 'Players Championship' : ty === 'et' ? 'European Tour' : ty === 'pl' ? 'Premier League' : 'Champions League' }), gn = ks.filter(j => EVENTS[j] && EVENTS[j].t === ty), gw = gn.filter(j => myRes(A[j], ty, j) === 'aw').length;
+            grp[ty] = !gop ? '<button class="chip glogo" data-a="agTog" data-k="' + gk + '" title="' + GN[ty] + ' – aufklappen"><span class="evi">' + gl + '</span><small>' + gn.length + (gw ? ' · <b>' + gw + '×</b>' : '') + '</small><i>▸</i></button>' : ('<span class="chip grp gopen"><button class="glx" data-a="agTog" data-k="' + gk + '" title="Zuklappen"><span class="evi">' + gl + '</span><i>▾</i></button><strong>' + GN[ty] + '</strong>' + ks.filter(j => EVENTS[j] && EVENTS[j].t === ty).map(j => '<button class="' + myRes(A[j], ty, j) + '" data-a="cArch" data-s="' + ds + '" data-i="' + j + '" aria-label="' + esc(EVENTS[j].name) + '">' + (EVENTS[j].n || (EVENTS[j].name.match(/(\d+)\s*$/) || [0, '?'])[1]) + '</button>').join('<i>/</i>') + '</span>'); return; }
           const w = a.p[a.c]; const mr = a.w ? (nqOf(a, i) ? 'anq' : '') : myRes(a, '', i), mc = e && e.t === 'plf' && mr !== 'af' && mr !== 'aw' && mr !== 'anq' ? '' : mr; out.push('<button class="chip ' + mc + '" data-a="cArch" data-s="' + ds + '" data-i="' + i + '" title="' + esc(e ? e.name : a.n) + '">' + (e ? '<span class="evi">' + evLogo(e) + '</span>' : esc(a.n)) + (e && e.t === 'clp' ? '<small> · Playoffs</small>' : '<small> · ' + esc(w < 0 ? c.pname : by['pro:' + w] || '?') + '</small>') + '</button>'); });
         ['cl', 'pl', 'et', 'pc'].forEach(ty => { if (grp[ty]) out.unshift(grp[ty]); }); /* feste Reihenfolge: PC, ET, Premier League, dann die Majors */
         const open = S.ao && S.ao[sn] !== undefined ? S.ao[sn] : cur;
@@ -5286,6 +5289,7 @@ const L = (function () {
     fmtReset() { const c = curCar(), m = S.modal, e = m && EVENTS[m.i]; if (!c || !e || !c.fmt) return; delete c.fmt[fmtKey(e)]; saveData(); render(); },
     tTab(d) { S.tt = d.t; render(); const pg = document.querySelector('#app .page'); if (pg) pg.scrollTop = 0; },
     cTab(d) { S.ct = d.t; render(); const pg = document.querySelector('#app .page'); if (pg) pg.scrollTop = 0; },
+    agTog(d) { S.ag = S.ag || {}; S.ag[d.k] = !S.ag[d.k]; render(); },
     archTog(d) { const sn = +d.s, c = curCar(); if (!c) return; S.ao = S.ao || {}; const now = S.ao[sn] !== undefined ? S.ao[sn] : sn === c.season; S.ao[sn] = !now; render(); },
     pH2H(d) { S.modal = { t: 'ph2h', id: d.id }; render(); },
     hof(d) { S.modal = { t: 'hof', tab: d.t || (S.modal && S.modal.t === 'hof' ? S.modal.tab : 'mj') }; render(); },
