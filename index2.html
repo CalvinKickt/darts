@@ -769,6 +769,27 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 }
 .chip.glogo{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px}.chip.glogo small{font:700 14px var(--num);color:var(--mu)}.chip.glogo small b{color:var(--gd)}.chip.glogo i,.glx i{font-style:normal;color:var(--mu);font-size:12px}
 .chip.grp .glx{display:inline-flex;align-items:center;gap:4px;background:none!important;border:0!important;box-shadow:none!important;padding:0 6px 0 0!important;min-width:0!important;opacity:1!important;filter:none!important;cursor:pointer}
+.fsv{width:1.17em}.pff .fsv{width:54px}
+.tvb.tvpl{--hw:28px;--pw:62px}.tvb.tvpl .tvn small{display:none}.tvb.tvpl .tvn{font-size:clamp(17px,2.4vw,25px)}
+.tvx>div>b{display:flex;align-items:center;gap:6px;min-width:0;flex-basis:100%;white-space:nowrap}.tvxn{overflow:hidden;text-overflow:ellipsis;min-width:0}.tvx .botb{flex:none}
+@media (max-width:899px){
+.game.gover{display:block;overflow-y:auto}.game.gover .sb{overflow:visible}.game.gover .result{max-height:none}
+.game.gpl:not(.gover) .plsb{display:none}.game.gpl .tvb.tvpl .tvf{display:none}.game.gpl .tvb.tvpl .tvn{font-size:16px;gap:4px;padding-right:8px}.game.gpl .tvb.tvpl .tvn .fl{font-size:.9em}.tvx>div>b{font-size:14px}
+.rkme{right:auto;left:16px}
+.s-cal .list>.li .qic{width:34px;height:34px;font-size:15px}
+.hhb{padding:8px 10px}
+.brnav .ic,.brnav button{min-height:36px}
+.hofd .scroll{background:linear-gradient(90deg,var(--pn) 30%,transparent) left/40px 100% no-repeat local,linear-gradient(270deg,var(--pn) 30%,transparent) right/40px 100% no-repeat local,linear-gradient(270deg,rgba(245,197,66,.35),transparent) right/14px 100% no-repeat scroll}
+.hof tbody th b{display:none}.hof th,.hof td{padding:6px 8px;font-size:13px}
+}
+@media (max-width:420px){
+.pltab th:nth-child(3),.pltab td:nth-child(3){display:none}
+.pltab td:nth-child(2){max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pltab th,.pltab td{padding-left:5px;padding-right:5px;font-size:13px}
+.plres>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
+.plres>div b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:13px}
+.plres>div b:last-child{text-align:right}
+}
 </style>
 </head>
 <body>
@@ -2797,6 +2818,7 @@ const L = (function () {
     if (c.tour && !mine.some(x => x[0] === c.season && x[1] === c.idx && (x[2] >= 100) === !!c.tour.qual)) { const t = c.tour, mi = t.players.findIndex(p => p.id === c.me.id); t.rounds.forEach((Rr, r) => Rr.forEach(m => { if (m.w >= 0 && m.s && (m.a === mi || m.b === mi)) mine.push([c.season, c.idx, r + (t.qual ? 100 : 0), pnum(t.players[m.a].id), pnum(t.players[m.b].id), m.s[0], m.s[1], m.w === m.a ? 0 : 1, m.v ? m.v[0] : 0, m.v ? m.v[1] : 0, t.stf || 0, t.sets ? 1 : 2]); })); }
     mine.forEach(x => { const sd = x[3] === -1 ? 0 : 1, on = sd ? x[3] : x[4]; recBoth(c, { stf: x[10] || 0, sets: x[11] ? x[11] === 1 : isWM(x[1]) && x[2] < 100 && c.len !== 'pre', won: x[7] === sd, lw: 0, ll: 0, s: null, opp: on, se: x[0], idx: x[1], r: x[2], ork: rkOf(on), av: x[8 + sd] || 0, oav: x[9 - sd] || 0, est: 1, f: sd ? x[6] : x[5], a: sd ? x[5] : x[6] }); });
     if (mine.length) c.rec.est = 1;
+    if (!mine.length && !carGames(c).length) c.rec.src = 'live'; else c.rec.err = S.recErr; S.recErr = '';
     { const totE = evTot;
       mine.forEach(x => { if (x[11] || x[2] >= 100 || !EVENTS[x[1]] || EVENTS[x[1]].t === 'pl' || isCLx(EVENTS[x[1]]) || x[2] !== totE(EVENTS[x[1]]) - 1) return; const sd = x[3] === -1 ? 0 : 1; if (x[7] !== sd) return;
         const avs = mine.filter(y => y[0] === x[0] && y[1] === x[1] && y[2] < 100 && !y[11]).map(y => y[8 + (y[3] === -1 ? 0 : 1)] || 0).filter(Boolean);
@@ -2905,7 +2927,7 @@ const L = (function () {
       h += '<h2>Turniersiege</h2>' + (ti.length ? '<div class="list sm">' + ti.map(x => { const e = EVENTS[x[1]], mj = e.t !== 'pc' && e.t !== 'et', o = pOf(x[3]); return '<div class="li"><div><b>' + (mj ? '🏆 ' : '') + evNm(x[1], x[10]) + ' <small class="mut2">Saison ' + x[0] + '</small></b><span>Finale gegen ' + pfl(o) + esc(o.name) + ' · ' + x[4] + ':' + x[5] + (x[8] ? ' Sätze' : '') + (x[6] ? ' · Ø ' + (x[6] / 10).toFixed(1) + ' gegen ' + (x[7] / 10).toFixed(1) : '') + '</span></div><div class="r"><span class="gold">' + (x[2] ? 'Ø ' + (x[2] / 10).toFixed(1) : '–') + '</span><br><span>im Turnier</span></div></div>'; }).join('') + '</div>' : '<p class="note">Noch kein Turniersieg.</p>') +
         (ti.length < c.titles + c.majors ? '<p class="note">' + (c.titles + c.majors - ti.length) + ' ältere Turniersiege sind ohne Einzelheiten, weil sie vor diesem Update lagen und nicht mehr im Protokoll stehen.</p>' : '');
     }
-    if (c.rec && !c.rec.src && !c.duo) h += '<p class="note" style="text-align:left">Statistik nur aus dem Spielprotokoll (letzte 14 Termine)' + (S.recErr ? ' · ' + esc(S.recErr) : '') + ' · Spiele gespeichert: ' + carGames(c).length + '</p>';
+    if (c.rec && !c.rec.src && !c.duo) h += '<p class="note" style="text-align:left">Statistik nur aus dem Spielprotokoll (letzte 14 Termine)' + (c.rec.err ? ' · ' + esc(c.rec.err) : '') + ' · Spiele gespeichert: ' + carGames(c).length + '</p>';
     h += '<div class="chips" style="margin-top:16px">' + sns.map(s => '<button class="chip ' + (tab === s ? 'on' : '') + '" data-a="msTab" data-t="' + s + '">Saison ' + (c.rec && c.rec.lump === s ? '1–' : '') + s + '</button>').join('') + '<button class="chip ' + (all ? 'on' : '') + '" data-a="msTab" data-t="all">All Time</button></div>';
     if (!n) return h + '<p class="note">In ' + (all ? 'dieser Karriere' : 'Saison ' + tab) + ' sind noch keine Matches gespielt.</p><div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + c.me.id + '">Form und letzte Spiele</button></div></div>';
     h += '<h2>Bilanz · ' + (all ? 'All Time' : 'Saison ' + (c.rec && c.rec.lump === tab ? '1–' : '') + tab) + '</h2><div class="tiles">' + '<div class="tile clk tsel' + (S.msRes ? ' on' : '') + '" data-a="msRes"><b>' + R.w + ' : ' + R.l + '</b><span>Siege : Niederlagen · ' + (S.msRes ? 'Ergebnisse ausblenden' : 'Ergebnisse zeigen ›') + '</span></div>' + '<div class="tile clk tsel' + (S.msRd ? ' on' : '') + '" data-a="msRd"><b>' + pct(R.w, n) + '</b><span>Siegquote · ' + (S.msRd ? 'Runden ausblenden' : 'nach Runden ›') + '</span></div>' + tile('Legs gewonnen : verloren', R.lw + ' : ' + R.ll) + tile('Matches', n) + tile('Längste Siegesserie', R.bs) + tile('Aktuelle Serie', R.st + (R.st === 1 ? ' Sieg' : ' Siege')) + '</div>';
@@ -3784,7 +3806,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v138</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v139</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -3893,7 +3915,7 @@ const L = (function () {
   function boardTV(g) {
     const tr = g.tour, c = g.cfg, sets = c.sets > 1, hints = S.data.settings.hints && c.out !== 'single';
     const tcol = g.tour.col || ((curCar() || {}).opt || {}).col || 'blue', PX = plCtx(g);
-    let h = '<div class="tvb tv-' + (PX ? 'purple tvpl' : tcol) + ' ' + (sets ? '' : 'nos') + '"><div class="tvr tvh"><span></span><span class="tvt">' + (PX ? '★ Premier League · Spieltag ' + PX.ev.n + ' · First to ' + c.legs : esc(tr.rn) + ' · First to ' + (sets ? c.sets : c.legs)) + '</span>' + (sets ? '<i>Sätze</i>' : '') + '<i>Legs</i>' + (PX ? '<i class="pk">Punkte</i>' : '') + '<i></i></div>';
+    let h = '<div class="tvb tv-' + (PX ? 'purple tvpl' : tcol) + ' ' + (sets ? '' : 'nos') + '"><div class="tvr tvh"><span></span><span class="tvt">' + (PX ? '★ Spieltag ' + PX.ev.n + ' · First to ' + c.legs : esc(tr.rn) + ' · First to ' + (sets ? c.sets : c.legs)) + '</span>' + (sets ? '<i>Sätze</i>' : '') + '<i>Legs</i>' + (PX ? '<i class="pk">Punkte</i>' : '') + '<i></i></div>';
     g.ps.forEach((p, i) => {
       const act = i === g.cur && !g.over;
       let hint = '';
@@ -3902,7 +3924,7 @@ const L = (function () {
         (sets ? '<div class="tvc">' + p.sets + '</div>' : '') + '<div class="tvc">' + p.legs + '</div>' + (PX ? plBoardCell(g, i) : '') + '<div class="tvs">' + p.score + '</div></div>';
     });
     h += '<div class="tvr tvf' + (matchDart(g) ? ' md' : '') + '"><span></span><span class="tvt2">' + (matchDart(g) ? '<b class="mdl">Match Dart · ' + esc(g.ps[g.cur].name) + '</b>' : '') + '<span class="tvtt">' + esc(tr.title) + (tr.season ? ' · Saison ' + tr.season : '') + '</span></span></div></div>';
-    h += '<div class="tvx">' + g.ps.map((p, i) => '<div class="' + (i === g.cur && !g.over ? 'act' : '') + '"><b>' + esc(p.name) + (p.bot ? ' <i class="botb">Bot ' + Math.round(p.bot) + '</i>' : '') + '</b><span>Ø ' + avg(p.st) + '</span><span>' + p.st.darts + ' Darts</span><span>' + (p.last ? (p.last.bust ? 'Zuletzt Bust' : 'Zuletzt ' + p.last.total) : 'Noch keine Aufnahme') + '</span></div>').join('') + '</div>';
+    h += '<div class="tvx">' + g.ps.map((p, i) => '<div class="' + (i === g.cur && !g.over ? 'act' : '') + '"><b><span class="tvxn">' + esc(p.name) + '</span>' + (p.bot ? ' <i class="botb">Bot ' + Math.round(p.bot) + '</i>' : '') + '</b><span>Ø ' + avg(p.st) + '</span><span>' + p.st.darts + ' Darts</span><span>' + (p.last ? (p.last.bust ? 'Zuletzt Bust' : 'Zuletzt ' + p.last.total) : 'Noch keine Aufnahme') + '</span></div>').join('') + '</div>';
     if (!g.over && curInput() !== 'sum') h += '<div class="tvturn">' + turnChips(g) + '</div>';
     return h;
   }
@@ -4165,7 +4187,7 @@ const L = (function () {
     const g = S.g, m = g.mode, ims = inputModes(), nm = { pad: 'Tasten', board: 'Scheibe', sum: 'Summe' };
     let b;
     if (m === 'x01') b = g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); else if (m === 'cricket') b = boardCricket(g); else if (m === 'atc') b = boardAtc(g); else b = boardTr(g);
-    return '<div class="game ' + (curInput() === 'board' ? 'wb' : '') + '"><header class="top"><button class="ic" data-a="menu" aria-label="Menü">☰</button><h1 class="sm' + (g.tour ? ' gtt' : '') + '">' + gTourHead(g) + '<span class="gcf">' + esc(cfgLabel(g.cfg)) + (g.legNo > 1 && !isTr(m) ? ' <span class="mut">· Leg ' + g.legNo + '</span>' : '') + '</span></h1>' +
+    return '<div class="game ' + (curInput() === 'board' ? 'wb' : '') + (g.over ? ' gover' : '') + (plCtx(g) ? ' gpl' : '') + '"><header class="top"><button class="ic" data-a="menu" aria-label="Menü">☰</button><h1 class="sm' + (g.tour ? ' gtt' : '') + '">' + gTourHead(g) + '<span class="gcf">' + esc(cfgLabel(g.cfg)) + (g.legNo > 1 && !isTr(m) ? ' <span class="mut">· Leg ' + g.legNo + '</span>' : '') + '</span></h1>' +
       (ims.length > 1 && !g.over ? '<div class="inpw"><button class="btn sm" data-a="inp"><span class="inl">Eingabe: </span>' + nm[curInput()] + ' ▾</button>' + (S.inpMenu ? '<div class="inpm">' + ims.map(k => '<button class="' + (k === curInput() ? 'on' : '') + '" data-a="inpSet" data-k="' + k + '">' + nm[k] + '</button>').join('') + '</div>' : '') + '</div>' : '') + '</header>' +
       '<div class="sb">' + b + plPanel(g) + ticker(g, 'tmain') + (['x01', 'cricket', 'tr-score', 'tr-co'].indexOf(m) >= 0 && curInput() !== 'board' ? '<div class="stage">' + liveBoard(g) + '</div>' : '') + '</div>' +
       (g.over ? resultBox(g).replace(/^<div class="result">/, x => x + ticker(g, 'tside')) : pad(g).replace(/^<div class="pad[^"]*">/, x => x + ticker(g, 'tside') + '<div class="padh"><b>' + esc(thr(g.ps[g.cur])) + '</b><span>' + (m === 'tr-bob' ? 'Treffer mit 3 Darts' : curInput() === 'sum' ? (S.sumErr ? '<em class="serr">' + esc(S.sumErr) + '</em>' : 'Aufnahme eingeben') : 'Dart ' + (g.turn.length + 1) + ' von 3') + '</span></div>')) + '</div>';
@@ -4330,7 +4352,7 @@ const L = (function () {
     if (P.champ && by[P.champ]) h += '<div class="plch"><span>Premier-League-Sieger</span><b>🏆 ' + nm(by[P.champ]) + '</b></div>';
     else if (P.last && P.last.r) h += '<div class="plres"><span>Spieltag ' + P.last.n + '</span>' + P.last.r.map(x => by[x[0]] && by[x[1]] ? '<div><b class="' + (x[2] > x[3] ? 'w' : '') + '">' + nm(by[x[0]]) + '</b><i>' + x[2] + ':' + x[3] + '</i><b class="' + (x[3] > x[2] ? 'w' : '') + '">' + nm(by[x[1]]) + '</b></div>' : '').join('') + '</div>';
     else if (P.last && by[P.last.w] && by[P.last.l]) h += '<p class="note">Spieltag ' + P.last.n + ': Sieger ' + nm(by[P.last.w]) + ', im Finale ' + P.last.s[0] + ':' + P.last.s[1] + ' gegen ' + nm(by[P.last.l]) + '.</p>';
-    h += '<table class="rtab pltab"><tr><th>#</th><th>Spieler</th>' + (P.rrf ? '<th>Sp</th>' : '<th>Abendsiege</th>') + '<th>Spiele S:N</th><th>Legs</th><th>Diff.</th><th>Punkte</th></tr>' + T.map((x, i) => '<tr class="' + (i < 2 ? 'po pos' : i < 6 ? 'po' : '') + (x.p.me ? ' me' : '') + '" data-a="lgM" data-lg="pl" data-id="' + x.p.id + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + '</td><td>' + (P.rrf ? x.mw + x.ml : x.nw) + '</td><td>' + x.mw + ':' + x.ml + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>';
+    h += '<table class="rtab pltab"><tr><th>#</th><th>Spieler</th>' + (P.rrf ? '<th>Sp</th>' : '<th>Abendsiege</th>') + '<th>S:N</th><th>Legs</th><th>Diff.</th><th>Punkte</th></tr>' + T.map((x, i) => '<tr class="' + (i < 2 ? 'po pos' : i < 6 ? 'po' : '') + (x.p.me ? ' me' : '') + '" data-a="lgM" data-lg="pl" data-id="' + x.p.id + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + '</td><td>' + (P.rrf ? x.mw + x.ml : x.nw) + '</td><td>' + x.mw + ':' + x.ml + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>';
     return h + '<p class="note">10 Spieler, jeder spielt einmal gegen jeden: neun Spieltage mit je fünf Matches, First to 4. Punkte: 4:0 = 7, 4:1 = 6, 4:2 = 5, 4:3 = 4, 3:4 = 3, 2:4 = 2, 1:4 = 1, 0:4 = 0. Bei Punktgleichheit zählt die Leg-Differenz. Die besten sechs (grün) kommen in die Play-offs: 3 gegen 6 und 4 gegen 5 im Viertelfinale, Platz 1 und 2 (gold) steigen erst im Halbfinale ein. Preisgeld gibt es nicht.</p></div>';
   }
   /* ---------- Turnier-Logos: eigene Embleme je Turnierart (inline SVG) ---------- */
