@@ -790,6 +790,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .plres>div b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:13px}
 .plres>div b:last-child{text-align:right}
 }
+.lgar{margin:-4px 0 12px}.lgar .lgab{width:auto}
 </style>
 </head>
 <body>
@@ -3361,6 +3362,7 @@ const L = (function () {
     const C = clEnsure(c), T = clTable(c), mi = clMyIdx(c), by = clBy(c), played = Object.keys(C.md).length;
     const done = EVENTS.filter((e, i) => e.t === 'cl' && i < c.idx).length;
     let h = '<div class="pf"><div class="pfh"><div><b class="clh">' + evLogo(EVENTS.find(e => e.q === 'clf') || EVENTS[0]) + 'Champions League of Darts</b><small>Saison ' + c.season + ' · ' + done + ' von 10 Spieltagen</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    h += '<div class="lgar"><button class="btn sm lgab" data-a="lgAvg" data-lg="cl">📈 Top-Averages aller Spieltage</button></div>';
     if (mi >= 0) {
       const rows = C.P.map((pr, n) => { const oi = pr[mi], op = by[C.ids[oi]], res = (C.md[n] || []).find(x => (x[0] === mi && x[1] === oi) || (x[0] === oi && x[1] === mi)); let s = '';
         if (res) { const a = res[0] === mi ? res[2] : res[3], b = res[0] === mi ? res[3] : res[2]; s = '<b class="' + (a > b ? 'good' : 'bad') + '">' + a + ':' + b + '</b>'; }
@@ -3574,6 +3576,27 @@ const L = (function () {
     if (!rows.length) h += '<p class="note">In dieser Saison noch kein Spiel in der ' + ln + '.</p>';
     else h += '<div class="list sm">' + rows.map(r => '<div class="li"><div><b>' + nmOf(r.on) + '</b><span>Spieltag ' + r.nn + '</span></div><div class="r"><span class="' + (r.won ? 'good' : 'bad') + '">' + (r.won ? 'Sieg' : 'Niederlage') + '</span> ' + r.f + ':' + r.a + (r.av ? '<br><span>Ø ' + (r.av / 10).toFixed(1) + ' gegen ' + (r.oav / 10).toFixed(1) + '</span>' : '') + '</div></div>').join('') + '</div>';
     return h + '<div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + p.id + '">Profil öffnen</button></div></div>';
+  }
+  function vLgAvg(lg) { /* Top-Averages aller Spieltage dieser Saison (PL oder CL) */
+    const c = curCar(); if (!c) return '';
+    const pOf = k => (k < 0 ? Object.assign({}, c.me, { name: c.pname, me: 1 }) : c.pros.find(z => z.id === 'pro:' + k)) || { id: '', name: '?' }, L = [];
+    EVENTS.forEach((e, i) => {
+      if (e.t !== lg) return;
+      if (c.tour && i === c.idx && c.tour.rounds) { const t = visT(c.tour) || c.tour; ((t.rounds || [])[0] || []).forEach(m => { if (!m || !(m.w >= 0) || !m.v || !m.s) return;
+        [0, 1].forEach(k => { const a = (m.v[k] || 0) / 10, me = t.players[k ? m.b : m.a], op = t.players[k ? m.a : m.b]; if (!a || !me) return; L.push({ p: pOf(pnum(me.id)), op: pOf(pnum(op.id)), a, n: e.n, s: k ? [m.s[1], m.s[0]] : m.s.slice(), won: m.w === (k ? m.b : m.a) }); }); }); return; }
+      const A = c.arch && c.arch[i]; if (!A || !A.p || !A.r || !A.r[0]) return;
+      A.r[0].forEach(m => { [0, 1].forEach(k => { const a = (m[5 + k] || 0) / 10; if (!a) return; L.push({ p: pOf(A.p[m[k]]), op: pOf(A.p[m[1 - k]]), a, n: e.n, s: k ? [m[4], m[3]] : [m[3], m[4]], won: m[2] === k }); }); });
+    });
+    L.sort((x, y) => y.a - x.a);
+    const mine = p => p.me || isMine(c, p), nm = p => (p.me ? flag(c.me.c) + esc(c.pname) : fl(p.id) + esc(p.name));
+    const row = (x, i) => '<tr class="' + (mine(x.p) ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + '<small>gegen ' + esc(x.op.me ? c.pname : x.op.name) + ' · Spieltag ' + x.n + '</small></td><td class="' + (x.won ? 'good' : 'bad') + '">' + x.s[0] + ':' + x.s[1] + '</td><td><b>' + x.a.toFixed(1) + '</b></td></tr>';
+    const ln = lg === 'pl' ? 'Premier League' : 'Champions League';
+    let h = '<div class="pf"><div class="pfh"><button class="ic" data-a="' + lg + 'Tab" aria-label="Zurück zur Tabelle">‹</button><div><b class="clh">' + ln + '</b><small>Top-Averages aller Spieltage · Saison ' + c.season + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    if (!L.length) return h + '<p class="note">Noch keine Spieltag-Matches mit Average gespielt.</p></div>';
+    h += '<table class="rtab tavt"><tr><th>#</th><th>Spieler</th><th>Erg.</th><th>Ø</th></tr>' + L.slice(0, 10).map(row).join('');
+    const bi = L.findIndex(x => mine(x.p));
+    if (bi >= 10) h += '<tr class="cutr"><td colspan="4">… dein bestes Match</td></tr>' + row(L[bi], bi);
+    return h + '</table><p class="note">' + L.length + ' Einzelleistungen' + (bi >= 0 ? ' · dein bestes Match: Platz ' + (bi + 1) : '') + '. Jedes Match zählt für beide Spieler einzeln. Matches ohne gespeicherten Average fehlen.</p></div>';
   }
 
   /* ---------- Premier League: Punkte-Tafel im Match ---------- */
@@ -3806,7 +3829,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v139</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v140</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4349,6 +4372,7 @@ const L = (function () {
     const P = plGet(c, false), T = plTable(c, P), by = {}; allP(c).forEach(p => { by[p.id] = p; });
     const nm = p => (p.me ? flag(c.me.c) : fl(p.id)) + esc(p.me ? c.pname : p.name);
     let h = '<div class="pf"><div class="pfh"><div><b>Premier League</b><small>Saison ' + c.season + ' · ' + (P.fin ? 'beendet' : P.n ? 'nach Spieltag ' + P.n + ' von 9' : 'noch kein Spieltag gespielt') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    h += '<div class="lgar"><button class="btn sm lgab" data-a="lgAvg" data-lg="pl">📈 Top-Averages aller Spieltage</button></div>';
     if (P.champ && by[P.champ]) h += '<div class="plch"><span>Premier-League-Sieger</span><b>🏆 ' + nm(by[P.champ]) + '</b></div>';
     else if (P.last && P.last.r) h += '<div class="plres"><span>Spieltag ' + P.last.n + '</span>' + P.last.r.map(x => by[x[0]] && by[x[1]] ? '<div><b class="' + (x[2] > x[3] ? 'w' : '') + '">' + nm(by[x[0]]) + '</b><i>' + x[2] + ':' + x[3] + '</i><b class="' + (x[3] > x[2] ? 'w' : '') + '">' + nm(by[x[1]]) + '</b></div>' : '').join('') + '</div>';
     else if (P.last && by[P.last.w] && by[P.last.l]) h += '<p class="note">Spieltag ' + P.last.n + ': Sieger ' + nm(by[P.last.w]) + ', im Finale ' + P.last.s[0] + ':' + P.last.s[1] + ' gegen ' + nm(by[P.last.l]) + '.</p>';
@@ -5030,6 +5054,7 @@ const L = (function () {
     if (m.t === 'fmt') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vFmt(m) + '</div></div>';
     if (m.t === 'tavg') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vTAvg() + '</div></div>';
     if (m.t === 'cltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vCLTab() + '</div></div>';
+    if (m.t === 'lgavg') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vLgAvg(m.lg) + '</div></div>';
     if (m.t === 'lgm') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vLgM(m.lg, m.id) + '</div></div>';
     if (m.t === 'pltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPLTab() + '</div></div>';
     if (m.t === 'cprize') return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true">' + vCPrize(m.i) + '</div></div>';
@@ -5299,6 +5324,7 @@ const L = (function () {
     rkSort(d) { const k = d.k; if (!k) { S.rks = ''; render(); return; } S.rks = S.rks === k + 'p' ? k + 'n' : S.rks === k + 'n' ? '' : k + 'p'; render(); },
     sideSt(d) { const c = curCar(), n = +d.n; if (!c || !c.tour) return; if (n === c.tour.stf) S.tv = 'career'; else { const i = (c.sideA || []).findIndex(x => x.s === n); if (i < 0) return; S.tv = 'side'; S.sideI = i; } render(); },
     plTab() { S.modal = { t: 'pltab' }; render(); },
+    lgAvg(d) { S.modal = { t: 'lgavg', lg: d.lg }; render(); },
     lgM(d) { S.modal = { t: 'lgm', lg: d.lg, id: d.id }; render(); },
     clTab() { S.modal = { t: 'cltab' }; render(); },
     tAvg() { S.modal = { t: 'tavg' }; render(); },
