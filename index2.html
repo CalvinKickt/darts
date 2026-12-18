@@ -1029,7 +1029,7 @@ onAuthStateChanged(auth, async u => {
   } : null;
   /* gemeinsame Karriere: Einladungen */
   const refDoc = doc(fs, 'users', u.uid, 'meta', 'duoref');
-  window.fbCam = { pub: (k, o) => setDoc(doc(fs, 'users', u.uid, 'meta', k), Object.assign({ ts: Date.now() }, o)).catch(() => {}), listen: (k, cb) => onSnapshot(doc(fs, 'users', u.uid, 'meta', k), sn => cb(sn.exists() ? sn.data() : null), () => {}) };
+  window.fbCam = { pub: (k, o) => { try { return setDoc(doc(fs, 'users', u.uid, 'meta', k), Object.assign({ ts: Date.now() }, o)).catch(e => console.warn('fbCam', e)); } catch (e) { console.warn('fbCam', e); } }, listen: (k, cb) => onSnapshot(doc(fs, 'users', u.uid, 'meta', k), sn => cb(sn.exists() ? sn.data() : null), () => {}) };
   window.fbDuo = {
     me: u.uid,
     slot: 1, rd: {},
@@ -3769,7 +3769,7 @@ const L = (function () {
     cv.addEventListener('pointerup', () => { mv = -1; draw(); }); cv.addEventListener('pointerleave', () => { hov = null; draw(); });
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
-      else if (b.dataset.k === 'ok' && taps.length === 4) { if (window.fbCam) window.fbCam.pub('camc', { p: taps, ar }); el.remove(); camMsg('🎯 Kalibrierung ans Handy gesendet'); } });
+      else if (b.dataset.k === 'ok' && taps.length === 4) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar }); /* Firestore kann keine verschachtelten Listen */ el.remove(); camMsg('🎯 Kalibrierung ans Handy gesendet'); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -3857,7 +3857,7 @@ const L = (function () {
     if (window.fbCam && !CAM.up) { CAM.up = window.fbCam.listen('cams', d => { const o = CAM.rs; CAM.rs = d && Date.now() - (d.ts || 0) < 6 * 3600e3 ? d : null; if (CAM.rs && o && o.n !== CAM.rs.n && o.k === CAM.rs.k) { CAM.nT = CAM.rs.n; camRef(); } });
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
-      CAM.uc = window.fbCam.listen('camc', d => { if (fc) { fc = false; return; } if (d && d.p && d.p.length === 4) { CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); } });
+      CAM.uc = window.fbCam.listen('camc', d => { if (fc) { fc = false; return; } let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && dp.length === 4) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); } });
       CAM.hbP = setInterval(() => window.fbCam.pub('camh', { ts: Date.now() }), 8000); window.fbCam.pub('camh', { ts: Date.now() }); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
@@ -4127,7 +4127,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v145</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v146</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
