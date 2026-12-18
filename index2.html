@@ -838,6 +838,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .injr{display:grid;grid-template-columns:24px 1fr;gap:0 8px;align-items:center;padding:5px 0;border-top:1px solid rgba(255,255,255,.05)}.injr:first-of-type{border-top:0}.injr span{grid-row:span 2;font-size:20px;text-align:center}.injr b{font-weight:700;font-size:14px}.injr b small{color:var(--mu);font-weight:500}.injr em{font-style:normal;font-size:12px;color:var(--mu)}.injb.sm{padding:8px 10px}
 .injb{text-align:left}.injbtn{border-color:rgba(239,68,68,.55)!important;color:#fca5a5}.injbtn b{background:#ef4444;color:#fff;border-radius:999px;padding:0 7px;margin-left:4px;font-size:12px}
 .injm{font-style:normal;font-size:12px;margin-left:2px}
+.fma{font-style:normal;font-weight:900;font-size:15px;margin-left:5px;display:inline-block;width:14px;text-align:center}.fma.u{color:#2ecc71}.fma.m{color:#f1c40f}.fma.d{color:#e74c3c}.fmp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05)}.fmp .fma{font-size:20px;margin:0}.fmp span{flex-basis:100%;font-size:12px;opacity:.75}.fmp.u{border-left:3px solid #2ecc71}.fmp.m{border-left:3px solid #f1c40f}.fmp.d{border-left:3px solid #e74c3c}.riv{display:grid;gap:8px}.rivg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)}.rivh{flex-basis:100%;font-weight:700;font-size:13px}.rivg.a{border-left:3px solid #e74c3c}.rivg.f{border-left:3px solid #2ecc71}.rivg.r{border-left:3px solid #f39c12}.rivp{background:rgba(255,255,255,.08);border:0;color:inherit;border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer}.rivp b{margin-left:4px}.rivt{display:block;margin-top:6px;font-weight:700;font-size:13px}.rivt small{display:block;font-weight:400;opacity:.75}.rivt.a{color:#ff7b6b}.rivt.f{color:#5fe39a}.rivt.r{color:#f5b041}
 </style>
 </head>
 <body>
@@ -2259,7 +2260,7 @@ const L = (function () {
       if ('speechSynthesis' in window && window.SpeechSynthesisUtterance) {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = st.lang === 'de' ? 'de-DE' : 'en-GB'; u.rate = 1.05;
-        window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); return;
+        sayQ(text, true); return;
       }
     } catch (e) { /* weiter zum Ersatz */ }
     if (tts) tts.speak(text, { language: st.lang }).catch(() => {});
@@ -2281,12 +2282,12 @@ const L = (function () {
     const nm = e => S.g.ps[e.p].name;
     if (m) { boom('Game Shot!', 'gold', nm(m) + ' gewinnt das Match', true); fx('match'); say(de ? 'Sieg für ' + nm(m) : 'Game shot, and the match, ' + nm(m)); }
     else if (d) { boom('Fertig!', 'gold', '', true); fx('leg'); say(de ? 'Training beendet' : 'Session complete'); }
-    else if (l) { boom('Game Shot!', 'gold', (l.t === 'set' ? 'Satz für ' : 'Leg für ') + nm(l), true); fx('leg'); say(de ? (l.t === 'set' ? 'Satz für ' : 'Leg für ') + nm(l) : (l.t === 'set' ? 'Game shot, and the set, ' : 'Game shot, ') + nm(l)); }
+    else if (l) { boom('Game Shot!', 'gold', (l.t === 'set' ? 'Satz für ' : 'Leg für ') + nm(l), true); fx('leg'); say(de ? (l.t === 'set' ? 'Satz für ' : 'Leg für ') + nm(l) : (l.t === 'set' ? 'Game shot, and the set, ' : 'Game shot, ') + nm(l)); sayQ(callLeg(S.g)); }
     else if (c) { boom('Check!', 'gold'); fx('leg'); say(de ? 'Check' : 'Game shot'); }
-    else if (b) { if (!b.quiet) boom('Bust', 'red'); fx('bust'); if (!b.quiet) say(de ? 'Überworfen' : 'No score'); }
+    else if (b) { if (!b.quiet) boom('Bust', 'red'); fx('bust'); if (!b.quiet) say(de ? 'Überworfen' : 'No score'); sayQ(callReq(S.g)); }
     else if (t) {
       if (t.total === 180) { boom('180!', 'gold', '', true); fx('high'); } else { if (t.total >= 100) boom(String(t.total), 'white'); fx('turn'); }
-      if (t.total !== null && t.total !== undefined && !t.quiet) say(t.total === 0 ? (de ? 'Null' : 'No score') : String(t.total));
+      if (t.total !== null && t.total !== undefined && !t.quiet) say(t.total === 0 ? (de ? 'Null' : 'No score') : String(t.total)); sayQ(callReq(S.g));
     } else fx('dart');
   }
 
@@ -2306,7 +2307,7 @@ const L = (function () {
         L.tourRecord(t, tr.r, tr.m, S.g.winner, S.g.cfg.sets > 1 ? [S.g.ps[0].sets, S.g.ps[1].sets] : [S.g.ps[0].legs, S.g.ps[1].legs], S.g.ps.map(p => (p.st.darts ? Math.round(p.st.points / p.st.darts * 30) : 0))); L.tourAdvance(t); saveData();
       }
     }
-    if (!S.g.over && matchDart(S.g)) { const key = S.g.legNo + ':' + S.g.cur + ':' + S.g.ps[S.g.cur].score + ':' + S.g.ps.map(p => p.st.turns).join(','); if (S.mdKey !== key) { S.mdKey = key; if (!ev.some(e => e.t === 'bust' || e.t === 'turn' || e.t === 'leg' || e.t === 'set')) { /* während der Aufnahme: nur Einblendung */ } else setTimeout(() => say(S.data.settings.lang === 'de' ? 'Matchdart' : 'Match dart'), 900); } }
+    if (!S.g.over && matchDart(S.g)) { const key = S.g.legNo + ':' + S.g.cur + ':' + S.g.ps[S.g.cur].score + ':' + S.g.ps.map(p => p.st.turns).join(','); if (S.mdKey !== key) { S.mdKey = key; if (!ev.some(e => e.t === 'bust' || e.t === 'turn' || e.t === 'leg' || e.t === 'set')) { /* während der Aufnahme: nur Einblendung */ } else sayQ(S.data.settings.lang === 'de' ? 'Matchdart' : 'Match dart'); } }
     if (S.g && S.g.tour && S.g.tour.duel) duelPush();
     duoLivePush();
     saveCurrent(); render();
@@ -2315,7 +2316,8 @@ const L = (function () {
   function botNow() { if (!botTurn()) return; const bp = S.g.ps[S.g.cur], d = L.botThrow(S.g, bp.sg || L.sigmaFor(bp.bot)); dart(d.n, d.m, true); }
   function botTick() {
     if (S.botT || S.view !== 'game' || S.modal || !botTurn() || remoteTurn()) return;
-    S.botT = setTimeout(() => { S.botT = null; if (S.view === 'game' && !S.modal) botNow(); }, Math.round((S.g.turn.length ? 800 : 1150) * ({ slow: 2.6, mid: 1.7, instant: 0.06 }[S.data.settings.botSp] || 1)));
+    if (sayBusy()) { S.botT = setTimeout(() => { S.botT = null; botTick(); }, 250); return; } /* Caller redet noch: Bot wartet */
+    S.botT = setTimeout(() => { S.botT = null; if (sayBusy()) { botTick(); return; } if (S.view === 'game' && !S.modal) botNow(); }, Math.round((S.g.turn.length ? 800 : 1150) * ({ slow: 2.6, mid: 1.7, instant: 0.06 }[S.data.settings.botSp] || 1)));
   }
   function dart(n, m, fromBot) {
     if (!S.g || S.g.over) return;
@@ -2346,6 +2348,7 @@ const L = (function () {
     if (cfg.mode === 'x01' && S.g.ps.length === 2 && !S.g.ps.some(p => p.team)) { const bi = S.g.ps.findIndex(p => p.bot), hu = S.g.ps[1 - bi]; if (bi >= 0 && hu && !hu.bot) { try { S.g.ps[bi].sg = L.fairSigma(cfg, S.g.ps[bi].bot, myAvg(hu.id)); } catch (e) {} } }
     S.shown = null; S.hist = []; S.mod = 1; S.sum = '';
     S.inp = S.data.settings.input; S.view = 'game'; S.gts = Date.now();
+    if (cfg.mode === 'x01' && S.g.ps.length > 1) { const g0 = S.g; setTimeout(() => { if (S.g === g0 && g0.legNo === 1 && !g0.turn.length && g0.ps.every(q => !(q.st && q.st.turns))) sayQ(callLeg(g0)); }, 450); }
     saveCurrent(); render();
   }
   /* fertige Turniere der laufenden Saison platzsparend aufbewahren */
@@ -3751,7 +3754,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v161</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v162</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3836,7 +3839,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v161) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v162) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -3984,7 +3987,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '161' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '162' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4278,10 +4281,96 @@ const L = (function () {
     c.tour = null; c.side = []; c.injK = injNow(c); c.injInit = 1; try { startEvent(c); } catch (e) {} return !!c.tour;
   }
 
+  /* ---------- Form (gute und schlechte Phasen) ---------- */
+  const fmR = x => Math.round(x * 10) / 10;
+  function fmGauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function formRoll(c) { /* einmal pro Turnier-Termin: Form entwickelt sich aus dem letzten Turnier und etwas Zufall */
+    if (!c || !c.pros) return; const n = c.season * NSLOT + c.idx; if (c.fmK === n) return; const last = c.fmK; c.fmK = n;
+    const W = {}, Lo = {};
+    if (last !== undefined) { const ls = Math.floor(last / NSLOT), li = last % NSLOT;
+      (c.log || []).forEach(x => { if (x[0] !== ls || x[1] !== li) return; const w = x[7] === 0 ? x[3] : x[4], l = x[7] === 0 ? x[4] : x[3]; W[w] = (W[w] || 0) + 1; Lo[l] = (Lo[l] || 0) + 1; }); }
+    c.pros.forEach(p => { if (p.hu || p.ph) return; const k = pnum(p.id);
+      if (p.fm === undefined) { p.fm = fmR(Math.max(-3, Math.min(3, fmGauss() * 1.3))); return; }
+      const b = (W[k] || 0) * 0.25 - (Lo[k] ? 0.35 : 0);
+      p.fm = fmR(Math.max(-4, Math.min(4, p.fm * 0.7 + Math.max(-1.5, Math.min(2, b)) + fmGauss() * 0.9))); });
+  }
+  function formHu(c, p) { /* eigener Spieler: letzte 5 Matches gegen den Schnitt der letzten 30 */
+    const n = pnum(p.id), A = (c.log || []).filter(x => x[3] === n || x[4] === n).sort((x, y) => (y[0] * NSLOT + y[1]) * 1000 + y[2] - ((x[0] * NSLOT + x[1]) * 1000 + x[2])).map(x => (x[3] === n ? x[8] : x[9]) / 10).filter(v => v > 0).slice(0, 30);
+    if (A.length < 6) return null; const m = a => a.reduce((s, v) => s + v, 0) / a.length; return fmR(m(A.slice(0, 5)) - m(A));
+  }
+  function formOf(c, p) { if (!p) return null; if (p.me || p.hu) return formHu(c, p); return typeof p.fm === 'number' ? p.fm : null; }
+  function formArrow(c, p) {
+    const f = formOf(c, p); if (f === null) return '';
+    const k = f >= 1.2 ? 'u' : f <= -1.2 ? 'd' : 'm', tx = { u: 'Form steigend', m: 'Form stabil', d: 'Form fallend' }[k];
+    return '<i class="fma ' + k + '" title="' + tx + ' (' + (f > 0 ? '+' : '') + f.toFixed(1).replace('.', ',') + ')">' + { u: '↑', m: '→', d: '↓' }[k] + '</i>';
+  }
+  function formProf(c, p) {
+    const f = formOf(c, p); if (f === null) return '';
+    const k = f >= 1.2 ? 'u' : f <= -1.2 ? 'd' : 'm', tx = { u: 'Gute Phase', m: 'Normale Form', d: 'Formtief' }[k];
+    return '<div class="fmp ' + k + '">' + formArrow(c, p) + '<b>' + tx + '</b><span>' + (p.me || p.hu ? 'Letzte 5 Matches ' + (f > 0 ? '+' : '') + f.toFixed(1).replace('.', ',') + ' Average gegenüber deinem Schnitt' : 'Spielt im Moment etwa ' + (f > 0 ? '+' : '') + f.toFixed(1).replace('.', ',') + ' Average ' + (f >= 0 ? 'über' : 'unter') + ' seiner Grundstärke') + '</span></div>';
+  }
+  function formWith(c, fn) { /* beim Auslosen spielen die Profis mit ihrer aktuellen Form */
+    const P = (c && c.pros || []).filter(p => !p.hu && !p.ph && p.fm), old = P.map(p => p.sk);
+    P.forEach(p => { p.sk = fmR(p.sk + p.fm); });
+    try { return fn(); } finally { P.forEach((p, i) => { p.sk = old[i]; }); }
+  }
+
+  /* ---------- Rivalitäten ---------- */
+  function rivKind(x) {
+    if (!x) return null; const w = x[0], l = x[1], n = w + l;
+    if (l >= 3 && l - w >= 2) return 'a'; if (w >= 3 && w - l >= 2) return 'f'; if (n >= 4 && Math.abs(w - l) <= 1) return 'r'; return null;
+  }
+  const RIVT = { a: ['😰', 'Angstgegner', 'Gegen ihn verlierst du meistens'], f: ['😎', 'Lieblingsgegner', 'Gegen ihn gewinnst du meistens'], r: ['⚔️', 'Erzrivale', 'Ihr seid fast gleichauf'] };
+  function rivAll(c) {
+    let H = {}; try { if (!c.rec) recInit(c); H = (c.rec && c.rec.hh) || {}; } catch (e) {}
+    const out = []; Object.keys(H).forEach(k => { const x = H[k], r = rivKind(x); if (!r) return; const p = c.pros.find(q => pnum(q.id) === +k); if (p) out.push({ p, x, r, n: x[0] + x[1] }); });
+    return out.sort((a, b) => b.n - a.n);
+  }
+  function rivNews(c) {
+    const R = rivAll(c); if (!R.length) return '';
+    const g = { a: [], f: [], r: [] }; R.forEach(z => { if (g[z.r].length < 3) g[z.r].push(z); });
+    return '<h2>Rivalitäten</h2><div class="riv">' + ['r', 'a', 'f'].filter(k => g[k].length).map(k => '<div class="rivg ' + k + '"><span class="rivh">' + RIVT[k][0] + ' ' + RIVT[k][1] + '</span>' + g[k].map(z => '<button class="rivp" data-a="pH2H" data-id="' + z.p.id + '">' + fl(z.p.id) + esc(z.p.name) + ' <b>' + z.x[0] + ':' + z.x[1] + '</b></button>').join('') + '</div>').join('') + '</div><p class="note">Bilanz aus deiner Sicht. Erzrivale: mindestens 4 Duelle, fast ausgeglichen. Angst- bzw. Lieblingsgegner: mindestens 3 Niederlagen bzw. Siege und 2 mehr als umgekehrt.</p>';
+  }
+  function rivTag(x) { const r = rivKind(x); return r ? '<span class="rivt ' + r + '">' + RIVT[r][0] + ' ' + RIVT[r][1] + '<small>' + RIVT[r][2] + '</small></span>' : ''; }
+
+  /* ---------- Caller ---------- */
+  const ORD_EN = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth', 'twenty-first', 'twenty-second', 'twenty-third', 'twenty-fourth', 'twenty-fifth'];
+  const ORD_DE = ['Erstes', 'Zweites', 'Drittes', 'Viertes', 'Fünftes', 'Sechstes', 'Siebtes', 'Achtes', 'Neuntes', 'Zehntes', 'Elftes', 'Zwölftes', 'Dreizehntes'];
+  const capF = s => s.charAt(0).toUpperCase() + s.slice(1);
+  function callLeg(g) { /* "Second leg, Calvin to throw first, game on" */
+    if (!g || g.over || g.mode !== 'x01' || g.ps.length < 2) return '';
+    const de = S.data.settings.lang === 'de', ln = g.ps.reduce((s, p) => s + (p.legs || 0), 0), sn = g.ps.reduce((s, p) => s + (p.sets || 0), 0), sets = (g.cfg.sets || 1) > 1, nm = g.ps[g.cur].name;
+    const oe = i => ORD_EN[i] || ('number ' + (i + 1)), od = i => ORD_DE[i] ? ORD_DE[i] : (i + 1) + '.';
+    if (de) return (sets && ln === 0 ? od(sn) + ' Set, ' : '') + (ORD_DE[ln] ? od(ln) + ' Leg' : 'Leg ' + (ln + 1)) + ', ' + nm + ' beginnt. Game on!';
+    return capF((sets && ln === 0 ? oe(sn) + ' set, ' : '') + oe(ln) + ' leg') + ', ' + nm + ' to throw first. Game on!';
+  }
+  function callReq(g) { /* "Calvin, you require 147" */
+    if (!g || g.over || g.mode !== 'x01' || g.turn.length) return '';
+    const p = g.ps[g.cur]; if (!p || g.cfg.out === 'single' || !p.opened) return '';
+    if (p.score > 170 || p.score < 2 || L.BOGEY.includes(p.score)) return '';
+    return S.data.settings.lang === 'de' ? p.name + ', du brauchst ' + p.score : p.name + ', you require ' + p.score;
+  }
+  const SAYQ = []; let sayOn = 0, sayT0 = 0, sayMx = 0, sayCur = null;
+  function sayBusy() { /* Sicherung: hängt die Sprachausgabe (z. B. stumm geschaltet), nicht ewig warten */
+    if (!S.data.settings.caller) return false; const dt = Date.now() - sayT0, ss = window.speechSynthesis;
+    if (sayOn && (dt > sayMx || (dt > 900 && ss && !ss.speaking && !ss.pending))) { sayCur = null; sayOn = 0; sayNext(); }
+    return !!(sayOn || SAYQ.length); }
+  function sayNext() {
+    const tx = SAYQ.shift(); if (!tx) { sayOn = 0; return; }
+    const ss = window.speechSynthesis; sayOn = 1; sayT0 = Date.now(); sayMx = 1800 + tx.length * 110;
+    try { const u = new SpeechSynthesisUtterance(tx); u.lang = S.data.settings.lang === 'de' ? 'de-DE' : 'en-GB'; u.rate = 1.05; sayCur = u; u.onend = u.onerror = () => { if (sayCur !== u) return; sayCur = null; sayOn = 0; setTimeout(sayNext, 120); }; ss.speak(u); } catch (e) { sayOn = 0; SAYQ.length = 0; }
+  }
+  function sayQ(text, first) { /* Ansage in die Warteschlange; first = vorher alles abbrechen */
+    const st = S.data.settings; if (!st.caller || !text) return;
+    if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) { if (first) say(text); return; }
+    if (first) { SAYQ.length = 0; sayCur = null; try { window.speechSynthesis.cancel(); } catch (e) {} sayOn = 0; }
+    SAYQ.push(text); if (!sayOn) sayNext();
+  }
+
   function startEvent(c) { const evF = EVENTS[c.idx]; let im = {};
     try { injRoll(c); im = injMap(c); } catch (e) {}
     window.__injNow = Object.keys(im).length ? im : null;
-    try { return fmtWith(c, evF, () => startEvent1(c)); } finally { window.__injNow = null; if (c.tour && Object.keys(im).length) { c.tour.injs = im; L.tourAdvance(c.tour); } } }
+    try { try { formRoll(c); } catch (e) {} return fmtWith(c, evF, () => formWith(c, () => startEvent1(c))); } finally { window.__injNow = null; if (c.tour && Object.keys(im).length) { c.tour.injs = im; L.tourAdvance(c.tour); } } }
   function startEvent1(c) {
     const idx = c.idx, ev = EVENTS[idx], k = par(c);
     rkRec(c);
@@ -4474,7 +4563,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v161</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v162</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5240,7 +5329,7 @@ const L = (function () {
     const op = t.players[oi], x = h2h(c, pnum(op.id));
     if (!x) return '<div class="hh"><span>Direkter Vergleich</span><em>Erstes Duell gegen ' + esc(op.name) + '</em></div>';
     const e = EVENTS[x[3]], rn = evRn(e, x[4]);
-    return '<div class="hh"><span>Direkter Vergleich</span><b>' + esc(c.pname) + ' <i>' + x[0] + ' : ' + x[1] + '</i> ' + esc(op.name) + '</b><em>Letztes Match: ' + evNm(x[3], x[11]) + ' · ' + rn + (x[2] !== c.season ? ' · Saison ' + x[2] : '') + ' · <u class="' + (x[10] ? 'good' : 'bad') + '">' + (x[10] ? 'Sieg' : 'Niederlage') + ' ' + x[5] + ':' + x[6] + (x[9] ? ' Sätze' : '') + '</u>' + (x[7] ? ' · Ø ' + (x[7] / 10).toFixed(1) + ' gegen ' + (x[8] / 10).toFixed(1) : '') + '</em></div>';
+    return '<div class="hh"><span>Direkter Vergleich</span><b>' + esc(c.pname) + ' <i>' + x[0] + ' : ' + x[1] + '</i> ' + esc(op.name) + '</b><em>Letztes Match: ' + evNm(x[3], x[11]) + ' · ' + rn + (x[2] !== c.season ? ' · Saison ' + x[2] : '') + ' · <u class="' + (x[10] ? 'good' : 'bad') + '">' + (x[10] ? 'Sieg' : 'Niederlage') + ' ' + x[5] + ':' + x[6] + (x[9] ? ' Sätze' : '') + '</u>' + (x[7] ? ' · Ø ' + (x[7] / 10).toFixed(1) + ' gegen ' + (x[8] / 10).toFixed(1) : '') + '</em>' + rivTag(x) + '</div>';
   }
   function vTour() {
     let t = tourOf(S.tv);
@@ -5439,6 +5528,7 @@ const L = (function () {
     }
     h += '<div class="tact">' + evLogo(ev, 1) + '<span>' + (c.tour ? 'Läuft gerade' : 'Nächstes Turnier') + ' · Termin ' + (c.idx + 1) + ' von ' + NSLOT + '</span><b>' + ev.name + (c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + '</b>' + act + (c.duo ? liveBtns() : '') + '</div>';
     try { h += injNews(c); } catch (e) {}
+    try { h += rivNews(c); } catch (e) {}
     h += '</section><section class="cs s-cal">';
     h += '<h2>Saisonkalender · noch zu spielen</h2><div class="list">' + EVENTS.map((e, i) => {
       const r = c.results[i];
@@ -5506,7 +5596,7 @@ const L = (function () {
       RS.sort((a, b) => { const ka = key(a[0]), kb = key(b[0]); return ka === null ? (kb === null ? a[1] - b[1] : 1) : kb === null ? -1 : (ka - kb) * dir || a[1] - b[1]; });
     }
     const sth = (k, lb) => '<button class="sth' + (srt && srt[0] === k ? ' on' : '') + '" data-a="rkSort" data-k="' + k + '" title="Nach ' + lb + ' sortieren">' + lb + (srt && srt[0] === k ? (srt[1] === 'p' ? ' ▼' : ' ▲') : '') + '</button>';
-    h += '<h2>Ranglisten</h2><p class="note" style="margin:0 0 10px">Tippe auf einen Spieler, um sein Profil mit Form, letzten Spielen und Saisonergebnissen zu sehen. Pokale vor dem Namen: <i class="tw g"><u>🏆</u>×n</i> Turniersiege in dieser Saison, <i class="tw s"><u>🏆</u>×n</i> Turniersiege insgesamt.</p><div class="chips">' + [['oom', 'Weltrangliste (2 Saisons)'], ['pt', 'ProTour (1 Saison)'], ['pc', evLogo({ t: 'pc', name: 'Players Championship' }) + ' PC'], ['et', evLogo({ t: 'et', name: 'European Tour' }) + ' ET'], ['@clTab', evLogo(EVENTS.find(e => e.q === 'clf')) + ' CL']].concat(c.pl && c.pl.se === c.season ? [['@plTab', evLogo({ t: 'pl', name: 'Premier League' }) + ' PL']] : []).concat([['race', 'Tour-Card-Race']]).map(x => x[0][0] === '@' ? '<button class="chip" data-a="' + x[0].slice(1) + '">' + x[1] + '</button>' : '<button class="chip ' + (tab === x[0] ? 'on' : '') + '" data-a="rk" data-t="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+    h += '<h2>Ranglisten</h2><p class="note" style="margin:0 0 10px">Tippe auf einen Spieler, um sein Profil mit Form, letzten Spielen und Saisonergebnissen zu sehen. Pokale vor dem Namen: <i class="tw g"><u>🏆</u>×n</i> Turniersiege in dieser Saison, <i class="tw s"><u>🏆</u>×n</i> Turniersiege insgesamt. Pfeil hinter dem Namen: Form <i class="fma u">↑</i> gut, <i class="fma m">→</i> normal, <i class="fma d">↓</i> Formtief.</p><div class="chips">' + [['oom', 'Weltrangliste (2 Saisons)'], ['pt', 'ProTour (1 Saison)'], ['pc', evLogo({ t: 'pc', name: 'Players Championship' }) + ' PC'], ['et', evLogo({ t: 'et', name: 'European Tour' }) + ' ET'], ['@clTab', evLogo(EVENTS.find(e => e.q === 'clf')) + ' CL']].concat(c.pl && c.pl.se === c.season ? [['@plTab', evLogo({ t: 'pl', name: 'Premier League' }) + ' PL']] : []).concat([['race', 'Tour-Card-Race']]).map(x => x[0][0] === '@' ? '<button class="chip" data-a="' + x[0].slice(1) + '">' + x[1] + '</button>' : '<button class="chip ' + (tab === x[0] ? 'on' : '') + '" data-a="rk" data-t="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
       (function () {
         const ti = { oom: 0, pt: 1, pc: 2, et: 3 }[tab], src = ti === undefined ? null : (c.prev || reconPrev(c)), pv = src && !(c.idx === 0 && !c.tour && ti > 1) ? src : null, pr = {};
         if (pv) allP(c).filter(p => pv[p.id]).map(p => ({ p, v: pv[p.id][ti], w: pv[p.id][0] })).sort((x, y) => y.v - x.v || y.w - x.w || (x.p.me ? 1 : y.p.me ? -1 : y.p.sk - x.p.sk)).forEach((x, i) => { pr[x.p.id] = i + 1; });
@@ -5519,7 +5609,7 @@ const L = (function () {
         return '<div class="rleg"><span class="rs a"><i></i><b>' + n('a') + '</b> Tour Card läuft weiter<small>Die zwei Jahre der Karte sind noch nicht um.</small></span><span class="rs b"><i></i><b>' + n('b') + '</b> Karte läuft aus, aber in den Top 64<small>Sie bekommen über die Rangliste eine neue.</small></span><span class="rs c"><i></i><b>' + n('c') + '</b> Karte läuft aus und außerhalb der Top 64<small>Sie würden ihre Tour Card jetzt verlieren.</small></span></div>' +
           '<p class="note" style="margin:8px 0 0">Gezählt wird nur Preisgeld, das am Saisonende noch in der Weltrangliste steht: die ganze letzte Saison und die schon gespielten Turniere dieser Saison. Grenze aktuell ' + gbp(R[63].v) + ' (Platz 64). Unter dem Namen steht der Platz in der Weltrangliste (WR) und wie viele Plätze der Spieler im Race im Vergleich dazu gewinnt (▲) oder verliert (▼).</p>';
       })() : '') +
-      '<button class="rkme" data-a="rkMe" aria-label="Zu meinem Platz">↓ Zu mir</button><table class="rtab l rank' + (tab === 'race' ? ' racet' : '') + '"><tr><th><button class="sth' + (srt ? '' : ' on') + '" data-a="rkSort" data-k="" title="Normale Rangliste anzeigen">#</button></th><th class="twc"></th><th>Spieler</th><th class="hhc">' + sth('h', 'Bilanz') + '</th><th>' + (tab === 'race' ? 'Tour Card' : sth('s', 'Stärke')) + '</th><th>Preisgeld</th></tr>' + RS.map(([x, i]) => (!srt && cuts[i] ? '<tr class="cutr"><td colspan="6">▲ ' + cuts[i] + '</td></tr>' : '') + '<tr class="clk ' + (x.p.me || x.p.hu ? 'me' : '') + (tab === 'race' ? ' r' + S.race.st[i] : '') + '" data-a="prof" data-id="' + x.p.id + '"><td>' + (i + 1) + (function () { const d = S.rkd && S.rkd.pr[x.p.id] ? S.rkd.pr[x.p.id] - (i + 1) : 0; return d > 0 ? '<i class="dl up">▲' + d + '</i>' : d < 0 ? '<i class="dl dn">▼' + -d + '</i>' : ''; })() + '</td><td class="twc">' + twH(x.p, tab) + '</td><td>' + (x.p.me ? flag(x.p.c) : fl(x.p.id)) + esc(x.p.name) + (WRM && WRM[x.p.id] ? (function () { const w = WRM[x.p.id], d = w - (i + 1); return '<small class="wrd">WR ' + w + ' · ' + (d > 0 ? '<u class="up">▲ ' + d + '</u>' : d < 0 ? '<u class="dn">▼ ' + -d + '</u>' : '<u>=</u>') + '</small>'; })() : '') + '</td><td class="hhc">' + hhCell(x.p) + '</td><td>' + (tab === 'race' ? (function () { const s = S.race.st[i]; return s === 'a' ? '<span class="rs a"><i></i>bis Ende Saison ' + (x.p.cs + 1) + '</span>' : s === 'b' ? '<span class="rs b"><i></i>läuft aus · gesichert<small>' + gbp(x.v - S.race.next) + ' Vorsprung</small></span>' : '<span class="rs c"><i></i>läuft aus · in Gefahr<small>' + gbp(S.race.cut - x.v) + ' fehlen</small></span>'; })() : x.p.me ? (function () { const A = L.agg(carGames(c))[c.pid]; return A && A.x.darts ? 'Ø ' + Math.round(A.x.points / A.x.darts * 3) : 'Ø –'; })() : 'Ø ' + Math.round(x.p.sk)) + '</td><td class="pmc' + (S.live === 1 && liveIn(c)[x.p.id] ? ' gin' : '') + '" data-a="pMoney" data-id="' + x.p.id + '" title="' + (S.live === 1 && liveIn(c)[x.p.id] ? 'Noch im Turnier · ' : '') + 'Woher kommt das Preisgeld?">' + gbp(x.v) + (function () { const dm = S.rkd && S.rkd.pv[x.p.id] ? x.v - S.rkd.pv[x.p.id][S.rkd.ti] : 0; return dm > 0 ? '<i class="dm up">+' + gbp(dm) + '</i>' : dm < 0 ? '<i class="dm dn">−' + gbp(-dm) + '</i>' : ''; })() + '</td></tr>').join('') + '</table>';
+      '<button class="rkme" data-a="rkMe" aria-label="Zu meinem Platz">↓ Zu mir</button><table class="rtab l rank' + (tab === 'race' ? ' racet' : '') + '"><tr><th><button class="sth' + (srt ? '' : ' on') + '" data-a="rkSort" data-k="" title="Normale Rangliste anzeigen">#</button></th><th class="twc"></th><th>Spieler</th><th class="hhc">' + sth('h', 'Bilanz') + '</th><th>' + (tab === 'race' ? 'Tour Card' : sth('s', 'Stärke')) + '</th><th>Preisgeld</th></tr>' + RS.map(([x, i]) => (!srt && cuts[i] ? '<tr class="cutr"><td colspan="6">▲ ' + cuts[i] + '</td></tr>' : '') + '<tr class="clk ' + (x.p.me || x.p.hu ? 'me' : '') + (tab === 'race' ? ' r' + S.race.st[i] : '') + '" data-a="prof" data-id="' + x.p.id + '"><td>' + (i + 1) + (function () { const d = S.rkd && S.rkd.pr[x.p.id] ? S.rkd.pr[x.p.id] - (i + 1) : 0; return d > 0 ? '<i class="dl up">▲' + d + '</i>' : d < 0 ? '<i class="dl dn">▼' + -d + '</i>' : ''; })() + '</td><td class="twc">' + twH(x.p, tab) + '</td><td>' + (x.p.me ? flag(x.p.c) : fl(x.p.id)) + esc(x.p.name) + formArrow(c, x.p) + (WRM && WRM[x.p.id] ? (function () { const w = WRM[x.p.id], d = w - (i + 1); return '<small class="wrd">WR ' + w + ' · ' + (d > 0 ? '<u class="up">▲ ' + d + '</u>' : d < 0 ? '<u class="dn">▼ ' + -d + '</u>' : '<u>=</u>') + '</small>'; })() : '') + '</td><td class="hhc">' + hhCell(x.p) + '</td><td>' + (tab === 'race' ? (function () { const s = S.race.st[i]; return s === 'a' ? '<span class="rs a"><i></i>bis Ende Saison ' + (x.p.cs + 1) + '</span>' : s === 'b' ? '<span class="rs b"><i></i>läuft aus · gesichert<small>' + gbp(x.v - S.race.next) + ' Vorsprung</small></span>' : '<span class="rs c"><i></i>läuft aus · in Gefahr<small>' + gbp(S.race.cut - x.v) + ' fehlen</small></span>'; })() : x.p.me ? (function () { const A = L.agg(carGames(c))[c.pid]; return A && A.x.darts ? 'Ø ' + Math.round(A.x.points / A.x.darts * 3) : 'Ø –'; })() : 'Ø ' + Math.round(x.p.sk)) + '</td><td class="pmc' + (S.live === 1 && liveIn(c)[x.p.id] ? ' gin' : '') + '" data-a="pMoney" data-id="' + x.p.id + '" title="' + (S.live === 1 && liveIn(c)[x.p.id] ? 'Noch im Turnier · ' : '') + 'Woher kommt das Preisgeld?">' + gbp(x.v) + (function () { const dm = S.rkd && S.rkd.pv[x.p.id] ? x.v - S.rkd.pv[x.p.id][S.rkd.ti] : 0; return dm > 0 ? '<i class="dm up">+' + gbp(dm) + '</i>' : dm < 0 ? '<i class="dm dn">−' + gbp(-dm) + '</i>' : ''; })() + '</td></tr>').join('') + '</table>';
     h += '</section><section class="cs s-ov s-more">';
     if (c.hist.length) h += '<h2>Bisherige Saisons</h2><div class="list">' + c.hist.map(x => '<div class="li' + (c.rev && c.rev[x.season] ? ' clk" data-a="revOpen" data-s="' + x.season : '') + '"><div><b>Saison ' + x.season + (c.rev && c.rev[x.season] ? ' <small>📅 Rückblick</small>' : '') + '</b></div><div class="r">Platz ' + x.rank + ' · ' + gbp(x.money) + '</div></div>').join('') + '</div>';
     return h + '<p class="note">Namen, Nationalitäten und die Start-Rangliste stammen von den echten Tour-Card-Inhabern 2026. Ihre Preisgelder sind mit dem Faktor ' + realFactor().toFixed(2).replace('.', ',') + ' auf die Turniere einer Spielsaison umgerechnet; Spielstärken und alle Ergebnisse in der Karriere sind simuliert. Eine Saison hat hier ' + calSum() + '. Vereinfacht nach dem PDC-System: ' + EVENTS.filter(e => e.t === 'pc').length + ' statt 34 Players Championships (zwei Staffeln mit je 64 statt einem 128er-Feld), ' + EVENTS.filter(e => e.t === 'et').length + ' statt 15 European-Tour-Turniere, Preisgelder der Majors nur angelehnt. Titel: ' + (function () { const T = tsplit(c); return T.pc + ' Players Championships, ' + T.et + ' European Tour, ' + T.mj + ' Majors' + (T.oth ? ', ' + T.oth + ' × Premier League / World Cup' : ''); })() + '.</p><div class="cta"><button class="btn dng" data-a="cReset">Karriere neu beginnen</button></div></section></main>' + (function () { const T = [['ov', '🏠', 'Übersicht'], ['cal', '📅', 'Kalender'], ['arch', '🏆', 'Turniere'], ['rank', '📈', 'Rangliste']], on = S.ct || 'ov'; return '<nav class="cnav" aria-label="Karriere">' + T.map(t => '<button data-a="cTab" data-t="' + t[0] + '" class="' + (on === t[0] ? 'on' : '') + '"' + (on === t[0] ? ' aria-current="page"' : '') + '><i>' + t[1] + '</i><span>' + t[2] + '</span></button>').join('') + '<button data-a="cStats"><i>📊</i><span>Statistik</span></button></nav>'; })();
@@ -5550,6 +5640,7 @@ const L = (function () {
       const tp = c.pros.reduce((a, b) => (b.sk > a.sk ? b : a), c.pros[0]), tn = pnum(tp.id), tv = (c.log || []).filter(x => (x[3] === tn && x[8] > 0) || (x[4] === tn && x[9] > 0)).map(x => (x[3] === tn ? x[8] : x[9]) / 10);
       if (tv.length >= 5 && tv.reduce((a, b) => a + b, 0) / tv.length - tp.sk > 4) { c.dfm = [c.season, c.idx + (c.tour ? 1 : 0)]; saveData(); }
     }
+    try { h += formProf(c, p); } catch (e) {}
     const wa = ms.filter(m => m.av > 0), mean = arr => arr.reduce((s, m) => s + m.av, 0) / arr.length, l5 = wa.slice(0, 5);
     if (wa.length) h += '<h2>Gespielter Average</h2><div class="tiles">' + tile('Letzte ' + l5.length + ' Matches', mean(l5).toFixed(1)) + tile('Letzte ' + wa.length + ' Matches', mean(wa).toFixed(1)) + tile('Bestes Match', (function () { const b = p.me || !c.dfm ? wa : wa.filter(m => m.x[0] * NSLOT + m.x[1] >= c.dfm[0] * NSLOT + c.dfm[1]); return b.length ? Math.max.apply(null, b.map(m => m.av)).toFixed(1) : '–'; })()) + '</div>' + (p.me ? '' : '<p class="note">Grundstärke ' + p.sk.toFixed(1) + '. Der gespielte Average schwankt von Match zu Match darum herum.</p>');
     if (!ms.length) return h + '<p class="note">Für diesen Spieler sind noch keine Matches aufgezeichnet. Das Profil füllt sich mit jedem gespielten Turnier.</p></div>';
