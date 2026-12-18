@@ -836,6 +836,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .rvu{color:#34d399}.rvd{color:#ef4444}.li.clk{cursor:pointer}.li small{color:var(--gd);font-weight:600}
 .injb{margin:12px 0;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.06);border-radius:14px;padding:10px 12px}.injb h3{margin:0 0 8px;font:800 15px var(--num);text-transform:uppercase;letter-spacing:.04em;color:#fca5a5}.injb h3 small{font:500 12px system-ui;text-transform:none;letter-spacing:0;color:var(--mu);margin-left:6px}
 .injr{display:grid;grid-template-columns:24px 1fr;gap:0 8px;align-items:center;padding:5px 0;border-top:1px solid rgba(255,255,255,.05)}.injr:first-of-type{border-top:0}.injr span{grid-row:span 2;font-size:20px;text-align:center}.injr b{font-weight:700;font-size:14px}.injr b small{color:var(--mu);font-weight:500}.injr em{font-style:normal;font-size:12px;color:var(--mu)}.injb.sm{padding:8px 10px}
+.injb{text-align:left}.injbtn{border-color:rgba(239,68,68,.55)!important;color:#fca5a5}.injbtn b{background:#ef4444;color:#fff;border-radius:999px;padding:0 7px;margin-left:4px;font-size:12px}
 </style>
 </head>
 <body>
@@ -3748,7 +3749,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v159</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v160</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3833,7 +3834,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v159) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v160) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -3981,7 +3982,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '159' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '160' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4248,9 +4249,9 @@ const L = (function () {
     const L2 = injList(c); if (!L2.length) return '';
     return '<div class="injb"><h3>🏥 Verletzt & krank <small>' + L2.length + ' Spieler fallen aus</small></h3>' + L2.slice(0, 6).map(o => '<div class="injr clk" data-a="prof" data-id="' + o.id + '"><span>' + injT(o.x)[1] + '</span><b>' + fl(o.id) + esc(o.p.name) + ' <small>#' + o.rk + '</small></b><em>' + injTxt(c, o.x) + '</em></div>').join('') + (L2.length > 6 ? '<p class="note">… und ' + (L2.length - 6) + ' weitere</p>' : '') + '</div>';
   }
-  function injTour(c, t) { /* Turnieransicht: wer fehlt */
+  function injTour(c, t, nh) { /* Turnieransicht: wer fehlt */
     if (!t || !t.injs) return ''; const ids = Object.keys(t.injs); if (!ids.length) return '';
-    return '<div class="injb sm"><h3>🏥 Fehlen bei diesem Turnier</h3>' + ids.map(id => { const p = c.pros.find(q => q.id === id), x = c.inj && c.inj[id], T = INJT[t.injs[id] - 1] || INJT[0]; if (!p) return ''; const inF = t.players.some(q => q.id === id);
+    return '<div class="injb sm">' + (nh ? '' : '<h3>🏥 Krank/Verletzt</h3>') + ids.map(id => { const p = c.pros.find(q => q.id === id), x = c.inj && c.inj[id], T = INJT[t.injs[id] - 1] || INJT[0]; if (!p) return ''; const inF = t.players.some(q => q.id === id);
       return '<div class="injr"><span>' + T[1] + '</span><b>' + fl(id) + esc(p.name) + '</b><em>' + T[0] + (inF ? ' · Gegner kommt kampflos weiter' : ' · fällt aus') + '</em></div>'; }).join('') + '</div>';
   }
   function injProf(c, p) { const x = c.inj && c.inj[p.id]; if (!x || x.u <= injNow(c) || x.s > injNow(c)) return ''; return '<div class="injb sm"><div class="injr"><span>' + injT(x)[1] + '</span><b>' + (injT(x)[5] === 'v' ? 'Verletzt' : 'Krank') + '</b><em>' + injTxt(c, x) + '</em></div></div>'; }
@@ -4468,7 +4469,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v159</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v160</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5259,9 +5260,10 @@ const L = (function () {
     let h = '<header class="top"><button class="ic" data-a="go" data-keep="1" data-v="' + (car ? 'career' : 'home') + '" aria-label="Zurück">‹</button>' + (car && evOfName(t.name) >= 0 ? '<span class="evh">' + evLogo(EVENTS[evOfName(t.name)]) + '</span>' : '') + '<h1>' + esc(t.name) + '</h1></header><main class="page tt-' + (isA && (S.tt || 'm') === 'm' ? 'b' : S.tt || 'm') + (BA ? ' ba' : '') + '">';
     { /* Staffeln der Players Championship: eigene und parallele, jederzeit umschaltbar */
       const cs9 = S.tv === 'career' && cc && cc.tour === t && cc.sideA && cc.sideA.length && t.stf ? [t.stf].concat(cc.sideA.map(x => x.s)).filter(Boolean).sort() : null, stfs = t.stfs || cs9, my = t.myStf || (cs9 ? t.stf : 0);
-      S._tavT = t; const avB = '<button class="chip tavb" data-a="tAvg">📈 Top-Averages</button>';
-      if (stfs && stfs.length > 1) h += '<div class="chips stc top">' + stfs.map(n => '<button class="chip ' + (n === t.stf ? 'on' : '') + '" data-a="' + (S.tv === 'arch' ? 'archSt' : 'sideSt') + '" data-n="' + n + '">Staffel ' + n + (n === my ? ' · deine' : '') + '</button>').join('') + avB + '</div>';
-      else if (t.rounds && t.rounds.some(R => R.some(m => m && m.v))) h += '<div class="chips stc top">' + avB + '</div>';
+      S._tavT = t; const avB = '<button class="chip tavb" data-a="tAvg">📈 Top-Averages</button>', inN = S.tv === 'career' && t.injs ? Object.keys(t.injs).length : 0, inB = inN ? '<button class="chip injbtn" data-a="injShow">🏥 Krank/Verletzt <b>' + inN + '</b></button>' : '';
+      if (stfs && stfs.length > 1) h += '<div class="chips stc top">' + inB + stfs.map(n => '<button class="chip ' + (n === t.stf ? 'on' : '') + '" data-a="' + (S.tv === 'arch' ? 'archSt' : 'sideSt') + '" data-n="' + n + '">Staffel ' + n + (n === my ? ' · deine' : '') + '</button>').join('') + avB + '</div>';
+      else if (t.rounds && t.rounds.some(R => R.some(m => m && m.v))) h += '<div class="chips stc top">' + inB + avB + '</div>';
+      else if (inB) h += '<div class="chips stc top">' + inB + '</div>';
     }
     h += '<section class="cs s-m">';
     if (BA) {
@@ -5277,7 +5279,6 @@ const L = (function () {
       h += '<div class="tact"><span>' + rn(pm.r) + ' · ' + lenTxt(L.tourCfg(t, pm.r)) + (dl ? ' · Live-Duell' : '') + '</span><div class="vs">' + vsCard(M.a) + '<i>vs</i>' + vsCard(M.b) + '</div>' + (S.tv === 'career' && !t.wc && !dm ? hhLine(cc, t, M) : '') +
         (S.split && S.split.tv === S.tv && !dl ? '' : run ? '<button class="btn pri" data-a="resume" data-k="' + rk + '">Laufendes Match fortsetzen</button>' : '<button class="btn pri" data-a="tPlay">' + (live ? 'Live-Duell beitreten' : dl ? 'Live-Duell starten' : 'Match starten') + '</button>') + (dl ? '<small>Ihr spielt gleichzeitig, jeder trägt an seinem Gerät die eigenen Würfe ein.</small>' : '') + (dm ? liveBtns() : '') + (S.split && S.split.tv === S.tv ? '<button class="btn pri spbtn" data-a="splitGo">⊞ Splitscreen fortsetzen</button>' : splitOk() ? '<button class="btn spbtn" data-a="splitStart">⊞ Alle ' + splitPend(t).length + ' Matches gleichzeitig (Splitscreen)</button><small>Jeder Spieler bekommt ein eigenes Feld mit eigener Tastatur.</small>' : '') + '</div>';
     }
-    if (S.tv === 'career') { try { h += injTour(curCar(), t); } catch (e) {} }
     h += '</section><section class="cs s-f">';
     if (!t.qual) h += '<div class="fav"><span>Top ' + ord.length + ' im Feld</span>' + ord.map((i, k) => '<b ' + (pcl ? 'class="clk" data-a="prof" data-id="' + t.players[i].id + '"' : '') + '>' + (tbl(i) ? '<i class="tb">' + tbl(i) + '</i>' : '') + nm(i) + '<small>' + (RK ? '#' + rkOf(i) + ' · ' : '') + 'Ø ' + avOf(i) + '</small></b>').join('') + '</div>';
     { /* Teilnehmerfeld, nach Rangliste bzw. Stärke geordnet (auf dem Handy ein eigener Bereich) */
@@ -5687,6 +5688,7 @@ const L = (function () {
   function vModal() {
     const m = S.modal; if (!m) return '';
     if (m.t === 'cset') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vCSet() + '</div></div>';
+    if (m.t === 'injs') return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true"><div class="pfh"><div><b style="font-size:22px">Krank/Verletzt</b><small>' + esc((S._tavT || {}).name || '') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>' + injTour(curCar(), S._tavT, 1) + '</div></div>';
     if (m.t === 'rev') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vRev(m.s) + '</div></div>';
     if (m.t === 'season') return '<div class="ov"><div class="dlg wide" role="dialog" aria-modal="true">' + vSeason() + '</div></div>';
     if (m.t === 'gain') return '<div class="ov"><div class="dlg wide" role="dialog" aria-modal="true">' + vGain() + '</div></div>';
@@ -5902,6 +5904,7 @@ const L = (function () {
     sumOk() { if (S.sum !== '' && !botTurn() && !remoteTurn()) sumSubmit(); },
     coN(d) { if (+d.n < minCo(S.modal.total, S.g && S.g.cfg.out)) return; const t = S.modal.total; S.modal = null; snap(); after(L.x01Total(S.g, t, +d.n)); },
     menu() { S.modal = { t: 'menu' }; render(); },
+    injShow() { S.modal = { t: 'injs' }; render(); },
     revOpen(d) { S.modal = { t: 'rev', s: +d.s }; render(); },
     splitStart() { splitStart(); },
     splitGo() { if (!S.split) return; S.view = 'split'; render(); splitBots(); },
