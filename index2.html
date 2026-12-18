@@ -3692,7 +3692,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v148</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v149</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3770,24 +3770,49 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === 4) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v148) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v149) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
+
+  function camPose() { /* Lage der Kamera zum Board aus der Kalibrierung schätzen (übliche Handy-Brennweite) */
+    const vw = CAM.vw, vh = CAM.vh, f = 0.75 * Math.max(vw, vh), cx = vw / 2, cy = vh / 2, Hv = camHomo(CAM_REF, CAM.cal.p.map(q => [q[0] * vw, q[1] * vh])); if (!Hv) return null;
+    const col = j => [(Hv[j] - cx * Hv[6 + j]) / f, (Hv[3 + j] - cy * Hv[6 + j]) / f, Hv[6 + j]], m1 = col(0), m2 = col(1), m3 = col(2), l = 2 / (Math.hypot(...m1) + Math.hypot(...m2));
+    let r1 = m1.map(v => v * l), r2 = m2.map(v => v * l), t = m3.map(v => v * l); if (t[2] < 0) { r1 = r1.map(v => -v); r2 = r2.map(v => -v); t = t.map(v => -v); }
+    const r3 = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]], s = -(r3[0] * t[0] + r3[1] * t[1] + r3[2] * t[2]) > 0 ? 1 : -1;
+    return { f, cx, cy, r1, r2, r3, t, s };
+  }
+  function camOutVec(ax, ay, mm) { /* Bildverschiebung (Analyse-px) eines Punkts, der mm vor dem Board liegt */
+    const P = CAM.pose, c = CAM.crop; if (!P || !CAM.Hi) return null; const [bx, by] = camApply(CAM.Hi, ax, ay);
+    const pr = z => { const X = [0, 1, 2].map(i => P.r1[i] * bx + P.r2[i] * by + P.r3[i] * z + P.t[i]); return [((P.f * X[0] / X[2] + P.cx) - c.x) / c.w * CAM.W, ((P.f * X[1] / X[2] + P.cy) - c.y) / c.h * CAM.Hh]; };
+    const a = pr(0), b = pr(P.s * mm); return [b[0] - a[0], b[1] - a[1]];
+  }
+  function camOutDir(ax, ay) { /* Richtung (im Analysebild), in die ein Dart an dieser Stelle aus dem Board ragt */
+    const P = CAM.pose, c = CAM.crop; if (!P || !CAM.Hi) return null; const [bx, by] = camApply(CAM.Hi, ax, ay);
+    const pr = z => { const X = [0, 1, 2].map(i => P.r1[i] * bx + P.r2[i] * by + P.r3[i] * z + P.t[i]); return [((P.f * X[0] / X[2] + P.cx) - c.x) / c.w * CAM.W, ((P.f * X[1] / X[2] + P.cy) - c.y) / c.h * CAM.Hh]; };
+    const a = pr(0), b = pr(P.s * 40), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy); return n > 1e-6 ? [dx / n, dy / n] : null;
+  }
+  function camDbgSend(r, lbl) { /* Kontrollbild der Erkennung ans Spiel-Gerät (Hilfe → letzter Wurf) */
+    if (CAM.mode !== 'phone' || !window.fbCam) return; const W = CAM.W, H = CAM.Hh, c = CAM.crop, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    x.drawImage(CAM.vid, c.x, c.y, c.w, c.h, 0, 0, W, H); const im = x.getImageData(0, 0, W, H); r.P.forEach(k => { const j = k * 4; im.data[j] = 255; im.data[j + 1] = im.data[j + 1] >> 1; im.data[j + 2] = 255; }); x.putImageData(im, 0, 0);
+    x.strokeStyle = '#ff2d2d'; x.lineWidth = 2; x.beginPath(); x.arc(r.tip[0], r.tip[1], 5, 0, 7); x.stroke(); if (CAM.H) { x.globalAlpha = .5; camGrid(x, CAM.H, 1, 1, 1); }
+    window.fbCam.pub('camdbg', { img: cv.toDataURL('image/jpeg', 0.7), lbl });
+  }
   function camCalc() { /* Homographie Board(mm) -> Bild(px der Analyse) und zurück */
     const vw = CAM.vw || 640, vh = CAM.vh || 480;
     if (!CAM.cal || !CAM.vw) { CAM.H = CAM.Hi = CAM.Hn = null; CAM.crop = { x: 0, y: 0, w: vw, h: vh }; CAM.W = 320; CAM.Hh = Math.round(320 * vh / vw); CAM.cv.width = CAM.W; CAM.cv.height = CAM.Hh; return; }
     CAM.Hn = camHomo(CAM_REF, CAM.cal.p); if (!CAM.Hn) { CAM.H = CAM.Hi = null; return; }
     /* nur den Board-Ausschnitt in hoher Auflösung auswerten (kleines Board im Bild = trotzdem genug Pixel) */
-    let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (let i = 0; i < 36; i++) { const t = i / 36 * Math.PI * 2, [u, v] = camApply(CAM.Hn, 215 * Math.cos(t), 215 * Math.sin(t)); x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
-    x0 = Math.max(0, x0) * vw; y0 = Math.max(0, y0) * vh; x1 = Math.min(1, x1) * vw; y1 = Math.min(1, y1) * vh; const bw = Math.max(16, x1 - x0), bh = Math.max(16, y1 - y0), s = Math.min(1.5, 400 / Math.max(bw, bh));
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (let i = 0; i < 36; i++) { const t = i / 36 * Math.PI * 2, [u, v] = camApply(CAM.Hn, 300 * Math.cos(t), 300 * Math.sin(t)); x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+    x0 = Math.max(0, x0) * vw; y0 = Math.max(0, y0) * vh; x1 = Math.min(1, x1) * vw; y1 = Math.min(1, y1) * vh; const bw = Math.max(16, x1 - x0), bh = Math.max(16, y1 - y0), s = Math.min(1.5, 520 / Math.max(bw, bh));
     CAM.crop = { x: x0, y: y0, w: bw, h: bh }; CAM.W = Math.round(bw * s); CAM.Hh = Math.round(bh * s); CAM.cv.width = CAM.W; CAM.cv.height = CAM.Hh;
     const dst = CAM.cal.p.map(q => [(q[0] * vw - x0) / bw * CAM.W, (q[1] * vh - y0) / bh * CAM.Hh]);
-    CAM.H = camHomo(CAM_REF, dst); CAM.Hi = CAM.H ? camHomo(dst, CAM_REF) : null; CAM.prev = null; if (CAM.H) { const a0 = camApply(CAM.H, 0, 0); CAM.R = [[170, 0], [0, 170], [-170, 0], [0, -170]].reduce((s, q) => { const b = camApply(CAM.H, q[0], q[1]); return s + Math.hypot(b[0] - a0[0], b[1] - a0[1]) / 4; }, 0); } CAM.ref = null; camBuildMask();
+    CAM.pose = camPose(); CAM.H = camHomo(CAM_REF, dst); CAM.Hi = CAM.H ? camHomo(dst, CAM_REF) : null; CAM.prev = null; if (CAM.H) { const a0 = camApply(CAM.H, 0, 0); CAM.R = [[170, 0], [0, 170], [-170, 0], [0, -170]].reduce((s, q) => { const b = camApply(CAM.H, q[0], q[1]); return s + Math.hypot(b[0] - a0[0], b[1] - a0[1]) / 4; }, 0); } CAM.ref = null; camBuildMask();
   }
-  function camBuildMask() { if (!CAM.Hi) { CAM.mask = null; return; } const W = CAM.W, H = CAM.Hh, m = new Uint8Array(W * H); let a = 0;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const [bx, by] = camApply(CAM.Hi, x + 0.5, y + 0.5); if (bx * bx + by * by < 200 * 200) { m[y * W + x] = 1; a++; } }
-    CAM.mask = m; CAM.mArea = a; CAM.ref = null; }
+  function camBuildMask() { if (!CAM.Hi) { CAM.mask = null; return; } const W = CAM.W, H = CAM.Hh, m = new Uint8Array(W * H), om = new Uint8Array(W * H); let a = 0, oa = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const [bx, by] = camApply(CAM.Hi, x + 0.5, y + 0.5), r2 = bx * bx + by * by; if (r2 < 200 * 200) { m[y * W + x] = 1; a++; } else if (r2 > 240 * 240 && r2 < 300 * 300) { om[y * W + x] = 1; oa++; } }
+    CAM.mask = m; CAM.mArea = a; CAM.omask = om; CAM.oArea = oa; CAM.ref = null; }
+  function camOut(a, b, th) { const m = CAM.omask; if (!m || !CAM.oArea) return 0; let n = 0; for (let i = 0; i < a.length; i++) if (m[i] && Math.abs(a[i] - b[i]) > th) n++; return n; }
   function camGrid(x, H, sx, sy, lw) { x.strokeStyle = 'rgba(52,211,153,.9)'; x.lineWidth = lw;
     [170, 162, 107, 99, 16, 6.5].forEach(r => { x.beginPath(); for (let i = 0; i <= 72; i++) { const t = i / 72 * Math.PI * 2, [px, py] = camApply(H, r * Math.cos(t), r * Math.sin(t)); i ? x.lineTo(px * sx, py * sy) : x.moveTo(px * sx, py * sy); } x.stroke(); });
     for (let i = 0; i < 20; i++) { const t = (90 - 9 - i * 18) * Math.PI / 180, [a1, b1] = camApply(H, 16 * Math.cos(t), 16 * Math.sin(t)), [a2, b2] = camApply(H, 170 * Math.cos(t), 170 * Math.sin(t)); x.beginPath(); x.moveTo(a1 * sx, b1 * sy); x.lineTo(a2 * sx, b2 * sy); x.stroke(); } }
@@ -3853,9 +3878,10 @@ const L = (function () {
         camLog(l + (ok ? ' eingetragen' : ' NICHT eingetragen' + (er ? ': ' + er : ''))); CAM.msgT = Date.now() + 5000; camMsg('📱 Erkannt: ' + l); camChips(true); });
       CAM.uh = window.fbCam.listen('camh', d => { CAM.hb = d ? Date.now() : 0; CAM.hbd = d || {}; camRemTxt(); });
       let f2 = true; CAM.ui = window.fbCam.listen('camimg', d => { if (f2) { f2 = false; CAM.imgTs = d && d.ts || 0; return; } if (d && d.img && d.ts > (CAM.imgTs || 0)) { CAM.imgTs = d.ts; camCalUI(d.img, d.ar || 4 / 3, d.sid); } });
+      CAM.ud = window.fbCam.listen('camdbg', d => { if (d && d.img) CAM.dbgImg = d; });
       CAM.ua = window.fbCam.listen('camack', d => { if (d && CAM.ackWait && (d.sid === CAM.ackWait || CAM.ackWait === '*')) { CAM.ackWait = null; clearTimeout(CAM.ackT); CAM.msgT = Date.now() + 12000; camMsg('✅ Handy hat die Kalibrierung übernommen – los geht’s!'); } });
       CAM.hbI = setInterval(camRemTxt, 4000); }
-    if (!on && CAM.ul) { try { CAM.ul(); CAM.uh(); CAM.ui(); CAM.ua(); } catch (e) {} clearInterval(CAM.hbI); CAM.ul = CAM.uh = null; }
+    if (!on && CAM.ul) { try { CAM.ul(); CAM.uh(); CAM.ui(); CAM.ua(); CAM.ud(); } catch (e) {} clearInterval(CAM.hbI); CAM.ul = CAM.uh = null; }
     if (on) { camRemTxt(); const k = camKey(), h = camHumanTurn(), n = S.g ? (S.g.turn || []).length : 0, b = !!(S.g && !S.g.over && botTurn()), sig = k + '|' + h + '|' + n + '|' + b;
       if (sig !== CAM.sig) { if (CAM.sig && CAM.sig.split('|')[0] !== k) { CAM.last = []; camChips(); } CAM.sig = sig; if (window.fbCam) window.fbCam.pub('cams', { k, h, n, b, ts: Date.now() }); } }
   }
@@ -3869,7 +3895,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && dp.length === 4) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '148' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '149' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -3890,11 +3916,13 @@ const L = (function () {
     const ch = camDiff(cur, CAM.ref, th), minD = Math.max(12, CAM.mArea * 0.0012);
     if (ch < minD) { if (CAM.moved && still) CAM.moved = false; return; }
     CAM.moved = true; if (CAM.calm < 3) { camMsg('Bewegung …'); return; }
+    if (camOut(cur, CAM.ref, th) > Math.max(25, CAM.oArea * 0.01)) { camMsg('Jemand/etwas am Board – warte …'); return; } /* Arm/Hand/Person im Bild: kein Dart */
     if (ch > CAM.mArea * 0.1) { CAM.ref = cur; CAM.moved = false; (CAM.plog = CAM.plog || []).push('groß ' + Math.round(ch / CAM.mArea * 100) + '%'); camMsg('Board neu erfasst (Hand/Darts gezogen)'); return; }
     const r = camFind(cur, CAM.ref, th);
+    if (r && r.multi) { CAM.ref = cur; CAM.moved = false; (CAM.plog = CAM.plog || []).push('gezogen'); camMsg('Darts gezogen – Board neu erfasst'); return; }
     if (!r) { CAM.ref = cur; CAM.moved = false; (CAM.plog = CAM.plog || []).push('kein Dart'); camMsg('Nichts Eindeutiges erkannt – bei Bedarf eintippen'); return; }
     CAM.lastTip = r.tip; const [bx, by] = camApply(CAM.Hi, r.tip[0], r.tip[1]), sc = camScore(bx, by);
-    (CAM.plog = CAM.plog || []).push(camLbl(sc[0], sc[1]) + ' (' + r.n + 'px)'); if (CAM.plog.length > 12) CAM.plog.shift();
+    (CAM.plog = CAM.plog || []).push(camLbl(sc[0], sc[1]) + ' (' + r.n + 'px)'); try { camDbgSend(r, camLbl(sc[0], sc[1])); } catch (e) {} if (window.__camdebug) window.__camdebug.push({ lbl: camLbl(sc[0], sc[1]), tip: r.tip, W: CAM.W, H: CAM.Hh, cur: Array.from(cur), ref: Array.from(CAM.ref), od: r.od, ends: r.ends, P: r.P }); if (CAM.plog.length > 12) CAM.plog.shift();
     CAM.ref = cur; CAM.moved = false; CAM.hold = now + 450;
     CAM.last.push(camLbl(sc[0], sc[1])); (window.__camlog || (window.__camlog = [])).push([+bx.toFixed(1), +by.toFixed(1), camLbl(sc[0], sc[1])]); camMsg('Erkannt: ' + camLbl(sc[0], sc[1])); camChips(true);
     camEmit(sc[0], sc[1], key);
@@ -3911,21 +3939,27 @@ const L = (function () {
     const cen = q => { let x = 0, y = 0; q.forEach(k => { x += k % W; y += (k / W) | 0; }); return [x / q.length, y / q.length]; }, c0 = cen(comps[0]);
     let P = []; comps.forEach(q => { if (q.length < 3) return; const c = cen(q); if (Math.hypot(c[0] - c0[0], c[1] - c0[1]) < Math.max(14, (CAM.R || 90) * 0.3)) P = P.concat(q); }); /* Dart besteht oft aus mehreren Teilen (Flight, Schaft, Barrel) */
     if (P.length < 8) return null;
+    if (comps.filter(q => q.length >= Math.max(8, comps[0].length * 0.35)).some(q => { const c = cen(q); return Math.hypot(c[0] - c0[0], c[1] - c0[1]) >= Math.max(14, (CAM.R || 90) * 0.3); })) return { multi: true }; /* mehrere Darts gleichzeitig verändert = gezogen */
     let mx = 0, my = 0; P.forEach(k => { mx += k % W; my += (k / W) | 0; }); mx /= P.length; my /= P.length;
     let sxx = 0, syy = 0, sxy = 0; P.forEach(k => { const dx = k % W - mx, dy = ((k / W) | 0) - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
     const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(ang), uy = Math.sin(ang);
     const pr = P.map(k => { const dx = k % W - mx, dy = ((k / W) | 0) - my; return [dx * ux + dy * uy, -dx * uy + dy * ux, k]; }); pr.sort((a, b) => a[0] - b[0]);
     const len = pr[pr.length - 1][0] - pr[0][0], seg = Math.max(2, len * 0.18), wid = (lo, hi) => { let a = 1e9, b = -1e9, n = 0; pr.forEach(q => { if (q[0] >= lo && q[0] <= hi) { a = Math.min(a, q[1]); b = Math.max(b, q[1]); n++; } }); return n ? b - a : 1e9; };
-    const wLo = wid(pr[0][0], pr[0][0] + seg), wHi = wid(pr[pr.length - 1][0] - seg, pr[pr.length - 1][0]), useLo = len < 6 ? null : wLo <= wHi;
+    const wLo = wid(pr[0][0], pr[0][0] + seg), wHi = wid(pr[pr.length - 1][0] - seg, pr[pr.length - 1][0]), od = camOutDir(mx + 0.5, my + 0.5), dt = od ? ux * od[0] + uy * od[1] : 0, useLo = len < 6 ? null : Math.abs(dt) > 0.3 ? dt > 0 : wLo <= wHi; /* Flight liegt in Richtung „aus dem Board heraus“ – Spitze am anderen Ende */
     let tx, ty; if (useLo === null) { tx = mx; ty = my; } else { const end = useLo ? pr.slice(0, Math.max(2, Math.round(pr.length * 0.04))) : pr.slice(-Math.max(2, Math.round(pr.length * 0.04))); tx = 0; ty = 0; end.forEach(q => { tx += q[2] % W; ty += (q[2] / W) | 0; }); tx /= end.length; ty /= end.length; }
     if (useLo !== null) { /* Spitze verlängern: schwache Unterschiede entlang der Achse weiterverfolgen */
       const dx = useLo ? -ux : ux, dy = useLo ? -uy : uy, lim = Math.min(60, len * 0.6), th2 = Math.max(8, th * 0.4); let gap = 0, ext = 0;
       for (let s = 1; s <= lim; s += 0.5) { let hit = false;
         for (let o = -1.5; o <= 1.5; o += 0.75) { const xx = Math.round(tx + dx * s - dy * o), yy = Math.round(ty + dy * s + dx * o); if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; if (camCd(cur, ref, yy * W + xx) > th2) { hit = true; break; } }
         if (hit) { ext = s; gap = 0; } else if (++gap > 3) break; }
-      if (ext < len * 0.08) ext = len * 0.06; /* Spitze nicht sichtbar: typische Länge ergänzen */
-      tx += dx * ext; ty += dy * ext; }
-    return { tip: [tx + 0.5, ty + 0.5], n: P.length, len };
+      const ex = tx + dx * ext, ey = ty + dy * ext, far = useLo ? pr.slice(-Math.max(2, Math.round(pr.length * 0.04))) : pr.slice(0, Math.max(2, Math.round(pr.length * 0.04)));
+      let fx = 0, fy = 0; far.forEach(q => { fx += q[2] % W; fy += (q[2] / W) | 0; }); fx /= far.length; fy /= far.length;
+      const ov = camOutVec(ex, ey, 26);
+      if (ov) { /* Ist das sichtbare Ende schon die Spitze oder erst der Barrel (Spitze unsichtbar)? Gesamtlänge ~150 mm entscheidet */
+        const bx = ex - ov[0], by2 = ey - ov[1], fit = (x, y) => { const o = camOutVec(x, y, 150); return o ? Math.abs(Math.hypot(fx - x, fy - y) / Math.max(1, Math.hypot(o[0], o[1])) - 1) : 9; };
+        if (fit(bx, by2) + 0.08 < fit(ex, ey)) { tx = bx; ty = by2; } else { tx = ex; ty = ey; } }
+      else { if (ext < len * 0.08) ext = len * 0.06; tx += dx * ext; ty += dy * ext; } }
+    return { tip: [tx + 0.5, ty + 0.5], n: P.length, len, od, ends: [pr[0][2], pr[pr.length - 1][2], useLo, dt], P };
   }
   function camChips(flash) { const d = document.querySelector('#camw .camd'); if (!d) return; d.innerHTML = CAM.last.map((l, i) => '<i class="' + (flash && i === CAM.last.length - 1 ? 'nw' : '') + '">' + l + '</i>').join(''); }
   function camSync() { /* nach jedem Rendern: Kamera nur im Spiel mit Eingabe „Kamera“ */
@@ -4139,7 +4173,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v148</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v149</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5397,7 +5431,7 @@ const L = (function () {
     }
     let h = '<div class="ov"><div class="dlg" role="dialog" aria-modal="true">';
     if (m.t === 'confirm') h += '<p>' + m.text + '</p><div class="row c"><button class="btn" data-a="mNo">Abbrechen</button><button class="btn ' + (m.dng ? 'dng' : 'pri') + '" data-a="mYes">' + m.yes + '</button></div>';
-    else if (m.t === 'camhelp') h += '<p><b>📱 Handy als Kamera</b></p><ol class="camol"><li>Auf dem Handy die Darts-Seite öffnen und mit <b>demselben Konto</b> anmelden.</li><li>Auf der Startseite ganz unten: <b>„📱 Dieses Handy als Kamera nutzen“</b>.</li><li>Handy vors Board stellen und die 4 Punkte tippen.</li><li>Am Laptop auf <b>🎯 Kalibrieren</b>, die 4 Punkte klicken, Fertig.</li><li>Werfen – die Darts kommen hier an.</li></ol><p class="note" style="text-align:left"><b>Protokoll Handy:</b> ' + esc((CAM.hbd || {}).l || '–') + ' <small>(' + esc((CAM.hbd || {}).v || '?') + ')</small><br><b>Protokoll hier:</b><br>' + ((CAM.dlog || []).map(esc).join('<br>') || '–') + '</p><div class="row c"><button class="btn" data-a="inpSet" data-k="cam">Doch Kamera von diesem Gerät</button><button class="btn pri" data-a="mNo">OK</button></div>';
+    else if (m.t === 'camhelp') h += '<p><b>📱 Handy als Kamera</b></p><ol class="camol"><li>Auf dem Handy die Darts-Seite öffnen und mit <b>demselben Konto</b> anmelden.</li><li>Auf der Startseite ganz unten: <b>„📱 Dieses Handy als Kamera nutzen“</b>.</li><li>Handy vors Board stellen und die 4 Punkte tippen.</li><li>Am Laptop auf <b>🎯 Kalibrieren</b>, die 4 Punkte klicken, Fertig.</li><li>Werfen – die Darts kommen hier an.</li></ol>' + (CAM.dbgImg ? '<p class="note"><b>Letzter erkannter Dart: ' + esc(CAM.dbgImg.lbl) + '</b> (lila = erkannter Dart, roter Kreis = Spitze)</p><img src="' + CAM.dbgImg.img + '" style="width:100%;border-radius:8px">' : '') + '<p class="note" style="text-align:left"><b>Protokoll Handy:</b> ' + esc((CAM.hbd || {}).l || '–') + ' <small>(' + esc((CAM.hbd || {}).v || '?') + ')</small><br><b>Protokoll hier:</b><br>' + ((CAM.dlog || []).map(esc).join('<br>') || '–') + '</p><div class="row c"><button class="btn" data-a="inpSet" data-k="cam">Doch Kamera von diesem Gerät</button><button class="btn pri" data-a="mNo">OK</button></div>';
     else if (m.t === 'menu') h += '<div class="col"><button class="btn" data-a="mNo">Weiterspielen</button><button class="btn" data-a="mUndo">↶ Letzten Wurf zurücknehmen</button><button class="btn" data-a="pause">Pausieren (später fortsetzen)</button><button class="btn dng" data-a="abort">Spiel abbrechen</button></div>';
     else if (m.t === 'xport') h += '<p><b>Spielstand exportieren</b></p><p class="note">Alles markieren und kopieren, dann auf der anderen Seite unter Einstellungen → Importieren einfügen.</p><textarea id="xta" readonly style="width:100%;height:140px;margin-top:10px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px;font:12px monospace">' + esc(m.json) + '</textarea><div class="row c"><button class="btn" data-a="mNo">Schließen</button><button class="btn pri" data-a="xCopy">' + (m.ok ? 'Kopiert ✓' : 'Kopieren') + '</button></div>';
     else if (m.t === 'acct') h += '<p><b>' + (m.k === 'pw' ? 'Passwort ändern' : 'Name ändern') + '</b></p><div class="col" style="margin-top:10px;text-align:left">' + (m.k === 'pw' ? '<input id="ac1" type="password" placeholder="Altes Passwort" autocomplete="current-password"><input id="ac2" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"><input id="ac3" type="password" placeholder="Neues Passwort wiederholen" autocomplete="new-password">' : '<input id="ac1" placeholder="Neuer Name" value="' + esc(window.fbAcct ? window.fbAcct.name() : '') + '" autocapitalize="words"><p class="note">Ab jetzt meldest du dich mit dem neuen Namen an. Das Passwort bleibt gleich.</p>') + '</div>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + (m.ok ? '<p class="note good">' + esc(m.ok) + '</p>' : '') + '<div class="row c"><button class="btn" data-a="mNo">' + (m.ok ? 'Schließen' : 'Abbrechen') + '</button>' + (m.ok ? '' : '<button class="btn pri" data-a="acDo"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'Speichert …' : 'Speichern') + '</button>') + '</div>';
