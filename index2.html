@@ -805,6 +805,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .camsp b{font:inherit;font-weight:800;text-transform:none;color:inherit}.camsp b.gd{color:var(--gd)}.camsp{font-size:14px;line-height:1.35;margin:6px 0 8px;color:var(--tx)}.camsp .gd{color:var(--gd)}.camsp small{color:var(--mu)}.camsu .row{gap:8px}.camsu .row .btn{flex:1}
 .camtap{touch-action:none}.camhint{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#f5c542;font:700 13px system-ui;padding:4px 10px;border-radius:999px;pointer-events:none;white-space:nowrap;display:none}.camw.setup .camhint:not(:empty){display:block}
 @media (max-width:899px){.camw{left:auto;right:8px;bottom:calc(env(safe-area-inset-bottom) + 368px);width:48vw}.camw:not(.big) .camb{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;gap:3px;background:linear-gradient(transparent,rgba(0,0,0,.85) 45%)}.camw:not(.big) .cams{font-size:10px;line-height:1.2;min-height:0}.camw:not(.big) .camk button{min-width:26px;height:26px;font-size:12px}.camw:not(.big) .camd i{font-size:12px;padding:1px 5px}.camw.big{bottom:auto;top:10px}}
+.campill{position:fixed;z-index:61;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);background:var(--gd);color:#111;font:800 15px system-ui;border:0;border-radius:999px;padding:10px 18px;box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:92vw}
 .camph{display:block;width:100%;margin:14px 0 4px}.camw.rem .camv{display:none}.camw.rem{width:min(340px,60vw)}.camw.rem .camk button[data-c=pause],.camw.rem .camk button[data-c=setup],.camw.rem .camk button[data-c=big],.camw:not(.ph) .camk button[data-c=exit],.camw.ph .camk button[data-c=rem]{display:none}
 .camw.ph{position:fixed;inset:0;width:auto;transform:none;border:0;border-radius:0;display:flex;flex-direction:column;z-index:90}.camw.ph .camv{flex:none;margin:auto;width:min(100vw,calc((100dvh - 140px) * var(--ar,1.333)))}.camw.ph .camk button[data-c=big]{display:none}.camw.ph .camb{position:static;background:#0b0f15}.camw.ph .cams{font-size:15px}.camw.ph .camk button{min-width:44px;height:44px;font-size:18px}.camw.ph .camd i{font-size:20px}
 </style>
@@ -3752,7 +3753,7 @@ const L = (function () {
     if (CAM.lastTip) { x.fillStyle = '#ef4444'; x.beginPath(); x.arc(CAM.lastTip[0] * sx, CAM.lastTip[1] * sy, 4, 0, 7); x.fill(); }
   }
   async function camStart() {
-    camLoad(); const w = camEl(); w.classList.add('show'); if (CAM.on) return;
+    let w; try { camLoad(); w = camEl(); w.classList.add('show'); } catch (e) { CAM.err = String(e && e.message || e); return; } if (CAM.on) return;
     CAM.on = true; camMsg('Kamera startet …');
     try {
       CAM.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
@@ -3763,7 +3764,7 @@ const L = (function () {
       try { CAM.wl = await navigator.wakeLock.request('screen'); } catch (e) {}
       camCalc(); if (!CAM.H) camSetup(true); else { camMsg('Board wird erfasst …'); camRef(); }
       camLoop();
-    } catch (e) { CAM.on = false; CAM.err = String(e && e.message || e); camMsg('Kamera nicht verfügbar: ' + CAM.err); }
+    } catch (e) { CAM.on = false; CAM.err = String(e && e.name === 'NotAllowedError' ? 'Zugriff verweigert (Safari: aA → Website-Einstellungen → Kamera erlauben)' : e && e.message || e); camMsg('Kamera nicht verfügbar: ' + CAM.err); }
   }
   function camStop() { CAM.on = false; CAM.prev = null; CAM.ref = null; try { CAM.wl && CAM.wl.release(); } catch (e) {} CAM.wl = null; if (CAM.stream) CAM.stream.getTracks().forEach(t => t.stop()); CAM.stream = null; const w = document.getElementById('camw'); if (w) w.classList.remove('show', 'big', 'setup'); CAM.setup = false; }
   function camRef(t) { CAM.ref = null; CAM.calm = 0; CAM.moved = false; if (t) camMsg(t); }
@@ -3805,7 +3806,7 @@ const L = (function () {
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
-  function camPhoneStop() { CAM.mode = 'local'; if (CAM.up) { try { CAM.up(); } catch (e) {} CAM.up = null; clearInterval(CAM.hbP); } camStop(); const w = document.getElementById('camw'); if (w) w.classList.remove('ph'); render(); }
+  function camPhoneStop() { camPhoneEnd(); render(); }
   function camHumanTurn() { const g = S.g; return !!(g && !g.over && S.view === 'game' && curInput() === 'cam' && !botTurn() && !(typeof remoteTurn === 'function' && remoteTurn())); }
   function camLoop() {
     if (!CAM.on) return; requestAnimationFrame(camLoop);
@@ -3860,12 +3861,23 @@ const L = (function () {
   }
   function camChips(flash) { const d = document.querySelector('#camw .camd'); if (!d) return; d.innerHTML = CAM.last.map((l, i) => '<i class="' + (flash && i === CAM.last.length - 1 ? 'nw' : '') + '">' + l + '</i>').join(''); }
   function camSync() { /* nach jedem Rendern: Kamera nur im Spiel mit Eingabe „Kamera“ */
-    if (CAM.mode === 'phone') return;
-    const game = !!(S.view === 'game' && S.g && !S.g.over && curInput() === 'cam'), rem = game && camRemOn();
+    const game = !!(S.view === 'game' && S.g && !S.g.over && curInput() === 'cam');
+    if (CAM.mode === 'phone') { if (!game) return; camPhoneEnd(); } /* Handy-Modus hängen geblieben: im Spiel wieder normal */
+    const rem = game && camRemOn();
     if (game || CAM.ul) camDisp(rem);
     const want = game && !rem;
     if (want && !CAM.on) camStart(); else if (!want && CAM.on) camStop();
+    const w = document.getElementById('camw'), vis = !!(w && w.classList.contains('show') && w.offsetWidth > 0);
+    camPill(game && !vis, CAM.err ? '📷 Kamera-Problem: ' + CAM.err + ' – tippen zum Neustart' : '📷 Kamera anzeigen / starten');
   }
+  function camPill(show, txt) { /* Notfall-Knopf, falls das Kamerafenster nicht erscheint */
+    let b = document.getElementById('campill');
+    if (!b) { if (!show) return; b = document.createElement('button'); b.id = 'campill'; b.className = 'campill';
+      b.addEventListener('click', () => { CAM.err = ''; camPhoneEnd(); camStop(); const w = camEl(); w.style.cssText = ''; w.className = 'camw'; camStart(); setTimeout(camSync, 400); }); document.body.appendChild(b); }
+    b.style.display = show ? 'block' : 'none'; if (txt) b.textContent = txt;
+  }
+  function camPhoneEnd() { if (CAM.mode !== 'phone') return; CAM.mode = 'local'; if (CAM.up) { try { CAM.up(); } catch (e) {} CAM.up = null; clearInterval(CAM.hbP); } camStop(); const w = document.getElementById('camw'); if (w) w.classList.remove('ph', 'big', 'setup'); CAM.setup = false; }
+  setInterval(() => { try { camSync(); } catch (e) {} }, 1500);
 
   function startEvent(c) { const evF = EVENTS[c.idx]; return fmtWith(c, evF, () => startEvent1(c)); }
   function startEvent1(c) {
@@ -4059,7 +4071,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v142</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v143</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
