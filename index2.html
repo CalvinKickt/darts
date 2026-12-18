@@ -800,7 +800,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .camsu{display:none;padding:10px 12px}.camw.setup .camsu{display:block}.camsu b{font:800 16px var(--num);color:var(--gd);text-transform:uppercase}.camsl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu);margin-top:8px}.camsl input{flex:1}
 .camw.setup{position:fixed;inset:0;width:auto;transform:none;border:0;border-radius:0;display:flex;flex-direction:column;z-index:95;background:#0b0f15}
 .camw.setup .camsu{order:-1;display:block;flex:none;padding:10px 12px calc(8px) ;border:0;border-bottom:1px solid var(--ln)}.camw.setup .camb{display:none}
-.camw.setup .camv{flex:none;margin:0 auto}.camlap{width:100%;margin-top:8px}.camver{float:right;font-size:12px;color:var(--mu)}.camw:not(.ph) .camlap{display:none}
+.camw.setup .camv{flex:none;margin:0 auto}.camlap{width:100%;margin-top:8px}.camzm{margin:8px 0 0}.camzr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}.camzr span,.camzh{font-size:12px;color:var(--mu);margin:2px 0}.camzv{min-width:38px;text-align:right;color:var(--gd)}.camver{float:right;font-size:12px;color:var(--mu)}.camw:not(.ph) .camlap{display:none}
 .camst{display:flex;gap:10px;align-items:center}.cammi{width:64px;height:64px;flex:none}.cammi text{font-family:system-ui}.campu{animation:campu 1s infinite alternate}@keyframes campu{to{opacity:.35}}
 .camsp b{font:inherit;font-weight:800;text-transform:none;color:inherit}.camsp b.gd{color:var(--gd)}.camsp{font-size:14px;line-height:1.35;margin:6px 0 8px;color:var(--tx)}.camsp .gd{color:var(--gd)}.camsp small{color:var(--mu)}.camsu .row{gap:8px}.camsu .row .btn{flex:1}
 .camtap{touch-action:none}.camhint{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#f5c542;font:700 13px system-ui;padding:4px 10px;border-radius:999px;pointer-events:none;white-space:nowrap;display:none}.camw.setup .camhint:not(:empty){display:block}
@@ -3692,8 +3692,8 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v149</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
-      '<label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v150</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
     CAM.cv = document.createElement('canvas'); CAM.cx = CAM.cv.getContext('2d', { willReadFrequently: true });
@@ -3737,7 +3737,7 @@ const L = (function () {
       : k < 4 ? 'Jetzt den äußeren Rand des Doppelrings bei der <b class="gd">' + nm[k] + '</b> antippen. <small>(' + (k + 1) + ' von 4 · Punkte kannst du mit dem Finger verschieben)</small>'
       : '✅ Liegen die <b style="color:#34d399">grünen Linien</b> genau auf den Ringen des Boards? Dann <b>Fertig</b>. Sonst Punkte verschieben oder „Neu“.') + '</div></div>';
     const ok = document.querySelector('#camw [data-c=ok]'); if (ok) ok.disabled = k < 4; }
-  function camSetup(on) { const w = camEl(); CAM.setup = on; if (on) camMsg('Kalibrieren'); w.style.cssText = ''; w.classList.toggle('setup', on); if (on) { w.classList.add('big'); CAM.taps = CAM.cal ? CAM.cal.p.slice() : []; camTapDone(); w.querySelector('[data-c=sens]').value = CAM.sens; } else { if (CAM.mode !== 'phone') w.classList.remove('big'); camRef(); } camDraw(); camFit(); }
+  function camSetup(on) { const w = camEl(); CAM.setup = on; if (on) camMsg('Kalibrieren'); w.style.cssText = ''; w.classList.toggle('setup', on); if (on) { w.classList.add('big'); CAM.taps = CAM.cal ? CAM.cal.p.slice() : []; camTapDone(); camZoomUI(); w.querySelector('[data-c=sens]').value = CAM.sens; } else { if (CAM.mode !== 'phone') w.classList.remove('big'); camRef(); } camDraw(); camFit(); }
 
   function camFit() { /* Kamerabild so groß wie möglich, ohne dass Knöpfe verschwinden */
     const w = document.getElementById('camw'); if (!w) return; const v = w.querySelector('.camv');
@@ -3770,7 +3770,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === 4) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v149) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v150) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -3798,6 +3798,24 @@ const L = (function () {
     x.strokeStyle = '#ff2d2d'; x.lineWidth = 2; x.beginPath(); x.arc(r.tip[0], r.tip[1], 5, 0, 7); x.stroke(); if (CAM.H) { x.globalAlpha = .5; camGrid(x, CAM.H, 1, 1, 1); }
     window.fbCam.pub('camdbg', { img: cv.toDataURL('image/jpeg', 0.7), lbl });
   }
+
+  function camZLoad() { try { return JSON.parse(localStorage.getItem('darts.camZ') || '{}') || {}; } catch (e) { return {}; } }
+  function camZSave(o) { try { localStorage.setItem('darts.camZ', JSON.stringify(o)); } catch (e) {} }
+  async function camZoomUI() { /* Objektiv (Weitwinkel/Normal/Tele) und Zoom wählen */
+    const box = document.querySelector('#camw .camzm'); if (!box || !CAM.track) return; const zs = camZLoad(); let h = '';
+    try { const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && !/front|vorder|facetime|user/i.test(d.label));
+      const nm = d => /tele/i.test(d.label) ? 'Tele' : /ultra/i.test(d.label) ? 'Weitwinkel' : /dual|triple/i.test(d.label) ? 'Auto' : 'Normal', cur = (CAM.track.getSettings() || {}).deviceId;
+      if (devs.length > 1) h += '<div class="camzr"><span>Objektiv</span>' + devs.map(d => '<button class="btn sm' + (d.deviceId === cur ? ' pri' : '') + '" data-zd="' + d.deviceId + '">' + nm(d) + '</button>').join('') + '</div>'; } catch (e) {}
+    const cap = CAM.track.getCapabilities ? CAM.track.getCapabilities() : {}, z = cap.zoom;
+    if (z && z.max > z.min) { const v = (CAM.track.getSettings() || {}).zoom || z.min; h += '<label class="camsl">🔍 Zoom <input type="range" min="' + z.min + '" max="' + Math.min(z.max, 10) + '" step="' + (z.step || 0.1) + '" value="' + v + '" data-zz="1"><b class="camzv">' + (+v).toFixed(1) + '×</b></label>'; }
+    if (!h) h = '<p class="camzh">Board zu klein im Bild? Handy etwas näher ans Board stellen.</p>';
+    box.innerHTML = h + '<p class="camzh">Das Board sollte möglichst groß im Bild sein. Danach die 4 Punkte setzen.</p>';
+    box.querySelectorAll('[data-zd]').forEach(b => b.onclick = async () => { camZSave({ dev: b.dataset.zd }); camZReset(); camStop(); await camStart(); camSetup(true); });
+    const sl = box.querySelector('[data-zz]'); if (sl) { sl.oninput = () => { box.querySelector('.camzv').textContent = (+sl.value).toFixed(1) + '×'; CAM.track.applyConstraints({ advanced: [{ zoom: +sl.value }] }).catch(() => {}); };
+      sl.onchange = () => { const o = camZLoad(); o.zoom = +sl.value; o.dev = (CAM.track.getSettings() || {}).deviceId; camZSave(o); camZReset(); }; }
+    camFit();
+  }
+  function camZReset() { if (!CAM.cal && !CAM.taps.length) return; CAM.cal = null; camSave(); CAM.taps = []; camTapDone(); camMsg('Zoom geändert – bitte neu kalibrieren'); }
   function camCalc() { /* Homographie Board(mm) -> Bild(px der Analyse) und zurück */
     const vw = CAM.vw || 640, vh = CAM.vh || 480;
     if (!CAM.cal || !CAM.vw) { CAM.H = CAM.Hi = CAM.Hn = null; CAM.crop = { x: 0, y: 0, w: vw, h: vh }; CAM.W = 320; CAM.Hh = Math.round(320 * vh / vw); CAM.cv.width = CAM.W; CAM.cv.height = CAM.Hh; return; }
@@ -3834,13 +3852,15 @@ const L = (function () {
     let w; try { camLoad(); w = camEl(); w.classList.add('show'); } catch (e) { CAM.err = String(e && e.message || e); return; } if (CAM.on) return;
     CAM.on = true; camMsg('Kamera startet …');
     try {
-      CAM.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      const zs = camZLoad(), vc = { width: { ideal: 1920 }, height: { ideal: 1080 } }; if (zs.dev) vc.deviceId = { exact: zs.dev }; else vc.facingMode = { ideal: 'environment' };
+      try { CAM.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: vc }); } catch (e) { if (!zs.dev) throw e; camZSave({}); CAM.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
+      CAM.track = CAM.stream.getVideoTracks()[0]; if (zs.zoom) { try { await CAM.track.applyConstraints({ advanced: [{ zoom: zs.zoom }] }); } catch (e) {} }
       CAM.vid.srcObject = CAM.stream; await CAM.vid.play().catch(() => {});
       const iw = CAM.vid.videoWidth || 640, ih = CAM.vid.videoHeight || 480; CAM.vw = iw; CAM.vh = ih;
       w.querySelector('.camv').style.aspectRatio = iw + ' / ' + ih; w.style.setProperty('--ar', (iw / ih).toFixed(4)); setTimeout(camFit, 50);
       if (CAM.cal && CAM.cal.ar && Math.abs(CAM.cal.ar - iw / ih) > 0.02) CAM.cal = null; /* Handy gedreht: neu kalibrieren */
       try { CAM.wl = await navigator.wakeLock.request('screen'); } catch (e) {}
-      camCalc(); if (!CAM.H) camSetup(true); else { camMsg('Board wird erfasst …'); camRef(); }
+      camCalc(); if (!CAM.H) camSetup(true); else if (CAM.setup) camZoomUI(); else { camMsg('Board wird erfasst …'); camRef(); }
       camLoop();
     } catch (e) { CAM.on = false; CAM.err = String(e && e.name === 'NotAllowedError' ? 'Zugriff verweigert (Safari: aA → Website-Einstellungen → Kamera erlauben)' : e && e.message || e); camMsg('Kamera nicht verfügbar: ' + CAM.err); }
   }
@@ -3895,7 +3915,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && dp.length === 4) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '149' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '150' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -3913,10 +3933,10 @@ const L = (function () {
     else if (tl !== CAM.nT) { CAM.nT = tl; camRef(); } /* von Hand eingetippt/korrigiert: Board neu erfassen */
     if (!CAM.ref) { if (CAM.calm >= 4) { CAM.ref = cur; camMsg('Bereit – wirf!'); camChips(); } else camMsg('Board wird erfasst … (still halten)'); return; }
     if (now < CAM.hold) return;
-    const ch = camDiff(cur, CAM.ref, th), minD = Math.max(12, CAM.mArea * 0.0012);
+    const ch = camDiff(cur, CAM.ref, th), minD = Math.max(8, CAM.mArea * 0.0008);
     if (ch < minD) { if (CAM.moved && still) CAM.moved = false; return; }
     CAM.moved = true; if (CAM.calm < 3) { camMsg('Bewegung …'); return; }
-    if (camOut(cur, CAM.ref, th) > Math.max(25, CAM.oArea * 0.01)) { camMsg('Jemand/etwas am Board – warte …'); return; } /* Arm/Hand/Person im Bild: kein Dart */
+    if (camOut(cur, CAM.ref, th) > Math.max(40, CAM.oArea * 0.06)) { if (CAM.lastW !== 1) (CAM.plog = CAM.plog || []).push('warte: Bewegung am Rand'); CAM.lastW = 1; camMsg('Jemand/etwas am Board – warte …'); return; } CAM.lastW = 0; /* Arm/Hand/Person im Bild: kein Dart */
     if (ch > CAM.mArea * 0.1) { CAM.ref = cur; CAM.moved = false; (CAM.plog = CAM.plog || []).push('groß ' + Math.round(ch / CAM.mArea * 100) + '%'); camMsg('Board neu erfasst (Hand/Darts gezogen)'); return; }
     const r = camFind(cur, CAM.ref, th);
     if (r && r.multi) { CAM.ref = cur; CAM.moved = false; (CAM.plog = CAM.plog || []).push('gezogen'); camMsg('Darts gezogen – Board neu erfasst'); return; }
@@ -4173,7 +4193,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v149</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v150</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
