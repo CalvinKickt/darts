@@ -808,6 +808,8 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .campill{position:fixed;z-index:61;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 64px);background:var(--gd);color:#111;font:800 15px system-ui;border:0;border-radius:999px;padding:10px 18px;box-shadow:0 6px 20px rgba(0,0,0,.5);max-width:92vw}
 .camph{display:block;width:100%;margin:14px 0 4px}.camw.rem .camv{display:none}.camw.rem{width:min(340px,60vw)}.camw.rem .camk button[data-c=pause],.camw.rem .camk button[data-c=setup],.camw.rem .camk button[data-c=big],.camw:not(.ph) .camk button[data-c=exit],.camw.ph .camk button[data-c=rem]{display:none}
 .camw.ph{position:fixed;inset:0;width:auto;transform:none;border:0;border-radius:0;display:flex;flex-direction:column;z-index:90}.camw.ph .camv{flex:none;margin:auto;width:min(100vw,calc((100dvh - 140px) * var(--ar,1.333)))}.camw.ph .camk button[data-c=big]{display:none}.camw.ph .camb{position:static;background:#0b0f15}.camw.ph .cams{font-size:15px}.camw.ph .camk button{min-width:44px;height:44px;font-size:18px}.camw.ph .camd i{font-size:20px}
+.cambar{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--gd);border-radius:12px;background:rgba(245,197,66,.08)}.cambar span{flex:1;font-size:13px;color:#fde68a;line-height:1.25}.cambar .btn{flex:none;white-space:nowrap}
+.camol{text-align:left;margin:8px 0 14px 18px;font-size:14px;line-height:1.45}.camol li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -3720,7 +3722,7 @@ const L = (function () {
     tap.addEventListener('pointerup', () => { mv = -1; });
     return w;
   }
-  function camMsg(t) { CAM.msg = t; const s = document.querySelector('#camw .cams'); if (s) s.textContent = t; }
+  function camMsg(t) { CAM.msg = t; const s = document.querySelector('#camw .cams'); if (s) s.textContent = t; const b = document.getElementById('cambs'); if (b) b.textContent = t; }
   function camTapDone() { if (CAM.taps.length === 4) { CAM.cal = { p: CAM.taps.slice(), ar: CAM.W / CAM.Hh }; camSave(); camCalc(); } else { CAM.H = CAM.Hi = null; } camSetupTxt(); camDraw(); }
   function camMini(k) { /* kleines Board: welcher Punkt ist dran */
     const P = [[50, 8, '20'], [92, 50, '6'], [50, 92, '3'], [8, 50, '11']];
@@ -3782,10 +3784,15 @@ const L = (function () {
     try { dart(n, m); } catch (e) {} CAM.nT = S.g && S.g.turn ? S.g.turn.length : 0; if (CAM.nT === 0) CAM.turnKey = '';
   }
   /* ---- Zwei Geräte: Handy filmt, anderes Gerät zeigt das Spiel ---- */
-  const camRemOn = () => { try { return localStorage.getItem('darts.camRem') === '1'; } catch (e) { return false; } };
-  function camRemSet(on) { try { localStorage.setItem('darts.camRem', on ? '1' : '0'); } catch (e) {} camSync(); }
+  const camIn = () => { const i = curInput(); return i === 'cam' || i === 'camr'; };
+  const camRemOn = () => curInput() === 'camr';
+  function camRemSet(on) { S.inp = on ? 'camr' : 'cam'; render(); }
+  function camBar() { /* Leiste über der Tastatur: Status + Knopf */
+    const r = camRemOn(); return '<div class="cambar"><span id="cambs">' + esc(CAM.msg || (r ? '📱 Warte auf Kamera-Handy …' : 'Kamera wird gestartet …')) + '</span><button class="btn sm" data-a="camGo">' + (r ? '📱 Hilfe' : '📷 Kamera öffnen') + '</button></div>';
+  }
+  function camGo() { if (camRemOn()) { S.modal = { t: 'camhelp' }; render(); return; } CAM.err = ''; camPhoneEnd(); camStop(); const w = camEl(); w.style.cssText = ''; w.className = 'camw'; camStart(); setTimeout(camSync, 400); }
   function camDisp(on) { /* Spiel-Gerät hört auf das Kamera-Handy */
-    const w = camEl(); w.classList.toggle('rem', on); w.classList.toggle('show', on || CAM.on);
+    const w = camEl(); w.classList.toggle('rem', on); w.classList.toggle('show', !!CAM.on);
     if (on && !CAM.ul && window.fbCam) { let first = true;
       CAM.ul = window.fbCam.listen('camd', d => { if (!d) return; if (first) { first = false; CAM.rseq = d.seq || 0; return; } if (!(d.seq > (CAM.rseq || 0))) return; CAM.rseq = d.seq;
         if (d.u) { if (S.g && !S.g.over && (S.g.turn || []).length && d.k === camKey()) { undo(); CAM.last.pop(); camChips(); camMsg('📱 Zurückgenommen'); } return; }
@@ -3796,7 +3803,7 @@ const L = (function () {
     if (on) { camRemTxt(); const k = camKey(), h = camHumanTurn(), n = S.g ? (S.g.turn || []).length : 0, b = !!(S.g && !S.g.over && botTurn()), sig = k + '|' + h + '|' + n + '|' + b;
       if (sig !== CAM.sig) { if (CAM.sig && CAM.sig.split('|')[0] !== k) { CAM.last = []; camChips(); } CAM.sig = sig; if (window.fbCam) window.fbCam.pub('cams', { k, h, n, b, ts: Date.now() }); } }
   }
-  function camRemTxt() { if (!document.getElementById('camw') || !document.getElementById('camw').classList.contains('rem')) return;
+  function camRemTxt() { if (!camRemOn()) return;
     const ok = CAM.hb && Date.now() - CAM.hb < 25000; if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)');
     if (!ok) camMsg('📱 Warte auf Kamera-Handy … Öffne die App auf dem Handy (gleiches Konto) → Start → „Dieses Handy als Kamera nutzen“'); else if (!/Erkannt/.test(CAM.msg)) camMsg('📱 Kamera-Handy verbunden'); }
   function camPhoneStart() { /* dieses Gerät ist nur die Kamera */
@@ -3807,7 +3814,7 @@ const L = (function () {
     camStart();
   }
   function camPhoneStop() { camPhoneEnd(); render(); }
-  function camHumanTurn() { const g = S.g; return !!(g && !g.over && S.view === 'game' && curInput() === 'cam' && !botTurn() && !(typeof remoteTurn === 'function' && remoteTurn())); }
+  function camHumanTurn() { const g = S.g; return !!(g && !g.over && S.view === 'game' && camIn() && !botTurn() && !(typeof remoteTurn === 'function' && remoteTurn())); }
   function camLoop() {
     if (!CAM.on) return; requestAnimationFrame(camLoop);
     const now = performance.now(); if (now - CAM.tick < 110) return; CAM.tick = now;
@@ -3861,14 +3868,14 @@ const L = (function () {
   }
   function camChips(flash) { const d = document.querySelector('#camw .camd'); if (!d) return; d.innerHTML = CAM.last.map((l, i) => '<i class="' + (flash && i === CAM.last.length - 1 ? 'nw' : '') + '">' + l + '</i>').join(''); }
   function camSync() { /* nach jedem Rendern: Kamera nur im Spiel mit Eingabe „Kamera“ */
-    const game = !!(S.view === 'game' && S.g && !S.g.over && curInput() === 'cam');
+    const game = !!(S.view === 'game' && S.g && !S.g.over && camIn());
     if (CAM.mode === 'phone') { if (!game) return; camPhoneEnd(); } /* Handy-Modus hängen geblieben: im Spiel wieder normal */
     const rem = game && camRemOn();
     if (game || CAM.ul) camDisp(rem);
     const want = game && !rem;
     if (want && !CAM.on) camStart(); else if (!want && CAM.on) camStop();
     const w = document.getElementById('camw'), vis = !!(w && w.classList.contains('show') && w.offsetWidth > 0);
-    camPill(game && !vis, CAM.err ? '📷 Kamera-Problem: ' + CAM.err + ' – tippen zum Neustart' : '📷 Kamera anzeigen / starten');
+    camPill(game && !rem && !vis, CAM.err ? '📷 Kamera-Problem: ' + CAM.err + ' – tippen zum Neustart' : '📷 Kamera anzeigen / starten');
   }
   function camPill(show, txt) { /* Notfall-Knopf, falls das Kamerafenster nicht erscheint */
     let b = document.getElementById('campill');
@@ -4008,7 +4015,7 @@ const L = (function () {
   }
   function inputModes() {
     const m = S.g.mode;
-    if (m === 'x01') return ['pad', 'board', 'sum'].concat(navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? ['cam'] : []);
+    if (m === 'x01') return ['pad', 'board', 'sum'].concat(navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? ['cam'] : [], ['camr']);
     if (m === 'cricket' || m === 'tr-score' || m === 'tr-co') return ['pad', 'board'];
     return ['pad'];
   }
@@ -4071,7 +4078,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v143</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v144</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -4450,13 +4457,13 @@ const L = (function () {
     } catch (e) { return ''; }
   }
   function vGame() {
-    const g = S.g, m = g.mode, ims = inputModes(), nm = { pad: 'Tasten', board: 'Scheibe', sum: 'Summe', cam: '📷 Kamera' };
+    const g = S.g, m = g.mode, ims = inputModes(), nm = { pad: 'Tasten', board: 'Scheibe', sum: 'Summe', cam: '📷 Kamera', camr: '📱 Handy-Kamera' };
     let b;
     if (m === 'x01') b = g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); else if (m === 'cricket') b = boardCricket(g); else if (m === 'atc') b = boardAtc(g); else b = boardTr(g);
     return '<div class="game ' + (curInput() === 'board' ? 'wb' : '') + (g.over ? ' gover' : '') + (plCtx(g) ? ' gpl' : '') + '"><header class="top"><button class="ic" data-a="menu" aria-label="Menü">☰</button><h1 class="sm' + (g.tour ? ' gtt' : '') + '">' + gTourHead(g) + '<span class="gcf">' + esc(cfgLabel(g.cfg)) + (g.legNo > 1 && !isTr(m) ? ' <span class="mut">· Leg ' + g.legNo + '</span>' : '') + '</span></h1>' +
       (ims.length > 1 && !g.over ? '<div class="inpw"><button class="btn sm" data-a="inp"><span class="inl">Eingabe: </span>' + nm[curInput()] + ' ▾</button>' + (S.inpMenu ? '<div class="inpm">' + ims.map(k => '<button class="' + (k === curInput() ? 'on' : '') + '" data-a="inpSet" data-k="' + k + '">' + nm[k] + '</button>').join('') + '</div>' : '') + '</div>' : '') + '</header>' +
       '<div class="sb">' + b + plPanel(g) + ticker(g, 'tmain') + (['x01', 'cricket', 'tr-score', 'tr-co'].indexOf(m) >= 0 && curInput() !== 'board' ? '<div class="stage">' + liveBoard(g) + '</div>' : '') + '</div>' +
-      (g.over ? resultBox(g).replace(/^<div class="result">/, x => x + ticker(g, 'tside')) : pad(g).replace(/^<div class="pad[^"]*">/, x => x + ticker(g, 'tside') + '<div class="padh"><b>' + esc(thr(g.ps[g.cur])) + '</b><span>' + (m === 'tr-bob' ? 'Treffer mit 3 Darts' : curInput() === 'sum' ? (S.sumErr ? '<em class="serr">' + esc(S.sumErr) + '</em>' : 'Aufnahme eingeben') : 'Dart ' + (g.turn.length + 1) + ' von 3') + '</span></div>')) + '</div>';
+      (g.over ? resultBox(g).replace(/^<div class="result">/, x => x + ticker(g, 'tside')) : pad(g).replace(/^<div class="pad[^"]*">/, x => x + ticker(g, 'tside') + (camIn() ? camBar() : '') + '<div class="padh"><b>' + esc(thr(g.ps[g.cur])) + '</b><span>' + (m === 'tr-bob' ? 'Treffer mit 3 Darts' : curInput() === 'sum' ? (S.sumErr ? '<em class="serr">' + esc(S.sumErr) + '</em>' : 'Aufnahme eingeben') : 'Dart ' + (g.turn.length + 1) + ' von 3') + '</span></div>')) + '</div>';
   }
 
   /* --- Statistik, Spieler, Einstellungen --- */
@@ -5329,6 +5336,7 @@ const L = (function () {
     }
     let h = '<div class="ov"><div class="dlg" role="dialog" aria-modal="true">';
     if (m.t === 'confirm') h += '<p>' + m.text + '</p><div class="row c"><button class="btn" data-a="mNo">Abbrechen</button><button class="btn ' + (m.dng ? 'dng' : 'pri') + '" data-a="mYes">' + m.yes + '</button></div>';
+    else if (m.t === 'camhelp') h += '<p><b>📱 Handy als Kamera</b></p><ol class="camol"><li>Auf dem Handy die Darts-Seite öffnen und mit <b>demselben Konto</b> anmelden.</li><li>Auf der Startseite ganz unten: <b>„📱 Dieses Handy als Kamera nutzen“</b>.</li><li>Handy vors Board stellen und die 4 Punkte tippen.</li><li>Hier steht dann „Kamera-Handy verbunden“ – einfach werfen.</li></ol><div class="row c"><button class="btn" data-a="inpSet" data-k="cam">Doch Kamera von diesem Gerät</button><button class="btn pri" data-a="mNo">OK</button></div>';
     else if (m.t === 'menu') h += '<div class="col"><button class="btn" data-a="mNo">Weiterspielen</button><button class="btn" data-a="mUndo">↶ Letzten Wurf zurücknehmen</button><button class="btn" data-a="pause">Pausieren (später fortsetzen)</button><button class="btn dng" data-a="abort">Spiel abbrechen</button></div>';
     else if (m.t === 'xport') h += '<p><b>Spielstand exportieren</b></p><p class="note">Alles markieren und kopieren, dann auf der anderen Seite unter Einstellungen → Importieren einfügen.</p><textarea id="xta" readonly style="width:100%;height:140px;margin-top:10px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:8px;font:12px monospace">' + esc(m.json) + '</textarea><div class="row c"><button class="btn" data-a="mNo">Schließen</button><button class="btn pri" data-a="xCopy">' + (m.ok ? 'Kopiert ✓' : 'Kopieren') + '</button></div>';
     else if (m.t === 'acct') h += '<p><b>' + (m.k === 'pw' ? 'Passwort ändern' : 'Name ändern') + '</b></p><div class="col" style="margin-top:10px;text-align:left">' + (m.k === 'pw' ? '<input id="ac1" type="password" placeholder="Altes Passwort" autocomplete="current-password"><input id="ac2" type="password" placeholder="Neues Passwort (mind. 6 Zeichen)" autocomplete="new-password"><input id="ac3" type="password" placeholder="Neues Passwort wiederholen" autocomplete="new-password">' : '<input id="ac1" placeholder="Neuer Name" value="' + esc(window.fbAcct ? window.fbAcct.name() : '') + '" autocapitalize="words"><p class="note">Ab jetzt meldest du dich mit dem neuen Namen an. Das Passwort bleibt gleich.</p>') + '</div>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '') + (m.ok ? '<p class="note good">' + esc(m.ok) + '</p>' : '') + '<div class="row c"><button class="btn" data-a="mNo">' + (m.ok ? 'Schließen' : 'Abbrechen') + '</button>' + (m.ok ? '' : '<button class="btn pri" data-a="acDo"' + (m.busy ? ' disabled' : '') + '>' + (m.busy ? 'Speichert …' : 'Speichern') + '</button>') + '</div>';
@@ -5487,7 +5495,7 @@ const L = (function () {
     mod(d) { S.mod = S.mod === +d.m ? 1 : +d.m; render(); },
     bob(d) { if (S.g.over || botTurn()) return; snap(); after(L.bobHits(S.g, +d.n)); },
     undo() { undo(); },
-    inpSet(d) { S.inp = d.k; S.inpMenu = false; S.sum = ''; S.sumErr = ''; S.mod = 1; render(); },
+    inpSet(d) { if (S.modal && S.modal.t === 'camhelp') S.modal = null; S.inp = d.k; S.inpMenu = false; S.sum = ''; S.sumErr = ''; S.mod = 1; render(); },
     inp() { S.inpMenu = !S.inpMenu; render(); return; const o = inputModes(); S.inp = o[(o.indexOf(curInput()) + 1) % o.length]; S.sum = ''; S.mod = 1; render(); },
     sumD(d) { S.sumErr = ''; if (S.sum.length < 3) S.sum = String(parseInt(S.sum + d.n, 10)); render(); },
     sumC() { S.sumErr = ''; S.sum = ''; render(); },
@@ -5495,6 +5503,7 @@ const L = (function () {
     sumOk() { if (S.sum !== '' && !botTurn() && !remoteTurn()) sumSubmit(); },
     coN(d) { if (+d.n < minCo(S.modal.total, S.g && S.g.cfg.out)) return; const t = S.modal.total; S.modal = null; snap(); after(L.x01Total(S.g, t, +d.n)); },
     menu() { S.modal = { t: 'menu' }; render(); },
+    camGo() { camGo(); },
     camPhone() { camPhoneStart(); },
     mNo() {
       if (S.modal && S.modal.t === 'gain' && S.seasonEnd) { S.modal = { t: 'season' }; render(); return; }
