@@ -812,6 +812,20 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .camcal{position:fixed;inset:0;z-index:97;background:#0b0f15;display:flex;flex-direction:column;align-items:center;padding:8px}.cch{width:100%;max-width:900px;padding:4px 4px 8px}.cch .row{gap:8px;margin-top:6px}.ccx{font-size:15px;line-height:1.35}.ccx b{font-weight:800}.ccx .gd{color:var(--gd)}.ccs{position:relative}.ccs img,.ccs canvas{position:absolute;inset:0;width:100%;height:100%}.ccs canvas{cursor:crosshair;touch-action:none}
 .camokr{display:flex;gap:10px;justify-content:center;margin:6px 0 16px}.camokv{width:84px;font:800 26px var(--num);text-align:center;padding:10px 4px;border-radius:12px;border:2px solid var(--gd);background:#0b0f15;color:#fff;text-transform:uppercase}.camokv.bad{border-color:#ef4444}
 .camol{text-align:left;margin:8px 0 14px 18px;font-size:14px;line-height:1.45}.camol li{margin:4px 0}
+.spbtn{margin-top:8px}
+#app[data-v="split"] ~ #fx{transform:scale(.5);transform-origin:50% 45%}
+.splitp{max-width:none!important;padding:8px 10px 20px}.splitp .top{margin-bottom:8px}
+.splg{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.splg.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.splg.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.spane{background:var(--card,#111827);border:1px solid var(--ln);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}.spane.done{opacity:.85}
+.sph{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--mu)}.sph b{color:var(--gd);text-transform:uppercase;letter-spacing:.04em}
+.spp{border:1px solid var(--ln);border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.02)}.spp.on{border-color:var(--gd);background:rgba(245,197,66,.08)}.spp.win{border-color:#34d399}
+.spt{display:flex;align-items:center;gap:6px}.spt b{font:800 17px var(--num);text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.spt small{font-size:10px;color:var(--mu);border:1px solid var(--ln);border-radius:6px;padding:0 4px}.spt i{font:800 18px var(--num);font-style:normal;color:var(--gd);border:1px solid var(--gd);border-radius:8px;padding:0 8px}
+.spv{display:flex;align-items:baseline;gap:10px}.sps{font:800 clamp(34px,4.2vw,64px)/1 var(--num)}.spp:not(.on) .sps{opacity:.6}.spa{font-size:12px;color:var(--mu)}
+.spc{display:flex;gap:4px;margin-top:6px}.spc i{flex:1;font:700 14px var(--num);font-style:normal;text-align:center;border:1px dashed var(--ln);border-radius:8px;min-height:24px;line-height:24px}.spc i.f{border-style:solid;border-color:var(--gd);background:rgba(245,197,66,.15)}
+.spk .pad{padding:0;background:none;border:0;box-shadow:none}.spk .k{min-height:0;height:clamp(34px,5.2vh,52px);font-size:clamp(13px,1.3vw,18px);padding:0}.spk .grid{gap:5px}.spk .botw p{font-size:13px}
+.spres{text-align:center;padding:14px 6px;font-size:16px;display:flex;flex-direction:column;gap:10px;align-items:center}
+.spend{text-align:center;margin:16px 0}.spend .row{gap:10px;justify-content:center}
+@media (max-width:760px){.splg,.splg.n3,.splg.n4{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -2128,6 +2142,7 @@ const L = (function () {
   function dropKey(k) { if (S.res[k]) { delete S.res[k]; saveCurrent(); } }
   function setRes(list) { const r = {}; (list || []).forEach(g => { if (g && !g.over) r[gkey(g)] = g; }); S.res = r; }
   function saveCurrent() {
+    if (S.inSplit) { S.splitDirty = true; return; }
     if (S.g && !S.g.over) delete S.res[gkey(S.g)];
     const gs = Object.values(S.res).filter(g => g && !g.over);
     if (S.g && !S.g.over) gs.unshift(S.g);
@@ -3713,7 +3728,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v153</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v154</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3798,7 +3813,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v153) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v154) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -3946,7 +3961,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '153' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '154' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4065,6 +4080,79 @@ const L = (function () {
   }
   function camPhoneEnd() { if (CAM.mode !== 'phone') return; CAM.mode = 'local'; if (CAM.up) { try { CAM.up(); CAM.uq(); CAM.uc(); CAM.upq(); } catch (e) {} CAM.up = null; clearInterval(CAM.hbP); } camStop(); const w = document.getElementById('camw'); if (w) w.classList.remove('ph', 'big', 'setup'); CAM.setup = false; }
   setInterval(() => { try { camSync(); } catch (e) {} }, 1500);
+
+  /* ======================================================================
+     Splitscreen: alle offenen Matches mit menschlichen Spielern einer Turnierrunde
+     gleichzeitig auf einem Bildschirm (2–4 Felder nebeneinander).
+     Jedes Feld hat seinen eigenen Spielstand; Aktionen laufen über inSlot().
+     ====================================================================== */
+  const SPK = ['g', 'hist', 'mod', 'shown', 'pre', 'sum', 'sumErr', 'pc', 'bak', 'mdKey', 'gts', 'inp', 'flash'];
+  function splitPend(t) { if (!t || t.done || !t.rounds || !t.rounds.length) return []; const r = t.rounds.length - 1;
+    return t.rounds[r].map((M, m) => ({ M, m, r })).filter(x => x.M.w < 0 && (!t.players[x.M.a].bot || !t.players[x.M.b].bot)); }
+  function splitOk() { const tv = S.tv; if (tv === 'career' || tv === 'next' || tv === 'arch' || tv === 'side' || S.inDuo) return false; return splitPend(tourOf(tv)).length >= 2; }
+  function inSlot(i, fn) {
+    const sl = S.split && S.split.slots[i]; if (!sl) return; const sv = {}; SPK.forEach(k => { sv[k] = S[k]; });
+    SPK.forEach(k => { S[k] = k === 'inp' ? 'pad' : sl[k]; }); if (!S.hist) S.hist = []; if (!S.mod) S.mod = 1; S.inSplit = (S.inSplit || 0) + 1; S.slotI = i;
+    const was = !!(sl.g && sl.g.over);
+    try { fn(); } finally { SPK.forEach(k => { if (k !== 'inp') sl[k] = S[k]; }); SPK.forEach(k => { S[k] = sv[k]; }); S.inSplit--;
+      if (!was && sl.g && sl.g.over) S.split.slots.forEach((s, j) => { if (j !== i) s.bak = null; }); /* nur das zuletzt beendete Match darf noch zurück */ }
+  }
+  function splitFlush() { if (!S.inSplit && S.splitDirty) { S.splitDirty = false; splitSave(); render(); } }
+  function splitSave() { const sp = S.split; if (!sp) { lsSet('split', null); return; } lsSet('split', { tv: sp.tv, slots: sp.slots.map(s => ({ g: s.g })) }); }
+  function splitNewGame(t, x) {
+    const cfg = L.tourCfg(t, x.r), g = L.newGame(cfg, [t.players[x.M.a], t.players[x.M.b]]); g.tour = { k: S.tv, r: x.r, m: x.m, s: curSlot() };
+    if (cfg.mode === 'x01' && g.ps.length === 2) { const st = Math.random() < 0.5 ? 0 : 1; g.starter = g.sst = g.cur = st;
+      const bi = g.ps.findIndex(p => p.bot), hu = g.ps[1 - bi]; if (bi >= 0 && hu && !hu.bot) { try { g.ps[bi].sg = L.fairSigma(cfg, g.ps[bi].bot, myAvg(hu.id)); } catch (e) {} } }
+    return g;
+  }
+  function splitStart() {
+    const tv = S.tv, t = tourOf(tv), P = splitPend(t).slice(0, 4); if (P.length < 2) return;
+    const old = lsGet('split'), run = S.res[tv] && !S.res[tv].over ? S.res[tv] : null;
+    const slots = P.map(x => {
+      let g = null; const o = old && old.tv === tv && (old.slots || []).find(s => s.g && s.g.tour && s.g.tour.r === x.r && s.g.tour.m === x.m && !s.g.over);
+      if (o) g = o.g; else if (run && run.tour && run.tour.r === x.r && run.tour.m === x.m) g = run;
+      if (g === run && run) delete S.res[tv];
+      return { g: g || splitNewGame(t, x), hist: [], mod: 1, shown: null, pre: [], sum: '', bt: 0 };
+    });
+    if (S.g && !S.g.over) park(S.g); S.g = null; S.split = { tv, slots }; S.view = 'split'; S.modal = null; splitSave(); saveCurrent(); render(); splitBots();
+  }
+  function splitAct(i, f, d) {
+    const sl = S.split && S.split.slots[i]; if (!sl) return;
+    if (d.a === 'undo' && sl.g && sl.g.over && !sl.bak) return; /* Ergebnis ist schon verbucht und ein anderes Match später fertig geworden */
+    inSlot(i, () => f(d));
+    sl.bt = 0; S.splitDirty = true; splitFlush();
+  }
+  function splitBots() {
+    clearInterval(S.splitBT); S.splitBT = setInterval(() => {
+      if (S.view !== 'split' || !S.split) { clearInterval(S.splitBT); return; } if (S.modal) return; const now = Date.now();
+      S.split.slots.forEach((sl, i) => inSlot(i, () => {
+        if (!botTurn()) { sl.bt = 0; return; }
+        if (!sl.bt) { sl.bt = now + Math.round((S.g.turn.length ? 800 : 1150) * ({ slow: 2.6, mid: 1.7, instant: 0.06 }[S.data.settings.botSp] || 1)); return; }
+        if (now >= sl.bt) { sl.bt = 0; botNow(); }
+      }));
+      splitFlush();
+    }, 200);
+  }
+  function splitPane(i) {
+    const g = S.g, t = tourOf(S.split.tv), sl = S.split.slots[i]; if (!g) return '';
+    const rnd = t ? (typeof tRn === 'function' ? tRn(t, g.tour.r) : '') : '', x01 = g.mode === 'x01';
+    let h = '<section class="spane' + (g.over ? ' done' : '') + '" data-sl="' + i + '"><div class="sph"><b>' + esc(rnd || ('Runde ' + (g.tour.r + 1))) + '</b><span>' + esc(cfgLabel(g.cfg)) + '</span></div>';
+    h += g.ps.map((p, pi) => '<div class="spp' + (pi === g.cur && !g.over ? ' on' : '') + (g.over && g.winner === pi ? ' win' : '') + '"><div class="spt"><b>' + esc(p.name) + '</b>' + (p.bot ? '<small>Bot</small>' : '') + '<i>' + (g.cfg.sets > 1 ? (p.sets || 0) + ' | ' : '') + (p.legs || 0) + '</i></div>' +
+      '<div class="spv"><span class="sps">' + (x01 ? p.score : '') + '</span><span class="spa">Ø ' + avg(p.st) + '</span></div>' +
+      (pi === g.cur && !g.over ? '<div class="spc">' + [0, 1, 2].map(k => '<i class="' + (g.turn[k] ? 'f' : '') + '">' + (g.turn[k] ? camLbl(g.turn[k].n, g.turn[k].m) : '') + '</i>').join('') + '</div>' : '') + '</div>').join('');
+    if (g.over) h += '<div class="spres">🏆 <b>' + esc(g.ps[g.winner].name) + '</b> gewinnt ' + (g.cfg.sets > 1 ? g.ps[g.winner].sets + ':' + g.ps[1 - g.winner].sets : g.ps[g.winner].legs + ':' + g.ps[1 - g.winner].legs) + (sl.bak ? '<button class="btn sm" data-a="undo">↶ Letzten Wurf zurück</button>' : '') + '</div>';
+    else h += '<div class="spk">' + pad(g) + '</div>';
+    return h + '</section>';
+  }
+  function vSplit() {
+    const sp = S.split; if (!sp) { S.view = 'tour'; return vTour(); }
+    const t = tourOf(sp.tv), n = sp.slots.length; let h = '<main class="page splitp"><header class="top"><button class="ic" data-a="splitExit" aria-label="Zurück">‹</button><h1 class="sm">' + esc(t ? t.name || 'Turnier' : 'Turnier') + ' <span class="gcf">Splitscreen · ' + n + ' Matches</span></h1></header>';
+    h += '<div class="splg n' + n + '">'; sp.slots.forEach((_, i) => inSlot(i, () => { h += splitPane(i); })); h += '</div>';
+    if (sp.slots.every(s => s.g && s.g.over)) h += '<div class="spend"><p>Alle Matches dieser Runde sind fertig.</p><div class="row c">' + (splitOkFor(sp.tv) ? '<button class="btn pri" data-a="splitNext">⊞ Nächste Runde im Splitscreen</button>' : '') + '<button class="btn" data-a="splitDone">Zum Turnier</button></div></div>';
+    return h + '</main>';
+  }
+  function splitOkFor(tv) { const k = S.tv; S.tv = tv; const ok = splitOk(); S.tv = k; return ok; }
+  function splitDone() { const tv = S.split ? S.split.tv : S.tv; S.split = null; splitSave(); clearInterval(S.splitBT); S.tv = tv; S.view = 'tour'; render(); }
 
   function startEvent(c) { const evF = EVENTS[c.idx]; return fmtWith(c, evF, () => startEvent1(c)); }
   function startEvent1(c) {
@@ -4258,7 +4346,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v153</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v154</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5065,7 +5153,7 @@ const L = (function () {
     } else if (pend) {
       const dm = duoT, pm = pend, M = t.rounds[pm.r][pm.m], rk = S.tv === 'career' ? 'c' + curSlot() : String(S.tv), run = !!S.res[rk], dl = dm ? duelKeyFor(cc, t, pm) : '', live = dl && S.duel && S.duel.key === dl && S.duel.g && !S.duel.g.over;
       h += '<div class="tact"><span>' + rn(pm.r) + ' · ' + lenTxt(L.tourCfg(t, pm.r)) + (dl ? ' · Live-Duell' : '') + '</span><div class="vs">' + vsCard(M.a) + '<i>vs</i>' + vsCard(M.b) + '</div>' + (S.tv === 'career' && !t.wc && !dm ? hhLine(cc, t, M) : '') +
-        (run ? '<button class="btn pri" data-a="resume" data-k="' + rk + '">Laufendes Match fortsetzen</button>' : '<button class="btn pri" data-a="tPlay">' + (live ? 'Live-Duell beitreten' : dl ? 'Live-Duell starten' : 'Match starten') + '</button>') + (dl ? '<small>Ihr spielt gleichzeitig, jeder trägt an seinem Gerät die eigenen Würfe ein.</small>' : '') + (dm ? liveBtns() : '') + '</div>';
+        (run ? '<button class="btn pri" data-a="resume" data-k="' + rk + '">Laufendes Match fortsetzen</button>' : '<button class="btn pri" data-a="tPlay">' + (live ? 'Live-Duell beitreten' : dl ? 'Live-Duell starten' : 'Match starten') + '</button>') + (dl ? '<small>Ihr spielt gleichzeitig, jeder trägt an seinem Gerät die eigenen Würfe ein.</small>' : '') + (dm ? liveBtns() : '') + (S.split && S.split.tv === S.tv ? '<button class="btn spbtn" data-a="splitGo">⊞ Splitscreen fortsetzen</button>' : splitOk() ? '<button class="btn spbtn" data-a="splitStart">⊞ Alle ' + splitPend(t).length + ' Matches gleichzeitig (Splitscreen)</button><small>Jeder Spieler bekommt ein eigenes Feld mit eigener Tastatur.</small>' : '') + '</div>';
     }
     h += '</section><section class="cs s-f">';
     if (!t.qual) h += '<div class="fav"><span>Top ' + ord.length + ' im Feld</span>' + ord.map((i, k) => '<b ' + (pcl ? 'class="clk" data-a="prof" data-id="' + t.players[i].id + '"' : '') + '>' + (tbl(i) ? '<i class="tb">' + tbl(i) + '</i>' : '') + nm(i) + '<small>' + (RK ? '#' + rkOf(i) + ' · ' : '') + 'Ø ' + avOf(i) + '</small></b>').join('') + '</div>';
@@ -5547,6 +5635,7 @@ const L = (function () {
   }
   document.addEventListener('scroll', () => { brStk(); rkVis(); brVis(); }, true);
   function render() {
+    if (S.inSplit) { S.splitDirty = true; return; }
     const _k = () => { const d = document.querySelector('.ov .dlg'); if (!d) return ''; const h = d.querySelector('.pfh b'); return (d.className || '') + '|' + (h ? h.textContent.slice(0, 60) : ''); };
     const _k0 = _k(), _sv = [...document.querySelectorAll('.ov, .ov .dlg')].map(e => e.scrollTop);
     try { const c0 = typeof curCar === 'function' && curCar(); if (c0 && !c0.duo && legFix(c0)) saveData(); } catch (er) {}
@@ -5587,7 +5676,7 @@ const L = (function () {
           S.pcMsg = '<p class="note pcm">Die Players Championship läuft jetzt mit 64 Spielern in zwei Staffeln. ' + nm + ' wurde zurückgesetzt und kann neu gestartet werden.</p>'; } });
     } catch (e) {}
     const v = S.view === 'game' && !S.g ? 'home' : S.view;
-    const f = { watch: vWatch, home: vHome, setup: vSetup, game: vGame, stats: vStats, players: vPlayers, settings: vSettings, tsetup: vTSetup, tour: vTour, career: vCareer }[v];
+    const f = { split: vSplit, watch: vWatch, home: vHome, setup: vSetup, game: vGame, stats: vStats, players: vPlayers, settings: vSettings, tsetup: vTSetup, tour: vTour, career: vCareer }[v];
     const app = document.getElementById('app'), sc = app.querySelector('.page'), top = sc ? sc.scrollTop : 0, pv = app.dataset.v, same = pv === v;
     if (!same && sc && pv) (S.scr || (S.scr = {}))[pv] = top; /* Scrollposition der verlassenen Ansicht merken */
     app.innerHTML = f() + vModal(); app.dataset.v = v;
@@ -5684,6 +5773,11 @@ const L = (function () {
     sumOk() { if (S.sum !== '' && !botTurn() && !remoteTurn()) sumSubmit(); },
     coN(d) { if (+d.n < minCo(S.modal.total, S.g && S.g.cfg.out)) return; const t = S.modal.total; S.modal = null; snap(); after(L.x01Total(S.g, t, +d.n)); },
     menu() { S.modal = { t: 'menu' }; render(); },
+    splitStart() { splitStart(); },
+    splitGo() { if (!S.split) return; S.view = 'split'; render(); splitBots(); },
+    splitExit() { S.view = 'tour'; if (S.split) S.tv = S.split.tv; clearInterval(S.splitBT); render(); },
+    splitNext() { const tv = S.split ? S.split.tv : S.tv; S.split = null; lsSet('split', null); S.tv = tv; splitStart(); },
+    splitDone() { splitDone(); },
     camGo() { camGo(); },
     camCal() { camCalReq(); },
     camOk() { camOk(); },
@@ -5895,7 +5989,7 @@ const L = (function () {
     if (!el || el.disabled) return;
     if (el.dataset.a === 'ovClose') { if (e.target === el) { S.modal = null; render(); } return; }
     if (el.id === 'tkov' && e.target !== el) return;
-    const f = ACT[el.dataset.a]; if (f) f(el.dataset);
+    const f = ACT[el.dataset.a]; if (!f) return; const sp = S.view === 'split' && S.split && el.closest('[data-sl]'); if (sp) splitAct(+sp.dataset.sl, f, el.dataset); else f(el.dataset);
   });
   document.addEventListener('submit', e => {
     e.preventDefault();
