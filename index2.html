@@ -2531,7 +2531,7 @@ const L = (function () {
   const wm128s = () => { const c = curCar(); return c && c.wm128 ? c.wm128 : 1; }; /* ab dieser Saison hat die WM 128 Spieler (7 Runden) */
   const evTot = (e, se) => (e.uko ? 8 : 0) || (e.sm ? 6 : 0) || (e.t === 'wm' ? (se !== undefined && se < wm128s() ? 6 : 8) : 0) || ({ pc: 6, mj: 5, gs: 8, wc: 6, pl: 3, plf: 3, cl: 1, clp: 1 }[e.t] || 6), evMd = e => (e.t === 'gs' || e.t === 'wc' ? 3 : 0);
   const evRn = (e, r, se) => (e && e.t === 'pl' && r === 0 ? 'Spieltag ' + (e.n || '') : e && e.t === 'cl' ? 'Ligaphase' : e && e.t === 'clp' ? 'Playoff-Runde' : r >= 100 ? 'Quali-Runde ' + (r - 99) : r < evMd(e) ? 'Gruppenphase, Spieltag ' + (r + 1) : roundName(evTot(e, se) - evMd(e), r - evMd(e)));
-  const tRn = (t, r) => (t.pl === 1 && t.qk ? 'Spieltag' : t.clx === 1 || /Champions League – Spieltag/.test(t.name || '') ? 'Spieltag' : t.clx === 2 || /Champions League – Playoffs/.test(t.name || '') ? 'Playoffs' : t.qual ? 'Quali-Runde ' + (r + 1) : t.gr ? (r < t.gr.md ? 'Gruppenphase · Spieltag ' + (r + 1) : roundName(L.tourTotal(t) - t.gr.md, r - t.gr.md)) : roundName(L.tourTotal(t), r));
+  const tRn = (t, r) => (t.pl === 1 && t.qk ? 'Spieltag' : t.clx === 1 || /Champions League – Spieltag/.test(t.name || '') ? 'Spieltag' : t.clx === 2 || /Champions League – Playoffs/.test(t.name || '') ? (t.cl2 ? 'Playoff-Runde ' + (r + 1) : 'Playoffs') : t.qual ? 'Quali-Runde ' + (r + 1) : t.gr ? (r < t.gr.md ? 'Gruppenphase · Spieltag ' + (r + 1) : roundName(L.tourTotal(t) - t.gr.md, r - t.gr.md)) : roundName(L.tourTotal(t), r));
   const evNm = (idx, stf) => (EVENTS[idx] ? EVENTS[idx].name : '?') + (stf ? ' – S' + stf : ''); /* S1/S2: Staffel einer Players Championship */
   const resName = r => r.stn || roundName(r.total, r.stage !== undefined ? r.stage : r.wins);
   const isMine = (c, p) => (p.mem ? p.mem.indexOf(c.me.id) >= 0 : p.id === c.me.id);
@@ -2729,7 +2729,7 @@ const L = (function () {
     if (isCLA(ev)) {
       const T = clTable(c), C = c.cl, pos = T.findIndex(x => isMine(c, x.p)) + 1, full = T.map(x => ({ p: x.p, v: x.pts, w: x.pts + ' Punkte' }));
       if (ev.t === 'cl') return { field: T.map(x => x.p), lists: [{ full, name: 'Champions League: alle 128 Spieler', sh: 'CL-Tabelle', n: 128, pos: pos || 99, cut: 0 }] };
-      if (ev.t === 'clp') return { field: T.slice(16, 48).map(x => x.p), lists: [{ full, name: 'Champions League: Platz 17–48 der Tabelle', sh: 'CL-Tabelle', n: 48, pos: pos || 99, cut: 0 }] };
+      if (ev.t === 'clp') return { field: T.slice(16, 64).map(x => x.p), lists: [{ full, name: 'Champions League: Platz 17–64 der Tabelle', sh: 'CL-Tabelle', n: 64, pos: pos || 99, cut: 0 }] };
       const pw = C && C.pw && C.s === c.season ? T.filter(x => C.pw.indexOf(x.id) >= 0) : T.slice(16, 32);
       return { field: T.slice(0, 16).concat(pw).map(x => x.p), lists: [{ full, name: 'Champions League: Top 16 der Tabelle + 16 Playoff-Sieger', sh: 'CL-Tabelle', n: 16, pos: pos || 99, cut: 0 }] };
     }
@@ -3452,18 +3452,21 @@ const L = (function () {
   }
   function clPO(c, idx, ev, allBot) { /* Playoffs: 17 gegen 48, 18 gegen 47 … */
     clEnsure(c); const T = clTable(c);
-    const po = T.slice(16, 48), ord = []; for (let a = 0; a < po.length / 2; a++) ord.push(po[a], po[po.length - 1 - a]);
-    const t = L.mkTour({ cl: 'off', name: ev.name, players: ord.map(x => { const o = tp(x.p); if (allBot && !o.bot) o.bot = clSk(c, x.p); return o; }), order: ord.map((_, i) => i), legs: [clTo(c)], start: 501, out: 'double', prize: [10000, 0], qk: 1, clx: 2 });
+    const po = T.slice(16, 64), r0 = []; /* Index k = Tabellenplatz 17 + k */
+    for (let j = 0; j < 16; j++) r0.push({ a: 16 + j, b: 47 - j, w: -1, s: null }); /* 33 gegen 64, 34 gegen 63 … */
+    const t = { name: ev.name, players: po.map(x => { const o = tp(x.p); if (allBot && !o.bot) o.bot = clSk(c, x.p); return o; }), legs: [clTo(c)], start: 501, out: 'double', prize: [10000, 15000, 0], qk: 2, clx: 2, cl2: 1,
+      seeds: Array.from({ length: 16 }, (_, j) => 15 - j), rounds: [r0], done: false, champ: -1 }; /* Platz 32 trifft den Sieger aus 33–64 … Platz 17 den Sieger aus 48–49 */
     L.tourAdvance(t); return t;
   }
   function clPODone(c, t, idx, sim) {
     const C = clEnsure(c), k = par(c), by = clBy(c), pw = [];
     allP(c).forEach(p => { p.m[k][idx] = 0; });
-    clTable(c).forEach((x, r) => { x.p.m[k][idx] = r >= 96 ? 3000 : r >= 64 ? 6000 : r >= 48 ? 10000 : 0; });
-    t.rounds[0].forEach(m => { if (m.w < 0) return; const lo = by[t.players[m.w === m.a ? m.b : m.a].id]; if (lo) lo.m[k][idx] = 10000; pw.push(t.players[m.w].id); });
+    const n2 = !!t.cl2; clTable(c).forEach((x, r) => { x.p.m[k][idx] = r >= 96 ? 3000 : r >= 64 ? 6000 : r >= 48 && !n2 ? 10000 : 0; });
+    const RL = n2 ? t.rounds.length - 1 : 0;
+    t.rounds.forEach((R, ri) => R.forEach(m => { if (m.w < 0) return; const lo = by[t.players[m.w === m.a ? m.b : m.a].id]; if (lo) lo.m[k][idx] = n2 ? (ri === 0 ? 10000 : 15000) : 10000; if (ri === RL) pw.push(t.players[m.w].id); }));
     C.pw = pw; keepTour(c, t, idx); logTour(c, t, idx);
-    const T = clTable(c), pos = T.findIndex(x => isMine(c, x.p)) + 1, mm = t.rounds[0].find(m => isMine(c, t.players[m.a]) || isMine(c, t.players[m.b]));
-    if (mm) { const sd = isMine(c, t.players[mm.a]) ? 0 : 1, s = sd ? [mm.s[1], mm.s[0]] : mm.s.slice(); c.results[idx] = { cl: 2, pos, s, opp: t.players[sd ? mm.a : mm.b].name, won: s[0] > s[1], prize: s[0] > s[1] ? 0 : 10000, sim: sim ? 1 : undefined }; }
+    const T = clTable(c), pos = T.findIndex(x => isMine(c, x.p)) + 1, MM = [].concat.apply([], t.rounds).filter(m => m.s && (isMine(c, t.players[m.a]) || isMine(c, t.players[m.b]))), mm = MM[MM.length - 1];
+    if (mm) { const sd = isMine(c, t.players[mm.a]) ? 0 : 1, s = sd ? [mm.s[1], mm.s[0]] : mm.s.slice(), ri = t.rounds.findIndex(R => R.indexOf(mm) >= 0); c.results[idx] = { cl: 2, pos, s, opp: t.players[sd ? mm.a : mm.b].name, won: s[0] > s[1], prize: s[0] > s[1] ? 0 : t.cl2 && ri === 1 ? 15000 : 10000, sim: sim ? 1 : undefined }; }
     else c.results[idx] = { cl: 2, pos, top: pos > 0 && pos <= 16 ? 1 : undefined, out: pos > 48 ? 1 : undefined, prize: (c.me.m[k] || [])[idx] || 0, sim: sim ? 1 : undefined };
   }
   function clStart(c, idx, ev) { /* aus startEvent */
@@ -3538,9 +3541,9 @@ const L = (function () {
         '<button class="btn pri" data-a="cStart">Spieltag spielen</button>' + tab;
     }
     if (ev.t === 'clp') {
-      const po = pos >= 17 && pos <= 48, opp = po ? T[65 - pos - 1] : null;
-      return nh + '<small>Platz 17–48 der Tabelle · 17 gegen 48, 18 gegen 47 … · First to ' + clTo(c) + (clTo(c) === 1 ? ' Leg' : ' Legs') + ' · die Sieger treffen in der Endrunde auf die Top 16</small>' +
-        '<div class="clopp"><span>Du in der Tabelle: ' + (pos ? pos + '. Platz' : '–') + '</span><b>' + (pos && pos <= 16 ? 'Direkt in der Endrunde' : po ? 'Playoff gegen ' + clF(opp.p) + esc(opp.p.name) + ' <small>(' + (65 - pos) + '.)</small>' : 'Ausgeschieden') + '</b></div>' +
+      const po = pos >= 17 && pos <= 64, r1 = pos >= 33, opp = po && r1 ? T[97 - pos - 1] : null, j = 32 - pos;
+      return nh + '<small>Runde 1: Platz 33–64 (33 gegen 64, 34 gegen 63 …) · Runde 2: die Sieger gegen Platz 17–32 (32 gegen den Sieger aus 33–64 …) · First to ' + clTo(c) + (clTo(c) === 1 ? ' Leg' : ' Legs') + ' · die 16 Sieger treffen in der Endrunde auf die Top 16</small>' +
+        '<div class="clopp"><span>Du in der Tabelle: ' + (pos ? pos + '. Platz' : '–') + '</span><b>' + (pos && pos <= 16 ? 'Direkt in der Endrunde' : po ? (r1 ? 'Runde 1 gegen ' + clF(opp.p) + esc(opp.p.name) + ' <small>(' + (97 - pos) + '.)</small>' : 'Runde 2 gegen den Sieger aus ' + (33 + j) + '. gegen ' + (64 - j) + '.') : 'Ausgeschieden') + '</b></div>' +
         (po ? '<button class="btn pri" data-a="cStart">Playoff spielen</button>' : '<button class="btn pri" data-a="cStart">Playoffs ausspielen lassen</button>') + tab;
     }
     const q = qualify0(c, ev), inq = huIn(c, q.field);
@@ -3572,8 +3575,8 @@ const L = (function () {
       const avg = C.P.reduce((s, pr) => s + pr[mi] + 1, 0) / C.P.length;
       h += '<details class="clpl"><summary>Dein Spielplan · Gegner im Schnitt Platz ' + avg.toFixed(1).replace('.', ',') + ' zu Saisonbeginn</summary>' + rows.join('') + '</details>';
     }
-    h += '<p class="note">Platz 1–16: direkt in der Endrunde · 17–48: Playoffs (17 gegen 48 …) · ab 49: ausgeschieden (49–64 £10.000, 65–96 £6.000, 97–128 £3.000). Bei Punktgleichheit zählt die Legdifferenz.</p>';
-    h += '<table class="rtab cltab"><tr><th>#</th><th>Spieler</th><th>Sp</th><th>S</th><th>Legs</th><th>Diff.</th><th>Pkt</th></tr>' + T.map((x, r) => '<tr class="clk ' + (r < 16 ? 'z1' : r < 48 ? 'z2' : '') + (isMine(c, x.p) ? ' me' : clHum(x.p) ? ' mate' : '') + '" data-a="lgM" data-lg="cl" data-id="' + x.id + '"><td>' + (r + 1) + '</td><td>' + clF(x.p) + esc(x.p.name) + ' <small>(' + (x.i + 1) + '.)</small></td><td>' + x.m + '</td><td>' + x.w + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>' + (r === 15 || r === 47 ? '<tr class="cutr"><td colspan="7">' + (r === 15 ? '▲ Endrunde' : '▲ Playoffs') + '</td></tr>' : '')).join('') + '</table>';
+    h += '<p class="note">Platz 1–16: direkt in der Endrunde · 17–32: Playoff-Runde 2 · 33–64: Playoff-Runde 1 (33 gegen 64 …) · ab 65: ausgeschieden (65–96 £6.000, 97–128 £3.000). Playoff-Verlierer: Runde 1 £10.000, Runde 2 £15.000. Bei Punktgleichheit zählt die Legdifferenz.</p>';
+    h += '<table class="rtab cltab"><tr><th>#</th><th>Spieler</th><th>Sp</th><th>S</th><th>Legs</th><th>Diff.</th><th>Pkt</th></tr>' + T.map((x, r) => '<tr class="clk ' + (r < 16 ? 'z1' : r < 64 ? 'z2' : '') + (isMine(c, x.p) ? ' me' : clHum(x.p) ? ' mate' : '') + '" data-a="lgM" data-lg="cl" data-id="' + x.id + '"><td>' + (r + 1) + '</td><td>' + clF(x.p) + esc(x.p.name) + ' <small>(' + (x.i + 1) + '.)</small></td><td>' + x.m + '</td><td>' + x.w + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>' + (r === 15 || r === 47 ? '<tr class="cutr"><td colspan="7">' + (r === 15 ? '▲ Endrunde' : '▲ Playoffs') + '</td></tr>' : '')).join('') + '</table>';
     setTimeout(clObs, 30);
     void played; return h + '<button class="rkme clme" data-a="clMe" aria-label="Zu meinem Platz">↓ Zu mir</button></div>';
   }
@@ -3583,7 +3586,8 @@ const L = (function () {
   const fmtName = e => ({ pc: 'alle Players Championships', et: 'alle European-Tour-Turniere', pl: 'alle Premier-League-Spieltage', cl: 'alle Champions-League-Spieltage' }[fmtKey(e)] || e.name);
   function fmtDef(c, e) { /* Standardformat dieses Turniers in dieser Karriere */
     const len = LEGS[c.len] ? c.len : 'short', LG = LEGS[len];
-    if (e.t === 'cl' || e.t === 'clp') return { legs: [c.len === 'pre' ? 1 : 3] };
+    if (e.t === 'cl') return { legs: [c.len === 'pre' ? 1 : 3] };
+    if (e.t === 'clp') return { legs: [c.len === 'pre' ? 1 : 3, c.len === 'pre' ? 1 : 3] };
     if (e.t === 'pl') return { legs: [c.len === 'pre' ? 1 : 4] };
     if (e.t === 'wm') { const W = WMSETS[len] || WMSETS.short; return { legs: LG.wm.slice(), sets: W.sets.slice(), legSet: W.leg }; }
     if (e.sets && e.sets[len]) return { legs: (e.lg && e.lg[len]) || LG.mj.slice(), sets: e.sets[len].slice(), legSet: 2 };
@@ -3612,7 +3616,7 @@ const L = (function () {
     else if (e.t !== 'cl' && e.t !== 'clp') put(LG, LG[e.t] ? e.t : 'mj', o.legs.slice());
     try { return fn(); } finally { undo.reverse().forEach(([obj, k, v, had]) => { if (had) obj[k] = v; else delete obj[k]; }); }
   }
-  function fmtRn(e, i, n) { const r = evTot(e) - n + i; return e.t === 'pl' ? 'Spieltag-Match' : e.t === 'cl' ? 'Spieltag-Match' : e.t === 'clp' ? 'Playoff' : r < 0 ? 'Vorrunde' : evRn(e, r); }
+  function fmtRn(e, i, n) { const r = evTot(e) - n + i; return e.t === 'pl' ? 'Spieltag-Match' : e.t === 'cl' ? 'Spieltag-Match' : e.t === 'clp' ? 'Playoff-Runde ' + (i + 1) + (i ? ' (Platz 17–32 kommen dazu)' : ' (Platz 33–64)') : r < 0 ? 'Vorrunde' : evRn(e, r); }
   function vFmt(m) { /* Übersicht: Runden, Spielerzahl, Format, Preisgeld */
     const c = curCar(), e = EVENTS[m.i]; if (!c || !e) return '';
     const o = fmtDef(c, e), n = o.legs.length, T = evTot(e), md = evMd(e);
@@ -3622,7 +3626,7 @@ const L = (function () {
     for (let i = 0; i < n; i++) {
       const r = T - n + i, ko = r - md, nko = T - md, pl = e.t === 'wm' && T === 8 && r <= 2 ? '64' : e.t === 'cl' ? '128' : e.t === 'pl' ? '10' : e.t === 'plf' ? String([6, 4, 2][i] || 2) : e.t === 'clp' ? '32' : r < md ? Math.pow(2, nko - 1) + ' Gruppen à 4' : e.uko ? String([64, 64, 64, 32, 16, 8, 4, 2][r] || 2) : e.t === 'et' && r <= 1 ? '32' : String(Math.pow(2, nko - ko));
       const pr = pz && r >= md ? pz[Math.max(0, pz.length - 1 - (T - r))] : null;
-      rows.push('<tr><td>' + esc(fmtRn(e, i, n)) + '</td><td>' + pl + '</td><td>' + fmtT(i) + '</td><td>' + (e.t === 'pl' ? '7 bis 0 Punkte' : e.t === 'cl' ? '£1.000 pro Sieg' : e.t === 'clp' ? 'Verlierer £10.000' : pr ? gb(pr) : '–') + '</td></tr>');
+      rows.push('<tr><td>' + esc(fmtRn(e, i, n)) + '</td><td>' + pl + '</td><td>' + fmtT(i) + '</td><td>' + (e.t === 'pl' ? '7 bis 0 Punkte' : e.t === 'cl' ? '£1.000 pro Sieg' : e.t === 'clp' ? 'Verlierer ' + (i ? '£15.000' : '£10.000') : pr ? gb(pr) : '–') + '</td></tr>');
     }
     if (e.t === 'wm' && T === 8 && n === 7) rows.unshift('<tr><td>Runde 1</td><td>64</td><td>First to ' + (c.len === 'pre' ? '1 Leg' : '3 Legs') + ' <small>(Platz 65–128)</small></td><td>' + gb(pz[0]) + '</td></tr>');
     if (pz && e.t !== 'clp' && e.t !== 'cl' && !isPL(e)) rows.push('<tr class="win"><td>Sieger</td><td>1</td><td></td><td><b>' + gb(pz[pz.length - 1]) + '</b></td></tr>');
@@ -3891,7 +3895,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v176</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v177</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3976,7 +3980,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v176) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v177) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4124,7 +4128,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '176' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '177' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4807,7 +4811,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v176</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v177</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5790,7 +5794,7 @@ const L = (function () {
         const q = qualify(c, e), inq = q.field.indexOf(myP) >= 0, det = myP !== c.me ? '' : q.lists.filter(li => li.pos).map(li => (li.pos === 99 ? li.sh + ': nicht dabei' : li.sh + ': Platz ' + li.pos + ' (Top ' + li.n + ' nötig)')).join(' · ');
         rt = (i === c.idx ? 'Als Nächstes<br>' : '') + (inq ? (sureQ(c, i) ? '<span class="good">✓ Sicher qualifiziert</span>' : '<span class="good">Aktuell qualifiziert</span>') : e.t === 'et' ? '<span class="am">Nur über die Qualifikation</span>' : '<span class="bad">Noch nicht qualifiziert</span>') + (inq ? '' : '<br><span>' + det + '</span>');
       }
-      const how = e.t === 'cl' ? 'Alle 128 Spieler · ein Match First to ' + clTo(c) + ' · 5/4/3/2/1/0 Punkte · £1.000 pro Sieg' : e.t === 'clp' ? 'Tabellenplatz 17–48: 17 gegen 48, 18 gegen 47 … · Platz 1–16 direkt in der Endrunde' : e.q === 'clf' ? 'Top 16 der Tabelle gesetzt + 16 Playoff-Sieger' : e.t === 'pc' ? 'Offen für alle mit Tour Card' : e.q === 'et' ? 'Top 16 Weltrangliste + 16 ProTour + 16 Qualifikanten' : e.q === 'ec' ? 'Top 32 der European-Tour-Rangliste' : e.q === 'pcf' ? 'Top 32 der Players-Championship-Rangliste' : e.q === 'coc' ? 'Top 32 der Checkout-Tour-Rangliste · jedes Leg gleicher Checkout (101–170) für beide' : e.q === 'co' ? 'Top 16 Weltrangliste + Top 48 ProTour · Auslosung komplett zufällig · jedes Leg starten beide auf dem gleichen Checkout (101–170), wer zuerst auf 0 ist, gewinnt das Leg' : e.q === 'sm' ? 'Top 64 der ProTour-Rangliste · 301 Double Out · Top 16 gesetzt' : e.q === 'wm' ? 'Top 64 ab Runde 2 bzw. Letzte 64 · Platz 65–128 ab Runde 1' : e.q === 'pl' ? '10 Spieler: Top 4 der Weltrangliste, Major-Sieger und Wildcards · jeder gegen jeden, ein Match First to 4 · 7 bis 0 Punkte je nach Ergebnis' : e.q === 'plf' ? 'Play-offs der besten sechs der Tabelle · Platz 1 und 2 im Halbfinale gesetzt · kein Preisgeld' : e.q === 'wc' ? 'Die zwei besten Spieler jedes Landes · Doppel · kein Preisgeld' : e.q === 'uk' ? 'Offen für alle mit Tour Card · Top 32 steigen in den Letzten 64 ein, Platz 33–64 in Runde 2' : e.q === 'gs' ? '64 Spieler: Major-Finalisten und Turniersieger, Weltrangliste, 16 über die ProTour · Sieger ' + gbp(e.prize[e.prize.length - 1]) : 'Top 16 Weltrangliste + 16 ProTour' + (e.din ? ' · Double In' : '');
+      const how = e.t === 'cl' ? 'Alle 128 Spieler · ein Match First to ' + clTo(c) + ' · 5/4/3/2/1/0 Punkte · £1.000 pro Sieg' : e.t === 'clp' ? 'Runde 1: Platz 33–64 (33 gegen 64 …) · Runde 2: die Sieger gegen Platz 17–32 · Platz 1–16 direkt in der Endrunde' : e.q === 'clf' ? 'Top 16 der Tabelle gesetzt + 16 Playoff-Sieger' : e.t === 'pc' ? 'Offen für alle mit Tour Card' : e.q === 'et' ? 'Top 16 Weltrangliste + 16 ProTour + 16 Qualifikanten' : e.q === 'ec' ? 'Top 32 der European-Tour-Rangliste' : e.q === 'pcf' ? 'Top 32 der Players-Championship-Rangliste' : e.q === 'coc' ? 'Top 32 der Checkout-Tour-Rangliste · jedes Leg gleicher Checkout (101–170) für beide' : e.q === 'co' ? 'Top 16 Weltrangliste + Top 48 ProTour · Auslosung komplett zufällig · jedes Leg starten beide auf dem gleichen Checkout (101–170), wer zuerst auf 0 ist, gewinnt das Leg' : e.q === 'sm' ? 'Top 64 der ProTour-Rangliste · 301 Double Out · Top 16 gesetzt' : e.q === 'wm' ? 'Top 64 ab Runde 2 bzw. Letzte 64 · Platz 65–128 ab Runde 1' : e.q === 'pl' ? '10 Spieler: Top 4 der Weltrangliste, Major-Sieger und Wildcards · jeder gegen jeden, ein Match First to 4 · 7 bis 0 Punkte je nach Ergebnis' : e.q === 'plf' ? 'Play-offs der besten sechs der Tabelle · Platz 1 und 2 im Halbfinale gesetzt · kein Preisgeld' : e.q === 'wc' ? 'Die zwei besten Spieler jedes Landes · Doppel · kein Preisgeld' : e.q === 'uk' ? 'Offen für alle mit Tour Card · Top 32 steigen in den Letzten 64 ein, Platz 33–64 in Runde 2' : e.q === 'gs' ? '64 Spieler: Major-Finalisten und Turniersieger, Weltrangliste, 16 über die ProTour · Sieger ' + gbp(e.prize[e.prize.length - 1]) : 'Top 16 Weltrangliste + 16 ProTour' + (e.din ? ' · Double In' : '');
       const ar = r && c.arch && c.arch[i];
       if (i < cqBase(c) && !(c.cq && c.cq.list.indexOf(i) >= 0 && !(r && !r.skip))) return ''; /* gespielte Turniere stehen unten bei den Turnierbäumen */
       let rc = ''; if (r && !r.skip && !r.nq && !r.wc && r.total) { const fe = r.champ === true ? 0 : (e.t === 'gs' ? r.total - 1 : r.total) - (r.stage || 0); rc = fe === 0 ? 'aw' : fe === 1 ? 'af' : isPL(e) ? '' : fe === 2 ? 'as' : fe === 3 ? 'aq' : ''; }
