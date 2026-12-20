@@ -2414,7 +2414,7 @@ const L = (function () {
       else if (t && t.rounds[tr.r] && t.rounds[tr.r][tr.m] && t.rounds[tr.r][tr.m].w < 0) {
         S.bak = JSON.stringify(S.data);
         if (tr.k === 'career' && curCar() && S.g.mode === 'x01' && S.g.ps.length === 2 && !t.wc) { try { recLive(curCar(), t, tr, S.g); } catch (e) {} }
-        L.tourRecord(t, tr.r, tr.m, S.g.winner, S.g.cfg.sets > 1 ? [S.g.ps[0].sets, S.g.ps[1].sets] : [S.g.ps[0].legs, S.g.ps[1].legs], S.g.ps.map(p => (p.st.darts ? Math.round(p.st.points / p.st.darts * 30) : 0))); L.tourAdvance(t); saveData();
+        L.tourRecord(t, tr.r, tr.m, S.g.winner, S.g.cfg.sets > 1 ? [S.g.ps[0].sets, S.g.ps[1].sets] : [S.g.ps[0].legs, S.g.ps[1].legs], S.g.ps.map(p => (p.st.darts ? Math.round(p.st.points / p.st.darts * 30) : 0))); if (S.g.cfg.coT && t.rounds[tr.r] && t.rounds[tr.r][tr.m]) t.rounds[tr.r][tr.m].dq = [S.g.ps[0].st.coHit || 0, S.g.ps[0].st.coAtt || 0, S.g.ps[1].st.coHit || 0, S.g.ps[1].st.coAtt || 0]; L.tourAdvance(t); saveData();
       }
     }
     if (!S.g.over && matchDart(S.g)) { const key = S.g.legNo + ':' + S.g.cur + ':' + S.g.ps[S.g.cur].score + ':' + S.g.ps.map(p => p.st.turns).join(','); if (S.mdKey !== key) { S.mdKey = key; if (!ev.some(e => e.t === 'bust' || e.t === 'turn' || e.t === 'leg' || e.t === 'set')) { /* während der Aufnahme: nur Einblendung */ } } }
@@ -3158,7 +3158,7 @@ const L = (function () {
   function logTour(c, t, idx) {
     if (t.wc) return;
     const lg = c.log || (c.log = []), off = t.qual ? 100 : 0, now = c.season * NSLOT + idx;
-    t.rounds.forEach((R, r) => R.forEach(m => { if (m.w >= 0 && m.s && !m.wo) lg.push([c.season, idx, r + off, pnum(t.players[m.a].id), pnum(t.players[m.b].id), m.s[0], m.s[1], m.w === m.a ? 0 : 1, m.v ? m.v[0] : 0, m.v ? m.v[1] : 0].concat(t.stf ? [t.stf] : [])); }));
+    t.rounds.forEach((R, r) => R.forEach(m => { if (m.w >= 0 && m.s && !m.wo) lg.push([c.season, idx, r + off, pnum(t.players[m.a].id), pnum(t.players[m.b].id), m.s[0], m.s[1], m.w === m.a ? 0 : 1, m.v ? m.v[0] : 0, m.v ? m.v[1] : 0].concat(m.dq ? [t.stf || 0, 0].concat(m.dq) : t.stf ? [t.stf] : [])); }));
     c.log = lg.filter(x => x[0] * NSLOT + x[1] > now - 14); /* nur die letzten 14 Termine, sonst wird die Karriere zu groß */
   }
   function pickQ(pool, n) { return shuffle(pool.slice()).slice(0, Math.min(pool.length, n * 3)).map(p => ({ p, v: p.sk + Math.random() * 14 })).sort((x, y) => y.v - x.v).slice(0, n).map(x => x.p); }
@@ -3896,7 +3896,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v178</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v179</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3981,7 +3981,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v178) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v179) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4129,7 +4129,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '178' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '179' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4812,7 +4812,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v178</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v179</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5883,7 +5883,7 @@ const L = (function () {
     const pOf = k => (k < 0 ? c.me : c.pros.find(x => x.id === 'pro:' + k)) || { id: '', name: '?' };
     const tot = (e, q) => (q ? 2 : evTot(e)), rnm = x => evRn(EVENTS[x[1]], x[2], x[0]);
     const mine = (c.log || []).filter(x => x[3] === n || x[4] === n).sort((x, y) => (y[0] * NSLOT + y[1]) * 1000 + y[2] - ((x[0] * NSLOT + x[1]) * 1000 + x[2]));
-    const view = x => { const sd = x[3] === n ? 0 : 1; return { x, won: x[7] === sd, opp: pOf(sd ? x[3] : x[4]), f: sd ? x[6] : x[5], a: sd ? x[5] : x[6], av: (x[8 + sd] || 0) / 10, oav: (x[9 - sd] || 0) / 10 }; };
+    const view = x => { const sd = x[3] === n ? 0 : 1; return { x, won: x[7] === sd, opp: pOf(sd ? x[3] : x[4]), f: sd ? x[6] : x[5], a: sd ? x[5] : x[6], av: (x[8 + sd] || 0) / 10, oav: (x[9 - sd] || 0) / 10, dq: x.length >= 16 ? (sd ? [x[14], x[15], x[12], x[13]] : [x[12], x[13], x[14], x[15]]) : null, co: !!(EVENTS[x[1]] && EVENTS[x[1]].cot) }; };
     const ms = mine.map(view), W = ms.filter(m => m.won).length, RO = rankBy(c, oom), RP = rankBy(c, q => protour(c, q)), ro = RO.findIndex(x => x.p === p) + 1, rp = RP.findIndex(x => x.p === p) + 1;
     const titles = ms.filter(m => m.won && m.x[2] < 100 && (EVENTS[m.x[1]] || {}).t !== 'pl' && m.x[2] === tot(EVENTS[m.x[1]]) - 1).length, safe = c.season - p.cs < 1, A = L.agg(carGames(c).filter(gm => !(gm.cfg && (gm.cfg.din || gm.cfg.coT || gm.cfg.sm))))[p.id];
     const str = p.me ? (A && A.x.darts ? (A.x.points / A.x.darts * 3).toFixed(1) : '–') : p.sk.toFixed(1), nat = p.me ? p.c : natOf(p.id);
@@ -5900,7 +5900,7 @@ const L = (function () {
     if (!ms.length) return h + '<p class="note">Für diesen Spieler sind noch keine Matches aufgezeichnet. Das Profil füllt sich mit jedem gespielten Turnier.</p></div>';
     h += '<h2>Form · letzte ' + Math.min(ms.length, 10) + ' Matches</h2><div class="form">' + ms.slice(0, 10).map(m => '<i class="' + (m.won ? 'w' : 'l') + '">' + (m.won ? 'S' : 'N') + '</i>').join('') + '<span>' + W + ' Siege · ' + (ms.length - W) + ' Niederlagen in den letzten 14 Turnieren</span></div>';
     if (!p.me) h += hhAll(c, p);
-    h += '<h2>Letzte Spiele</h2><div class="list sm">' + ms.slice(0, 12).map(m => '<div class="li">' + evIc(m.x[1]) + '<div><b>' + (m.opp.id ? fl(m.opp.id) : '') + esc(m.opp.name) + '</b><span>' + evNm(m.x[1], m.x[2] < 100 ? m.x[10] : 0) + ' · ' + rnm(m.x) + (m.x[0] !== c.season ? ' · Saison ' + m.x[0] : '') + '</span></div><div class="r"><span class="' + (m.won ? 'good' : 'bad') + '">' + (m.won ? 'Sieg' : 'Niederlage') + '</span> ' + m.f + ':' + m.a + (m.av ? '<br><span>Ø ' + m.av.toFixed(1) + ' gegen ' + m.oav.toFixed(1) + '</span>' : '') + '</div></div>').join('') + '</div>';
+    h += '<h2>Letzte Spiele</h2><div class="list sm">' + ms.slice(0, 12).map(m => '<div class="li">' + evIc(m.x[1]) + '<div><b>' + (m.opp.id ? fl(m.opp.id) : '') + esc(m.opp.name) + '</b><span>' + evNm(m.x[1], m.x[2] < 100 ? m.x[10] : 0) + ' · ' + rnm(m.x) + (m.x[0] !== c.season ? ' · Saison ' + m.x[0] : '') + '</span></div><div class="r"><span class="' + (m.won ? 'good' : 'bad') + '">' + (m.won ? 'Sieg' : 'Niederlage') + '</span> ' + m.f + ':' + m.a + (m.co ? (m.dq ? '<br><span>Doppel ' + m.dq[0] + '/' + m.dq[1] + ' gegen ' + m.dq[2] + '/' + m.dq[3] + '</span>' : '') : m.av ? '<br><span>Ø ' + m.av.toFixed(1) + ' gegen ' + m.oav.toFixed(1) + '</span>' : '') + '</div></div>').join('') + '</div>';
     const k = par(c), rows = [];
     for (let i = 0; i < NSLOT; i++) {
       const done = i < cqBase(c) && !(c.cq && c.cq.list.indexOf(i) >= 0), em = ms.filter(m => m.x[0] === c.season && m.x[1] === i && m.x[2] < 100);
