@@ -864,7 +864,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .sbr:not(.act) .sbco:not(.sblt){opacity:.55}
 .sbc{display:flex;gap:6px}
 .sbk{min-width:52px;text-align:center;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:4px 6px}
-.sbk small{display:block;font:700 10px/1 var(--num);letter-spacing:.1em;color:#8b95a7;text-transform:uppercase}.sbk b{display:block;font:700 30px/1.05 var(--num);color:#fff}.sbk.sk b{color:var(--a)}
+.sbk small{display:block;font:700 10px/1 var(--num);letter-spacing:.1em;color:#8b95a7;text-transform:uppercase}.sbk{min-width:62px;padding:6px 8px}.sbk b{display:block;font:700 40px/1.05 var(--num);color:#fff}.sbk.sk b{color:var(--a)}
 .sbs{font:700 clamp(54px,7vw,96px)/.95 var(--num);text-align:right;color:#fff;font-variant-numeric:tabular-nums;min-width:2.6ch}
 .sbr:not(.act) .sbs{color:#aab3c2}
 .sbr.win .sbs{color:var(--a)}
@@ -881,13 +881,19 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .lbar.coin b{background:#334155;color:#fff}
 @media (max-width:560px){
  .sbh{padding:7px 10px;font-size:11px}.sbt .sbl{width:22px;height:22px}.sbf span{display:none}.sbf em{font-size:11px}
- .sbr{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:9px 10px 9px 14px}
+ .sbr{grid-template-columns:minmax(0,1fr) auto auto!important;gap:8px;padding:9px 10px 9px 14px}
  .sbn>b{font-size:19px}.sbn small{font-size:11px}.sbco{font-size:12px}
  .nmf{display:none}.nml{display:inline}
  .sbk{min-width:40px;padding:3px 4px}.sbk b{font-size:24px}.sbk small{font-size:9.5px;letter-spacing:.04em}
  .sbs{font-size:clamp(44px,13vw,60px);min-width:2.4ch}
- .sbst{gap:4px 12px;padding:7px 10px;font-size:11px}
+ .sbst{gap:4px 12px;padding:7px 10px;font-size:12px}.sbn small{font-size:11px}.sbco{font-size:12px}.sbh{font-size:11px;padding:7px 10px}
 }
+.sbx{width:100%;max-width:1080px;margin:0 auto}
+.sbq{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.sbq>div{min-width:78px;text-align:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:6px 8px}
+.sbq b{display:block;font:700 24px/1.05 var(--num);color:#fff}.sbq small{display:block;font:700 11px/1.2 var(--num);letter-spacing:.08em;text-transform:uppercase;color:#8b95a7;margin-top:2px}
+.sbr:not(.act) .sbq b{color:#c7cfdb}
+.sbst{font-size:15px;padding:10px 18px;gap:8px 26px}.sbn small{font-size:14px}.sbco{font-size:15px}.sbh{font-size:14px;padding:10px 16px}
+@media (max-width:560px){.sbq{display:none}}
 /* v172 Handy-Feinschliff */
 .pnm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit}.pnm .nml{display:none}
 .pn>span:first-child{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
@@ -918,6 +924,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
  .sbs{font-size:46px}.sbn>b{font-size:17px}.sbr{padding:6px 10px 6px 14px}.sbst{display:none}
  .vs b{font-size:26px}.tact{padding:12px}
 }
+@media (max-width:560px){.sbst{gap:4px 12px;padding:7px 10px;font-size:12px}.sbn small{font-size:11px}.sbco{font-size:12px}.sbh{font-size:11px;padding:7px 10px}}
 
 </style>
 </head>
@@ -3880,7 +3887,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v172</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v173</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3965,7 +3972,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v172) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v173) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4113,7 +4120,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '172' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '173' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4551,11 +4558,11 @@ const L = (function () {
       const act = i === g.cur && !g.over, st = p.st;
       let co = '';
       if (hints && p.opened && !g.over && p.score <= 170) { const r = L.checkout(p.score, act ? (curInput() === 'sum' ? 3 : 3 - g.turn.length) : 3); if (r) co = r.map(d => L.dl(d)).join(' · '); }
-      const meta = [tr.rk && tr.rk[i] ? '#' + tr.rk[i] : '', st.darts && !c.coT ? 'Ø ' + avg(st) : '', p.bot ? 'Bot ' + Math.round(p.bot) : ''].filter(Boolean).join(' · ');
+      const meta = [tr.rk && tr.rk[i] ? '#' + tr.rk[i] : '', p.bot ? 'Bot ' + Math.round(p.bot) : ''].filter(Boolean).join(' · ');
       const lt = p.last ? (p.last.bust ? 'Zuletzt: Bust' : 'Zuletzt: ' + p.last.total) : st.darts ? 'Neues Leg' : '';
       h += '<div class="sbr' + (act ? ' act' : '') + (g.over && g.winner === i ? ' win' : '') + '"><i class="sbi"></i>' +
         '<div class="sbn"><small>' + (i === g.starter && !g.over ? '<i class="st" title="Beginnt das Leg"></i>' : '') + fl(p.id) + '<span>' + meta + '</span></small><b>' + nmX(p.name) + (p.mn ? ' <small class="thr">' + esc(thr(p).split(' ').pop()) + '</small>' : '') + '</b>' +
-        (co ? '<em class="sbco">Checkout: ' + co + '</em>' : '<em class="sbco sblt">' + lt + '</em>') + '</div>' +
+        (co ? '<em class="sbco">Checkout: ' + co + '</em>' : '<em class="sbco sblt">' + lt + '</em>') + '<div class="sbq">' + (c.coT ? [[p.legDarts || 0, 'Leg-Darts'], [st.coAtt ? Math.round(st.coHit / st.coAtt * 100) + '%' : '–', 'Checkout'], [st.hiOut || '–', 'Bestes Finish']] : [[st.darts ? avg(st) : '–', 'Average'], [p.legDarts ? fmt((c.start - p.score) / p.legDarts * 3) : '–', 'Leg-Avg'], [p.legDarts || 0, 'Leg-Darts'], [st.hiTurn || '–', 'Beste']]).map(x => '<div><b>' + x[0] + '</b><small>' + x[1] + '</small></div>').join('') + '</div>' + '</div>' +
         '<div class="sbc">' + (sets ? '<div class="sbk sk"><small>Sätze</small><b>' + p.sets + '</b></div>' : '') + '<div class="sbk"><small>Legs</small><b>' + p.legs + '</b></div></div>' +
         '<div class="sbs" data-i="' + i + '" data-v="' + p.score + '">' + p.score + '</div></div>';
     });
@@ -4800,7 +4807,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v172</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v173</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
