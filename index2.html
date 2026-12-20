@@ -1683,7 +1683,8 @@ const L = (function () {
         if (ak) { const fl = ak.a !== m.a; m.w = ak.w; m.s = fl ? [ak.s[1], ak.s[0]] : ak.s.slice(); if (ak.v) m.v = fl ? [ak.v[1], ak.v[0]] : ak.v.slice(); if (ak.q) m.q = fl ? ak.q.replace(/[01]/g, ch => (ch === '0' ? '1' : '0')) : ak.q; continue; }
         const A = t.players[m.a], B = t.players[m.b], IJ = t.injs || (typeof window !== 'undefined' && window.__injNow), ia = IJ && A && IJ[A.id], ib = IJ && B && IJ[B.id];
         if (ia || ib) { const cf = tourCfg(t, r), n = cf.sets > 1 ? cf.sets : cf.legs, aw = ia && ib ? Math.random() < 0.5 : !ia; m.w = aw ? m.a : m.b; m.s = aw ? [n, 0] : [0, n]; m.wo = 1; continue; } /* verletzt/krank: kampflos */
-        if (A.bot && B.bot) { const res = simMatch(tourCfg(t, r), A, B, rnd); m.w = res.w === 0 ? m.a : m.b; m.s = res.legs; if (res.q) m.q = res.q; m.v = res.g.ps.map(p => (p.st.darts ? Math.round(p.st.points / p.st.darts * 30) : 0)); }
+        if (A.bot && B.bot) { const res = simMatch(tourCfg(t, r), A, B, rnd); m.w = res.w === 0 ? m.a : m.b; m.s = res.legs; if (res.q) m.q = res.q; m.v = res.g.ps.map(p => (p.st.darts ? Math.round(p.st.points / p.st.darts * 30) : 0));
+          if ((t.injP || (typeof window !== 'undefined' && window.__injP)) && !t.qk && !t.gr && !t.pl && !t.wc && !t.qual && R.length > 1 && Math.random() < (t.injP || window.__injP)) { const W = t.players[m.w], KS = [4, 4, 4, 5, 5, 6, 7, 2, 1, 2]; (t.injs || (t.injs = Object.assign({}, (typeof window !== 'undefined' && window.__injNow) || {})))[W.id] = KS[Math.floor(Math.random() * KS.length)] + 1; (t.mid || (t.mid = {}))[W.id] = r; } }
         else wait = true;
       }
       if (wait) return;
@@ -2906,7 +2907,8 @@ const L = (function () {
     if (EVENTS[idx].t !== 'pl') { try { twAdd(c, t, idx); } catch (e) {} }
     const st = L.tourStage(t), k = par(c), by = {};
     allP(c).forEach(p => { by[p.id] = p; });
-    t.players.forEach((x, i) => { if (by[x.id]) by[x.id].m[k][idx] = t.injs && t.injs[x.id] ? 0 : prizeAt(t, i, st); });
+    t.players.forEach((x, i) => { if (by[x.id]) by[x.id].m[k][idx] = t.injs && t.injs[x.id] && !(t.mid && t.mid[x.id] !== undefined) ? 0 : prizeAt(t, i, st); });
+    try { injMidAdd(c, t); } catch (e) {}
     logTour(c, t, idx);
   }
   const pnum = id => (/^pro:\d+$/.test(id) ? +id.slice(4) : -1);
@@ -3896,7 +3898,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v179</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v180</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3981,7 +3983,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v179) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v180) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4129,7 +4131,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '179' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '180' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4376,7 +4378,7 @@ const L = (function () {
     Object.keys(I).forEach(id => { if (I[id].u <= n) delete I[id]; });
     const tw = INJT.reduce((s, x) => s + x[2], 0);
     c.pros.forEach(p => {
-      if (p.hu || p.ph || I[p.id] || Math.random() > 0.005) return;
+      if (p.hu || p.ph || I[p.id] || Math.random() > 0.008) return;
       let r = Math.random() * tw, k = 0; for (let i = 0; i < INJT.length; i++) { r -= INJT[i][2]; if (r < 0) { k = i; break; } }
       const T = INJT[k], d = T[3] + Math.floor(Math.random() * (T[4] - T[3] + 1)); I[p.id] = { k, s: n, u: n + d, d };
       (c.injLog || (c.injLog = [])).push([c.season, c.idx, p.id, k, d]);
@@ -4404,8 +4406,8 @@ const L = (function () {
   }
   function injTour(c, t, nh) { /* Turnieransicht: wer fehlt */
     if (!t || !t.injs) return ''; const ids = Object.keys(t.injs); if (!ids.length) return '';
-    return '<div class="injb sm">' + (nh ? '' : '<h3>🏥 Krank/Verletzt</h3>') + ids.map(id => { const p = c.pros.find(q => q.id === id), x = c.inj && c.inj[id], T = INJT[t.injs[id] - 1] || INJT[0]; if (!p) return ''; const inF = t.players.some(q => q.id === id);
-      return '<div class="injr"><span>' + T[1] + '</span><b>' + fl(id) + esc(p.name) + '</b><em>' + T[0] + (inF ? ' · Gegner kommt kampflos weiter' : ' · fällt aus') + '</em></div>'; }).join('') + '</div>';
+    return '<div class="injb sm">' + (nh ? '' : '<h3>🏥 Krank/Verletzt</h3>') + ids.map(id => { const p = c.pros.find(q => q.id === id), x = c.inj && c.inj[id], T = INJT[t.injs[id] - 1] || INJT[0]; if (!p) return ''; const inF = t.players.some(q => q.id === id), mid = t.mid && t.mid[id] !== undefined;
+      return '<div class="injr"><span>' + T[1] + '</span><b>' + fl(id) + esc(p.name) + '</b><em>' + T[0] + (mid ? ' · im Turnier passiert, muss aufgeben – Gegner kommt kampflos weiter' : inF ? ' · Gegner kommt kampflos weiter' : ' · fällt aus') + '</em></div>'; }).join('') + '</div>';
   }
   function injProf(c, p) { const x = c.inj && c.inj[p.id]; if (!x || x.u <= injNow(c) || x.s > injNow(c)) return ''; return '<div class="injb sm"><div class="injr"><span>' + injT(x)[1] + '</span><b>' + (injT(x)[5] === 'v' ? 'Verletzt' : 'Krank') + '</b><em>' + injTxt(c, x) + '</em></div></div>'; }
   function injSeed(c) { /* einmalig für bestehende Karrieren: schon jetzt ein paar Spieler verletzt/krank */
@@ -4424,6 +4426,12 @@ const L = (function () {
     if (S.res['c' + curSlot()] || (S.g && S.g.tour && S.g.tour.k === 'career')) return false;
     if (!Object.keys(injMap(c)).length) return false;
     c.tour = null; c.side = []; c.injK = injNow(c); c.injInit = 1; try { startEvent(c); } catch (e) {} return !!c.tour;
+  }
+
+  function injMidAdd(c, t) { /* während des Turniers verletzt: fällt danach noch einige Termine aus */
+    if (!t || !t.mid) return; const n = injNow(c), I = c.inj || (c.inj = {});
+    Object.keys(t.mid).forEach(id => { const k = Math.max(0, (t.injs && t.injs[id] ? t.injs[id] : 1) - 1), T = INJT[k] || INJT[0], d = T[3] + Math.floor(Math.random() * (T[4] - T[3] + 1));
+      I[id] = { k, s: n, u: n + 1 + d, d, mid: 1 }; (c.injLog || (c.injLog = [])).push([c.season, c.idx, id, k, d, 1]); });
   }
 
   /* ---------- Form (gute und schlechte Phasen) ---------- */
@@ -4618,8 +4626,8 @@ const L = (function () {
 
   function startEvent(c) { const evF = EVENTS[c.idx]; let im = {};
     try { injRoll(c); im = injMap(c); } catch (e) {}
-    window.__injNow = Object.keys(im).length ? im : null;
-    try { try { formRoll(c); } catch (e) {} return fmtWith(c, evF, () => formWith(c, () => startEvent1(c))); } finally { window.__injNow = null; if (c.tour && Object.keys(im).length) { c.tour.injs = im; L.tourAdvance(c.tour); } } }
+    window.__injNow = Object.keys(im).length ? im : null; window.__injP = 0.006;
+    try { try { formRoll(c); } catch (e) {} return fmtWith(c, evF, () => formWith(c, () => startEvent1(c))); } finally { window.__injNow = null; window.__injP = 0; if (c.tour && !c.tour.wc) c.tour.injP = 0.006; if (c.tour && Object.keys(im).length) { c.tour.injs = Object.assign({}, c.tour.injs || {}, im); L.tourAdvance(c.tour); } } }
   function startEvent1(c) {
     const idx = c.idx, ev = EVENTS[idx], k = par(c);
     rkRec(c);
@@ -4812,7 +4820,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v179</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v180</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
