@@ -3891,7 +3891,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v174</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v176</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3976,7 +3976,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v174) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v176) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4124,7 +4124,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '174' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '176' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4703,7 +4703,7 @@ const L = (function () {
     if (t.gr) { const base = t.gr.groups[0].length - t.gr.adv, T = L.grTable(t), G = T.find(g => g.some(x => x.i === mi)); c.results[idx].stn = st[mi] < base && G ? 'Gruppenphase · Platz ' + (G.findIndex(x => x.i === mi) + 1) : roundName(L.tourTotal(t) - t.gr.md, st[mi] - base); if (t.wc) c.results[idx].wc = 1; }
     if (t.champ === mi && t.wc) c.wcw = (c.wcw || 0) + 1;
     else if (t.champ === mi && ev.t === 'pl') { /* Spieltagssieg: kein Turniertitel */ }
-    else if (t.champ === mi) { if (ev.t === 'pc' || ev.t === 'et') c.titles++; else c.majors++;
+    else if (t.champ === mi) { if (ev.t === 'pc' || ev.t === 'et' || ev.cot) c.titles++; else c.majors++;
       try { rsFix(c); recInit(c); const F = t.rounds[t.rounds.length - 1][0], sd = F.a === mi ? 0 : 1, vs = []; t.rounds.forEach(Rr => Rr.forEach(m => { if (m.v && (m.a === mi || m.b === mi)) vs.push(m.v[m.a === mi ? 0 : 1]); }));
         const ta = t.md && t.md[1] ? Math.round(t.md[0] / t.md[1] * 30) : vs.length ? Math.round(vs.reduce((s, v) => s + v, 0) / vs.length) : 0;
         const te = [c.season, idx, ta, pnum(t.players[sd ? F.a : F.b].id), F.s[sd], F.s[1 - sd], F.v ? F.v[sd] : 0, F.v ? F.v[1 - sd] : 0, t.sets ? 1 : 0, 0, t.stf || 0]; if (!(c.rec.ti || (c.rec.ti = [])).some(x => x[0] === c.season && x[1] === idx)) c.rec.ti.push(te); if (!(c.ti0 || (c.ti0 = [])).some(x => x[0] === c.season && x[1] === idx)) c.ti0.push(te.slice()); } catch (e) {} }
@@ -4807,7 +4807,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v174</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v176</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5199,7 +5199,7 @@ const L = (function () {
   function calSum() { const n = t => EVENTS.filter(e => t.indexOf(e.t) >= 0).length; return NSLOT + ' Termine: ' + n(['pc']) + ' Players Championships, ' + n(['et']) + ' European-Tour-Turniere, ' + n(['mj', 'gs', 'wm']) + ' Majors (mit der Endrunde der Champions League), der World Cup, ' + n(['pl']) + ' Premier-League-Spieltage mit Finale sowie ' + n(['cl']) + ' Champions-League-Spieltage mit Playoffs'; }
   function tsplit(c) { /* eigene Titel: Players Championships, European Tour, Majors, Premier League / World Cup */
     const o = { pc: 0, et: 0, mj: 0, oth: 0 }, ti = c.ti0 || (c.rec && c.rec.ti) || [], n = (c.titles || 0) + (c.majors || 0);
-    if (ti.length && ti.length >= n) { ti.forEach(x => { const e = EVENTS[x[1]]; if (!e) return; if (e.t === 'pc') o.pc++; else if (e.t === 'et') o.et++; else if (e.t === 'plf' || e.t === 'wc' || e.t === 'pl') o.oth++; else o.mj++; }); return o; }
+    if (ti.length && ti.length >= n) { ti.forEach(x => { const e = EVENTS[x[1]]; if (!e) return; if (e.t === 'pc') o.pc++; else if (e.t === 'et') o.et++; else if (e.t === 'plf' || e.t === 'wc' || e.t === 'pl' || e.cot) o.oth++; else o.mj++; }); return o; }
     const a = c.tw && c.tw[c.me.id]; o.pc = a ? a[0] : c.titles || 0; o.et = a ? a[1] : 0; if (o.pc + o.et < (c.titles || 0)) o.pc = (c.titles || 0) - o.et; o.mj = c.majors || 0; return o; }
   function tile(l, v) { return '<div class="tile"><b>' + v + '</b><span>' + l + '</span></div>'; }
   function vStats() {
@@ -5514,19 +5514,19 @@ const L = (function () {
   function vHof(tab) {
     const c = curCar(); if (!c) return '';
     const H = hofBuild(c), seasons = []; for (let s = c.season; s >= 1; s--) seasons.push(s);
-    const grp = e => (e.t === 'pc' ? 'pc' : e.t === 'et' ? 'et' : e.t === 'pl' || isCLx(e) ? '' : 'mj');
+    const grp = e => (e.t === 'pc' ? 'pc' : e.t === 'et' ? 'et' : e.cot ? 'co' : e.t === 'pl' || isCLx(e) ? '' : 'mj');
     tab = tab || 'mj';
     /* Titelzählung aus der Ehrentafel */
     const T = {};
-    Object.keys(H).forEach(se => Object.keys(H[se]).forEach(i => { const e = EVENTS[+i], g = grp(e); if (!g || e.t === 'wc' || e.t === 'plf') return; H[se][i].forEach(id => { const a = T[id] || (T[id] = { mj: 0, wm: 0, et: 0, pc: 0 }); a[g]++; if (e.t === 'wm') a.wm++; }); }));
-    const top = Object.keys(T).map(id => ({ id, a: T[id], tot: T[id].mj + T[id].et + T[id].pc })).sort((x, y) => y.a.wm - x.a.wm || y.a.mj - x.a.mj || y.a.et - x.a.et || y.a.pc - x.a.pc).slice(0, 8);
+    Object.keys(H).forEach(se => Object.keys(H[se]).forEach(i => { const e = EVENTS[+i], g = grp(e); if (!g || e.t === 'wc' || e.t === 'plf') return; H[se][i].forEach(id => { const a = T[id] || (T[id] = { mj: 0, wm: 0, et: 0, pc: 0, co: 0 }); a[g]++; if (e.t === 'wm') a.wm++; }); }));
+    const top = Object.keys(T).map(id => ({ id, a: T[id], tot: T[id].mj + T[id].et + T[id].pc + T[id].co })).sort((x, y) => y.a.wm - x.a.wm || y.a.mj - x.a.mj || y.a.et - x.a.et || y.a.pc - x.a.pc || y.a.co - x.a.co).slice(0, 8);
     let h = '<div class="pf"><div class="pfh"><span></span><div><b>🏆 Ehrentafel</b><small>' + esc(c.pname) + ' · alle Turniersieger seit Saison 1</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
     if (top.length) {
       h += '<h2>Meiste Titel</h2><div class="list sm hoft">' + top.map((x, k) => '<div class="li' + (x.id === c.me.id ? ' me' : '') + '"><div><b><i class="hk">' + (k + 1) + '</i>' + hofName(c, x.id) + '</b></div><div class="r hofc">' +
-        (x.a.wm ? '<span class="c-wm">WM ' + x.a.wm + '</span>' : '') + (x.a.mj ? '<span class="c-mj">Majors ' + x.a.mj + '</span>' : '') + (x.a.et ? '<span>ET ' + x.a.et + '</span>' : '') + (x.a.pc ? '<span>PC ' + x.a.pc + '</span>' : '') + '</div></div>').join('') + '</div>';
+        (x.a.wm ? '<span class="c-wm">WM ' + x.a.wm + '</span>' : '') + (x.a.mj ? '<span class="c-mj">Majors ' + x.a.mj + '</span>' : '') + (x.a.et ? '<span>ET ' + x.a.et + '</span>' : '') + (x.a.pc ? '<span>PC ' + x.a.pc + '</span>' : '') + (x.a.co ? '<span>CO ' + x.a.co + '</span>' : '') + '</div></div>').join('') + '</div>';
     }
     const chip = (k, t) => '<button class="chip ' + (tab === k ? 'on' : '') + '" data-a="hof" data-t="' + k + '">' + t + '</button>';
-    h += '<h2>Sieger je Turnier</h2><div class="chips">' + chip('mj', 'Majors & WM') + chip('et', 'European Tour') + chip('pc', 'Players Championships') + '</div>';
+    h += '<h2>Sieger je Turnier</h2><div class="chips">' + chip('mj', 'Majors & WM') + chip('et', 'European Tour') + chip('pc', 'Players Championships') + chip('co', 'Checkout Tour') + '</div>';
     const evs = EVENTS.map((e, i) => ({ e, i })).filter(x => grp(x.e) === tab);
     if (tab === 'mj') evs.sort((x, y) => (y.e.t === 'wm') - (x.e.t === 'wm'));
     let miss = 0;
@@ -5802,7 +5802,7 @@ const L = (function () {
     if (olds.length) {
       const by = {}; c.pros.forEach(p => { by[p.id] = p.name; });
       h += '<h2>Turnierbäume</h2><p class="note">Zahlen öffnen den Turnierbaum. Farbig, wenn du mindestens im Viertelfinale warst: <span class="chip grp lg"><button class="aq" tabindex="-1">VF</button><button class="as" tabindex="-1">HF</button><button class="af" tabindex="-1">F</button><button class="aw" tabindex="-1">Sieg</button></span> Rot umrahmt: Quali verpasst oder nicht dabei <span class="chip grp lg"><button class="anq" tabindex="-1">✕</button></span></p>' + olds.map(sn => { /* PC, ET und PL-Spieltage als Gruppe mit Nummern, ohne Sieger */
-        const cur = sn === c.season, A = cur ? c.arch : c.archOld[sn], ds = cur ? '' : sn, ks = Object.keys(A).map(Number).sort((x, y) => x - y), GN = { pc: 'Players Championship', et: 'European Tour', pl: 'Premier League · Spieltag', cl: 'Champions League · Spieltag' }, done = {}, out = [];
+        const cur = sn === c.season, A = cur ? c.arch : c.archOld[sn], ds = cur ? '' : sn, ks = Object.keys(A).map(Number).sort((x, y) => x - y), GN = { pc: 'Players Championship', et: 'European Tour', pl: 'Premier League · Spieltag', cl: 'Champions League · Spieltag', co: 'Checkout Tour' }, done = {}, out = [];
         const nqOf = (a, i) => { /* rot: Quali verpasst oder nicht teilgenommen */
           if (!a) return false; if (a.x === 1) return true; /* x als Liste = eigene Spiele der frühen Runden, kein Nicht-dabei-Zeichen */ if (cur && c.results && c.results[i]) return !!c.results[i].nq;
           if (a.w) return !(a.mm || []).some(m => (m || []).indexOf(-1) >= 0);
@@ -5814,10 +5814,10 @@ const L = (function () {
           return d < 0 ? '' : fromEnd === 0 ? 'af' : fromEnd === 1 ? 'as' : fromEnd === 2 && ty !== 'pl' ? 'aq' : ''; }; /* Premier League: Viertelfinale spielt jeder, daher erst ab Halbfinale farbig */
         const grp = {};
         ks.forEach(i => { const a = A[i], e = EVENTS[i], ty = e && GN[e.t] ? e.t : '';
-          if (ty) { if (done[ty]) return; done[ty] = 1; const gk = sn + ':' + ty, gop = !!(S.ag && S.ag[gk]), gl = evLogo({ t: ty, name: ty === 'pc' ? 'Players Championship' : ty === 'et' ? 'European Tour' : ty === 'pl' ? 'Premier League' : 'Champions League' }), gn = ks.filter(j => EVENTS[j] && EVENTS[j].t === ty), gw = gn.filter(j => myRes(A[j], ty, j) === 'aw').length;
+          if (ty) { if (done[ty]) return; done[ty] = 1; const gk = sn + ':' + ty, gop = !!(S.ag && S.ag[gk]), gl = evLogo({ t: ty, name: ty === 'pc' ? 'Players Championship' : ty === 'et' ? 'European Tour' : ty === 'pl' ? 'Premier League' : ty === 'co' ? 'Checkout Tour' : 'Champions League' }), gn = ks.filter(j => EVENTS[j] && EVENTS[j].t === ty), gw = gn.filter(j => myRes(A[j], ty, j) === 'aw').length;
             grp[ty] = !gop ? '<button class="chip glogo" data-a="agTog" data-k="' + gk + '" title="' + GN[ty] + ' – aufklappen"><span class="evi">' + gl + '</span><small>' + gn.length + (gw ? ' · <b>' + gw + '×</b>' : '') + '</small><i>▸</i></button>' : ('<span class="chip grp gopen"><button class="glx" data-a="agTog" data-k="' + gk + '" title="Zuklappen"><span class="evi">' + gl + '</span><i>▾</i></button><strong>' + GN[ty] + '</strong>' + ks.filter(j => EVENTS[j] && EVENTS[j].t === ty).map(j => '<button class="' + myRes(A[j], ty, j) + '" data-a="cArch" data-s="' + ds + '" data-i="' + j + '" aria-label="' + esc(EVENTS[j].name) + '">' + (EVENTS[j].n || (EVENTS[j].name.match(/(\d+)\s*$/) || [0, '?'])[1]) + '</button>').join('<i>/</i>') + '</span>'); return; }
           const w = a.p[a.c]; const mr = a.w ? (nqOf(a, i) ? 'anq' : '') : myRes(a, '', i), mc = e && e.t === 'plf' && mr !== 'af' && mr !== 'aw' && mr !== 'anq' ? '' : mr; out.push('<button class="chip ' + mc + '" data-a="cArch" data-s="' + ds + '" data-i="' + i + '" title="' + esc(e ? e.name : a.n) + '">' + (e ? '<span class="evi">' + evLogo(e) + '</span>' : esc(a.n)) + (e && e.t === 'clp' ? '<small> · Playoffs</small>' : '<small> · ' + esc(w < 0 ? c.pname : by['pro:' + w] || '?') + '</small>') + '</button>'); });
-        ['cl', 'pl', 'et', 'pc'].forEach(ty => { if (grp[ty]) out.unshift(grp[ty]); }); /* feste Reihenfolge: PC, ET, Premier League, dann die Majors */
+        ['cl', 'pl', 'co', 'et', 'pc'].forEach(ty => { if (grp[ty]) out.unshift(grp[ty]); }); /* feste Reihenfolge: PC, ET, Premier League, dann die Majors */
         const open = S.ao && S.ao[sn] !== undefined ? S.ao[sn] : cur;
         return '<div class="archs' + (open ? ' open' : '') + '"><button class="archh" data-a="archTog" data-s="' + sn + '" aria-expanded="' + open + '"><i>' + (open ? '▾' : '▸') + '</i><b>Saison ' + sn + (cur ? ' · laufend' : '') + '</b><small>' + ks.length + (ks.length === 1 ? ' Turnier' : ' Turniere') + '</small></button>' + (open ? '<div class="chips">' + out.join('') + '</div>' : '') + '</div>'; }).join('');
     }
