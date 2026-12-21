@@ -945,6 +945,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .simm .rkme,.simm .clme,.simm .brzm,.simm .hhc{display:none!important}
 .bkbox{margin:0 0 18px;padding:14px 16px;border:1px solid rgba(52,211,153,.45);border-radius:16px;background:rgba(16,185,129,.07)}.bkbox h2{margin:0 0 8px}.bkbox .li{display:flex;align-items:center;gap:12px;padding:8px 0}.bkbox .evtx{flex:1}
 .simsum{display:grid;gap:4px;margin:10px 0}.ssr{display:grid;grid-template-columns:70px 1fr 1.2fr 1fr;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);align-items:center}.ssr small{color:var(--mu)}.ssh{background:none;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:.06em}.simtot{margin:12px 0;padding:12px 14px;border-radius:12px;background:rgba(245,197,66,.07)}.simtot p{margin:4px 0}@media (max-width:700px){.ssr{grid-template-columns:44px 1fr;}.ssr span:nth-child(n+3){grid-column:2}}
+.hof tr.wm th{background:linear-gradient(90deg,rgba(245,197,66,.10),rgba(245,197,66,.03)),var(--pn)}
 </style>
 </head>
 <body>
@@ -2911,6 +2912,7 @@ const L = (function () {
     const arch = (o, se) => Object.keys(o || {}).forEach(i => { const a = o[i]; if (a && a.p && a.c >= 0) add(se, +i, idOf(a.p[a.c])); });
     arch(c.arch, c.season); Object.keys(c.archOld || {}).forEach(se => arch(c.archOld[se], +se));
     ((c.rec && c.rec.ti) || []).forEach(x => add(x[0], x[1], c.me.id));
+    (c.simH || []).forEach(x => Object.keys(x.w || {}).forEach(i => (x.w[i] || []).forEach(id => add(x.s, +i, id))));
     (c.results || []).forEach((r, i) => { if (!r || r.skip) return; if (r.champ === true) add(c.season, i, c.me.id); else if (typeof r.champ === 'string') add(c.season, i, nm[r.champ]); if (r.winner && r.champ !== true) add(c.season, i, nm[r.winner]); (r.side || []).forEach(n => add(c.season, i, nm[n])); });
     return T;
   }
@@ -3926,7 +3928,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v195</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v196</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4011,7 +4013,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v195) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v196) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4159,7 +4161,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '195' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '196' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4716,7 +4718,8 @@ const L = (function () {
     try {
       const R = rankBy(c, oom), wi = EVENTS.findIndex(e => e.q === 'wm'), ci = EVENTS.findIndex(e => /Champions League – Endrunde/.test(e.name));
       const H = c.simH || (c.simH = []); if (H.some(x => x.s === c.season)) return;
-      H.push({ s: c.season, wm: wi >= 0 ? simChamp(c, wi, c.season) : '', no1: R[0] ? R[0].p.name : '', m1: R[0] ? R[0].v : 0, cl: ci >= 0 ? simChamp(c, ci, c.season) : '' });
+      let w = {}; try { w = hofBuild(c)[c.season] || {}; } catch (e) {}
+      H.push({ s: c.season, w, wm: wi >= 0 ? simChamp(c, wi, c.season) : '', no1: R[0] ? R[0].p.name : '', m1: R[0] ? R[0].v : 0, cl: ci >= 0 ? simChamp(c, ci, c.season) : '' });
     } catch (e) {}
   }
   function simSeasons(c, n) {
@@ -5009,7 +5012,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v195</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v196</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5703,6 +5706,7 @@ const L = (function () {
     arch(c.arch, c.season); Object.keys(c.archOld || {}).forEach(se => arch(c.archOld[se], +se));
     (c.log || []).forEach(x => { const e = EVENTS[x[1]]; if (e && e.t !== 'wc' && !isCLx(e) && x[2] < 100 && x[2] === evTot(e, x[0]) - 1) add(x[0], x[1], idOf(x[7] === 0 ? x[3] : x[4])); });
     ((c.rec && c.rec.ti) || []).forEach(x => add(x[0], x[1], c.me.id));
+    (c.simH || []).forEach(x => Object.keys(x.w || {}).forEach(i => (x.w[i] || []).forEach(id => add(x.s, +i, id))));
     (c.results || []).forEach((r, i) => { if (!r || r.skip) return; if (r.champ === true) add(c.season, i, c.me.id); else if (typeof r.champ === 'string') add(c.season, i, nm[r.champ]); if (r.winner && r.champ !== true) add(c.season, i, nm[r.winner]); (r.side || []).forEach(n => add(c.season, i, nm[n])); });
     Object.keys(c.mh || {}).forEach(se => { /* Sieger = höchstes Preisgeld im Turnier */
       const P = allP(c), rows = P.map(p => mhGet(c, +se, p));
@@ -5719,7 +5723,7 @@ const L = (function () {
   }
   function vHof(tab) {
     const c = curCar(); if (!c) return '';
-    const H = hofBuild(c), seasons = []; for (let s = c.season; s >= 1; s--) seasons.push(s);
+    const H = hofBuild(c), seasons = []; for (let s = c.season; s >= 1; s--) if (!c.sim || s === c.season || (H[s] && Object.keys(H[s]).length)) seasons.push(s);
     const grp = e => (e.t === 'pc' ? 'pc' : e.t === 'et' ? 'et' : e.cot ? 'co' : e.t === 'pl' || isCLx(e) ? '' : 'mj');
     tab = tab || 'mj';
     /* Titelzählung aus der Ehrentafel */
