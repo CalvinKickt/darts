@@ -932,6 +932,14 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 
 .cltab tr.z3 td:first-child{box-shadow:inset 3px 0 0 #60a5fa}.cltab tr.cutr.c15 td{color:#34d399!important}.cltab tr.cutr.c31 td{color:#60a5fa!important}.cltab tr.cutr.c63 td{color:#f5c542!important}
 .clsu{font-style:normal;font-weight:900;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:11px;color:#0b0f15;vertical-align:1px}.clsu.s1{background:#34d399}.clsu.s2{background:#60a5fa}.clsu.s3{background:#f5c542}
+.gtab{margin-left:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)!important;border-radius:999px;padding:4px 12px!important;color:#fff!important;font-weight:700}
+.plac{display:flex;gap:12px;align-items:center;margin:8px 0 12px}.plac input{flex:1;accent-color:#f5c542}.plac .btn{width:auto!important;flex:none}
+.plah{display:grid;grid-template-columns:44px 1fr 70px 56px;padding:0 10px 6px;font-size:12px;color:#8b95a7;text-transform:uppercase;letter-spacing:.06em}
+.pla{position:relative}.plr{position:absolute;left:0;right:0;height:40px;display:grid;grid-template-columns:44px 1fr 70px 56px;align-items:center;padding:0 10px;border-radius:10px;background:rgba(255,255,255,.04);transition:transform .9s cubic-bezier(.4,1.2,.4,1),background .4s;border-left:3px solid transparent}
+.plr.z1{border-left-color:#34d399;background:rgba(52,211,153,.08)}.plr.z2{border-left-color:#f5c542;background:rgba(245,197,66,.06)}.plr.me{outline:1px solid #f5c542}
+.plk{font-weight:700;color:#8b95a7}.pln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pll{text-align:center;color:#aab3c2;font-variant-numeric:tabular-nums}.plp{text-align:right;font:700 20px var(--num);font-variant-numeric:tabular-nums}
+.plm{position:absolute;right:66px;font-style:normal;font-size:12px;font-weight:700}.plm.up{color:#34d399}.plm.dn{color:#ff6b6b}
+@media (max-width:560px){.plm{display:none}.plah,.plr{grid-template-columns:34px 1fr 56px 44px}}
 </style>
 </head>
 <body>
@@ -3905,7 +3913,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v182</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v184</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3990,7 +3998,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v182) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v184) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4138,7 +4146,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '182' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '184' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4631,6 +4639,53 @@ const L = (function () {
     return ['Game Shot', 'und das ' + n + '. Leg · ' + p.name + (l.d ? ' · ' + l.d + '-Darter' : '') + (l.co ? ' · ' + l.co + ' Checkout' : '')];
   }
 
+  /* ---------- Premier League: Tabellenverlauf als Animation ---------- */
+  function plSteps(c) { /* Stand nach jedem Spieltag aus dem Matchlog der Saison */
+    const P = plGet(c, false), ids = P.ids.slice(), by = {}; allP(c).forEach(p => { by[p.id] = p; });
+    const idOf = k => (k < 0 ? c.me.id : 'pro:' + k), S0 = {}; ids.forEach(id => { S0[id] = { pts: 0, nw: 0, lf: 0, la: 0 }; });
+    const days = {}; (c.log || []).forEach(x => { const e = EVENTS[x[1]]; if (x[0] !== c.season || !e || e.t !== 'pl') return; (days[x[1]] || (days[x[1]] = [])).push(x); });
+    const order = Object.keys(days).map(Number).sort((a, b) => a - b), cur = JSON.parse(JSON.stringify(S0));
+    const rank = st => ids.filter(id => by[id]).map((id, i) => ({ id, i, ...st[id] })).sort((x, y) => y.pts - x.pts || y.nw - x.nw || (y.lf - y.la) - (x.lf - x.la) || y.lf - x.lf || x.i - y.i);
+    const out = [{ n: 0, t: rank(cur), st: JSON.parse(JSON.stringify(cur)) }];
+    order.forEach(ix => { const L2 = days[ix], to = Math.max(1, ...L2.map(x => Math.max(x[5], x[6])));
+      L2.forEach(x => { const a = idOf(x[3]), b = idOf(x[4]); if (!cur[a] || !cur[b]) return; cur[a].pts += plP(x[5], x[6], to); cur[b].pts += plP(x[6], x[5], to); cur[a].lf += x[5]; cur[a].la += x[6]; cur[b].lf += x[6]; cur[b].la += x[5]; });
+      out.push({ n: EVENTS[ix].n || out.length, t: rank(cur), st: JSON.parse(JSON.stringify(cur)) }); });
+    return { by, out };
+  }
+  const PLA = { k: 0, tm: 0 };
+  function plAnimHtml(c) {
+    const D = plSteps(c), n = D.out.length - 1, nm = p => (p.me ? flag(c.me.c) : fl(p.id)) + esc(p.me ? c.pname : p.name);
+    if (n < 1) return '<div class="pf"><div class="pfh"><div><b>Tabellenverlauf</b><small>Noch kein Spieltag gespielt</small></div><button class="ic" data-a="plTab" aria-label="Zurück">‹</button></div></div>';
+    const T0 = D.out[0].t;
+    return '<div class="pf"><div class="pfh"><div><b>Premier League · Tabellenverlauf</b><small id="plaLbl">Vor Spieltag 1</small></div><button class="ic" data-a="plTab" aria-label="Zurück">‹</button></div>' +
+      '<div class="plac"><button class="btn pri sm" data-a="plAnimGo">▶ Abspielen</button><input type="range" id="plaR" min="0" max="' + n + '" value="0" aria-label="Spieltag"></div>' +
+      '<div class="plah"><span>#</span><span>Spieler</span><span>Legs</span><span>Pkt</span></div><div class="pla" id="pla" style="height:' + (T0.length * 44) + 'px">' +
+      T0.map((x, r) => '<div class="plr' + (D.by[x.id].me ? ' me' : '') + '" data-id="' + x.id + '" style="transform:translateY(' + (r * 44) + 'px)"><span class="plk">' + (r + 1) + '</span><span class="pln">' + nm(D.by[x.id]) + '</span><span class="pll">0:0</span><b class="plp">0</b><i class="plm"></i></div>').join('') + '</div>' +
+      '<p class="note">Grün: Halbfinale (Platz 1–2) · Gelb: Viertelfinale (Platz 3–6)</p></div>';
+  }
+  function plAnimStep(k, fast) {
+    const c = curCar(), D = PLA.D || (PLA.D = plSteps(c)), S1 = D.out[k], S0 = D.out[Math.max(0, PLA.k)]; if (!S1) return;
+    const box = document.getElementById('pla'); if (!box) return; const lbl = document.getElementById('plaLbl'), rg = document.getElementById('plaR');
+    if (lbl) lbl.textContent = k === 0 ? 'Vor Spieltag 1' : 'Nach Spieltag ' + k + ' von ' + (D.out.length - 1);
+    if (rg) rg.value = k;
+    const prevRank = {}; S0.t.forEach((x, r) => { prevRank[x.id] = r; });
+    S1.t.forEach((x, r) => {
+      const el = box.querySelector('.plr[data-id="' + x.id + '"]'); if (!el) return;
+      el.style.transform = 'translateY(' + (r * 44) + 'px)'; el.classList.toggle('z1', r < 2); el.classList.toggle('z2', r >= 2 && r < 6);
+      el.querySelector('.plk').textContent = r + 1; el.querySelector('.pll').textContent = x.lf + ':' + x.la;
+      const mv = el.querySelector('.plm'), d = prevRank[x.id] - r; mv.textContent = k > 0 && d ? (d > 0 ? '▲' + d : '▼' + -d) : ''; mv.className = 'plm ' + (d > 0 ? 'up' : d < 0 ? 'dn' : '');
+      const pe = el.querySelector('.plp'), from = +pe.textContent || 0, to = x.pts;
+      if (fast || from === to) pe.textContent = to; else { const t0 = performance.now(); const st = t => { const q = Math.min(1, (t - t0) / 900); pe.textContent = Math.round(from + (to - from) * q); if (q < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }
+    });
+    PLA.k = k;
+  }
+  function plAnimPlay() {
+    clearTimeout(PLA.tm); PLA.D = null; const D = PLA.D = plSteps(curCar()), n = D.out.length - 1;
+    plAnimStep(0, true); let k = 0;
+    const nx = () => { if (!document.getElementById('pla')) return; k++; if (k > n) return; plAnimStep(k); PLA.tm = setTimeout(nx, 1900); };
+    PLA.tm = setTimeout(nx, 700);
+  }
+
   function startEvent(c) { const evF = EVENTS[c.idx]; let im = {};
     try { injRoll(c); im = injMap(c); } catch (e) {}
     window.__injNow = Object.keys(im).length ? im : null; window.__injP = 0.011;
@@ -4827,7 +4882,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v182</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v184</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5366,16 +5421,19 @@ const L = (function () {
     });
     return h + '</div>' + (q.lists.length > 1 ? '<p class="note">Wer schon über die Weltrangliste qualifiziert ist, fehlt in der ProTour-Liste. Die Plätze dort gehen an die nächsten Spieler.</p>' : '') + (e.t === 'et' ? '<p class="note">Dazu kommen 16 Spieler aus der Qualifikation.</p>' : '') + '</div>';
   }
+  function plSure(T, P) { const rem = x => Math.max(0, P.rrf ? 9 - (x.mw + x.ml) : 9 - (P.n || 0)), mp = P.rrf ? 7 : 5, mx = T.map(x => x.pts + mp * rem(x));
+    return T.map((x, i) => { let n = 0; for (let j = 0; j < T.length; j++) if (j !== i && mx[j] >= x.pts) n++; return n < 2 ? 1 : n < 6 ? 2 : 0; }); }
   function vPLTab() {
     const c = curCar(); if (!c) return '';
     const P = plGet(c, false), T = plTable(c, P), by = {}; allP(c).forEach(p => { by[p.id] = p; });
     const nm = p => (p.me ? flag(c.me.c) : fl(p.id)) + esc(p.me ? c.pname : p.name);
     let h = '<div class="pf"><div class="pfh"><div><b>Premier League</b><small>Saison ' + c.season + ' · ' + (P.fin ? 'beendet' : P.n ? 'nach Spieltag ' + P.n + ' von 9' : 'noch kein Spieltag gespielt') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
-    h += '<div class="lgar"><button class="btn sm lgab" data-a="lgAvg" data-lg="pl">📈 Top-Averages aller Spieltage</button></div>';
+    h += '<div class="lgar"><button class="btn sm lgab" data-a="lgAvg" data-lg="pl">📈 Top-Averages aller Spieltage</button>' + (P.rrf && P.n ? ' <button class="btn sm lgab" data-a="plAnim">🎬 Tabellenverlauf</button>' : '') + '</div>';
     if (P.champ && by[P.champ]) h += '<div class="plch"><span>Premier-League-Sieger</span><b>🏆 ' + nm(by[P.champ]) + '</b></div>';
     else if (P.last && P.last.r) h += '<div class="plres"><span>Spieltag ' + P.last.n + '</span>' + P.last.r.map(x => by[x[0]] && by[x[1]] ? '<div><b class="' + (x[2] > x[3] ? 'w' : '') + '">' + nm(by[x[0]]) + '</b><i>' + x[2] + ':' + x[3] + '</i><b class="' + (x[3] > x[2] ? 'w' : '') + '">' + nm(by[x[1]]) + '</b></div>' : '').join('') + '</div>';
     else if (P.last && by[P.last.w] && by[P.last.l]) h += '<p class="note">Spieltag ' + P.last.n + ': Sieger ' + nm(by[P.last.w]) + ', im Finale ' + P.last.s[0] + ':' + P.last.s[1] + ' gegen ' + nm(by[P.last.l]) + '.</p>';
-    h += '<table class="rtab pltab"><tr><th>#</th><th>Spieler</th>' + (P.rrf ? '<th>Sp</th>' : '<th>Abendsiege</th>') + '<th>S:N</th><th>Legs</th><th>Diff.</th><th>Punkte</th></tr>' + T.map((x, i) => '<tr class="' + (i < 2 ? 'po pos' : i < 6 ? 'po' : '') + (x.p.me ? ' me' : '') + '" data-a="lgM" data-lg="pl" data-id="' + x.p.id + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + '</td><td>' + (P.rrf ? x.mw + x.ml : x.nw) + '</td><td>' + x.mw + ':' + x.ml + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>';
+    const PS = P.fin ? [] : plSure(T, P); if (PS.some(Boolean)) h += '<p class="note"><i class="clsu s1">✓</i> Halbfinale sicher (Top 2) · <i class="clsu s2">✓</i> Viertelfinale sicher (Top 6)</p>';
+    h += '<table class="rtab pltab"><tr><th>#</th><th>Spieler</th>' + (P.rrf ? '<th>Sp</th>' : '<th>Abendsiege</th>') + '<th>S:N</th><th>Legs</th><th>Diff.</th><th>Punkte</th></tr>' + T.map((x, i) => '<tr class="' + (i < 2 ? 'po pos' : i < 6 ? 'po' : '') + (x.p.me ? ' me' : '') + '" data-a="lgM" data-lg="pl" data-id="' + x.p.id + '"><td>' + (i + 1) + '</td><td>' + nm(x.p) + (PS[i] ? '<i class="clsu s' + PS[i] + '" title="' + (PS[i] === 1 ? 'Halbfinale sicher' : 'Viertelfinale sicher') + '">✓</i>' : '') + '</td><td>' + (P.rrf ? x.mw + x.ml : x.nw) + '</td><td>' + x.mw + ':' + x.ml + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>';
     return h + '<p class="note">10 Spieler, jeder spielt einmal gegen jeden: neun Spieltage mit je fünf Matches, First to 4. Punkte: 4:0 = 7, 4:1 = 6, 4:2 = 5, 4:3 = 4, 3:4 = 3, 2:4 = 2, 1:4 = 1, 0:4 = 0. Bei Punktgleichheit zählt die Leg-Differenz. Die besten sechs (grün) kommen in die Play-offs: 3 gegen 6 und 4 gegen 5 im Viertelfinale, Platz 1 und 2 (gold) steigen erst im Halbfinale ein. Preisgeld gibt es nicht.</p></div>';
   }
   /* ---------- Turnier-Logos: eigene Embleme je Turnierart (inline SVG) ---------- */
@@ -5835,7 +5893,7 @@ const L = (function () {
         const grp = {};
         ks.forEach(i => { const a = A[i], e = EVENTS[i], ty = e && GN[e.t] ? e.t : '';
           if (ty) { if (done[ty]) return; done[ty] = 1; const gk = sn + ':' + ty, gop = !!(S.ag && S.ag[gk]), gl = evLogo({ t: ty, name: ty === 'pc' ? 'Players Championship' : ty === 'et' ? 'European Tour' : ty === 'pl' ? 'Premier League' : ty === 'co' ? 'Checkout Tour' : 'Champions League' }), gn = ks.filter(j => EVENTS[j] && EVENTS[j].t === ty), gw = gn.filter(j => myRes(A[j], ty, j) === 'aw').length;
-            grp[ty] = !gop ? '<button class="chip glogo" data-a="agTog" data-k="' + gk + '" title="' + GN[ty] + ' – aufklappen"><span class="evi">' + gl + '</span><small>' + gn.length + (gw ? ' · <b>' + gw + '×</b>' : '') + '</small><i>▸</i></button>' : ('<span class="chip grp gopen"><button class="glx" data-a="agTog" data-k="' + gk + '" title="Zuklappen"><span class="evi">' + gl + '</span><i>▾</i></button><strong>' + GN[ty] + '</strong>' + ks.filter(j => EVENTS[j] && EVENTS[j].t === ty).map(j => '<button class="' + myRes(A[j], ty, j) + '" data-a="cArch" data-s="' + ds + '" data-i="' + j + '" aria-label="' + esc(EVENTS[j].name) + '">' + (EVENTS[j].n || (EVENTS[j].name.match(/(\d+)\s*$/) || [0, '?'])[1]) + '</button>').join('<i>/</i>') + '</span>'); return; }
+            grp[ty] = !gop ? '<button class="chip glogo" data-a="agTog" data-k="' + gk + '" title="' + GN[ty] + ' – aufklappen"><span class="evi">' + gl + '</span><small>' + gn.length + (gw ? ' · <b>' + gw + '×</b>' : '') + '</small><i>▸</i></button>' : ('<span class="chip grp gopen"><button class="glx" data-a="agTog" data-k="' + gk + '" title="Zuklappen"><span class="evi">' + gl + '</span><i>▾</i></button><strong>' + GN[ty] + '</strong>' + ks.filter(j => EVENTS[j] && EVENTS[j].t === ty).map(j => '<button class="' + myRes(A[j], ty, j) + '" data-a="cArch" data-s="' + ds + '" data-i="' + j + '" aria-label="' + esc(EVENTS[j].name) + '">' + (EVENTS[j].n || (EVENTS[j].name.match(/(\d+)\s*$/) || [0, '?'])[1]) + '</button>').join('<i>/</i>') + (cur && (ty === 'pl' || ty === 'cl') ? '<button class="gtab" data-a="' + (ty === 'pl' ? 'plTab' : 'clTab') + '">📋 Tabelle</button>' : '') + '</span>'); return; }
           const w = a.p[a.c]; const mr = a.w ? (nqOf(a, i) ? 'anq' : '') : myRes(a, '', i), mc = e && e.t === 'plf' && mr !== 'af' && mr !== 'aw' && mr !== 'anq' ? '' : mr; out.push('<button class="chip ' + mc + '" data-a="cArch" data-s="' + ds + '" data-i="' + i + '" title="' + esc(e ? e.name : a.n) + '">' + (e ? '<span class="evi">' + evLogo(e) + '</span>' : esc(a.n)) + (e && e.t === 'clp' ? '<small> · Playoffs</small>' : '<small> · ' + esc(w < 0 ? c.pname : by['pro:' + w] || '?') + '</small>') + '</button>'); });
         ['cl', 'pl', 'co', 'et', 'pc'].forEach(ty => { if (grp[ty]) out.unshift(grp[ty]); }); /* feste Reihenfolge: PC, ET, Premier League, dann die Majors */
         const open = S.ao && S.ao[sn] !== undefined ? S.ao[sn] : cur;
@@ -6069,6 +6127,7 @@ const L = (function () {
     if (m.t === 'cltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vCLTab() + '</div></div>';
     if (m.t === 'lgavg') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vLgAvg(m.lg) + '</div></div>';
     if (m.t === 'lgm') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vLgM(m.lg, m.id) + '</div></div>';
+    if (m.t === 'plani') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + plAnimHtml(curCar()) + '</div></div>';
     if (m.t === 'pltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPLTab() + '</div></div>';
     if (m.t === 'cprize') return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true">' + vCPrize(m.i) + '</div></div>';
     if (m.t === 'fixres') { const c = curCar(), t = c && c.tour, M = t && t.rounds[m.r] && t.rounds[m.r][m.m]; if (!M) return '';
@@ -6355,7 +6414,9 @@ const L = (function () {
     liveTog(d) { S.liveOff = +d.n ? 0 : 1; render(); },
     rkSort(d) { const k = d.k; if (!k) { S.rks = ''; render(); return; } S.rks = S.rks === k + 'p' ? k + 'n' : S.rks === k + 'n' ? '' : k + 'p'; render(); },
     sideSt(d) { const c = curCar(), n = +d.n; if (!c || !c.tour) return; if (n === c.tour.stf) S.tv = 'career'; else { const i = (c.sideA || []).findIndex(x => x.s === n); if (i < 0) return; S.tv = 'side'; S.sideI = i; } render(); },
-    plTab() { S.modal = { t: 'pltab' }; render(); },
+    plTab() { clearTimeout(PLA.tm); S.modal = { t: 'pltab' }; render(); },
+    plAnim() { S.modal = { t: 'plani' }; PLA.k = 0; PLA.D = null; render(); setTimeout(() => { plAnimStep(0, true); const rg = document.getElementById('plaR'); if (rg) rg.oninput = () => { clearTimeout(PLA.tm); plAnimStep(+rg.value); }; }, 30); },
+    plAnimGo() { plAnimPlay(); },
     lgAvg(d) { S.modal = { t: 'lgavg', lg: d.lg }; render(); },
     lgM(d) { S.modal = { t: 'lgm', lg: d.lg, id: d.id }; render(); },
     clTab() { S.modal = { t: 'cltab' }; render(); },
