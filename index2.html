@@ -3925,7 +3925,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v193</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v194</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4010,7 +4010,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v193) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v194) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4158,7 +4158,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '193' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '194' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4705,9 +4705,8 @@ const L = (function () {
   function simCarG() { if (S.simCar === undefined) { const d = lsGet('sim'); S.simCar = d ? migCareer(d) : null; } return S.simCar; } /* nur auf diesem Gerät gespeichert */
   function simSave() { lsSet('sim', S.simCar || null); }
   function simNew() {
-    const sl = S.data.cslot, old = S.data.careers[sl], pid = (S.data.players[0] || {}).id || 'sim';
-    try { newCareer(pid, 'hard', 'mid', ''); } catch (e) { S.data.careers[sl] = old; return null; }
-    const nc = S.data.careers[sl]; S.data.careers[sl] = old;
+    const pid = (S.data.players[0] || {}).id || 'sim'; let nc = null;
+    try { nc = newCareer(pid, 'hard', 'mid', '', 1); } catch (e) { return null; } if (!nc) return null; /* nie in einen Karriere-Slot schreiben */
     if (!nc.pros.some(p => p.id === 'pro:127')) { const R2 = DIFF.hard[1]; nc.pros.push({ id: 'pro:127', name: 'Adrian Lewis', sk: r1(R2[0] + (R2[1] - R2[0]) * 0.3), cs: 1, m: [EVENTS.map(() => 0), EVENTS.map(() => 0)] }); } /* 128 Tour-Card-Profis ohne dich */
     nc.sim = 1; nc.pname = 'Simulation'; nc.me.name = 'Zuschauer'; nc.me.cs = 99;
     S.simCar = nc; simSave(); return nc;
@@ -4901,7 +4900,7 @@ const L = (function () {
     if (!c.tw) { c.tw = twBuild(c); c.twv = 2; } else twWM(c); Object.keys(c.tw).forEach(k => { const a = c.tw[k]; a[3] = a[4] = a[5] = 0; });
     c.season++; c.idx = 0; c.results = []; try { (c.rkS || (c.rkS = {}))[c.season] = rkEnc(c, rankBy(c, oom)); const ks = Object.keys(c.rkS).map(Number).sort((a, b) => a - b); while (ks.length > 3) delete c.rkS[ks.shift()]; } catch (e) {}
   }
-  function newCareer(pid, diff, len, nat) {
+  function newCareer(pid, diff, len, nat, ret) {
     const R = DIFF[diff][1], p = S.data.players.find(x => x.id === pid), W = EVENTS.map(e => (e.wma || e.uko || e.et5 || e.sm || e.cot ? 0 : { pc: 1, et: 2, mj: 4, wm: 12, gs: 4, wc: 0, pl: 0, plf: 0 }[e.t] || 0)), sw = sum(W);
     const F = realFactor(), split = M => W.map(w => Math.round(M * F / 2 * w / sw / 250) * 250);
     const pros = ROSTER.map((r, i) => {
@@ -4911,6 +4910,7 @@ const L = (function () {
     if (S.inDuo) pros.push({ id: 'pro:127', name: 'Mitspieler', sk: r1(R[0] + (R[1] - R[0]) * 0.25), cs: 1, m: zeros(), ph: 1 }); /* Platz für den zweiten Spieler, bis zum Beitritt ein Bot */
     const nc = { cid: uid(), skN: 1, beB: 1, injInit: 1, injFix2: 1, injFix3: 1, v: 8, cal28: 1, cal29: 1, cal30: 1, cal31: 1, cal32: 1, cal33: 1, cal34: 1, cal35: 1, plr6: 1, b50: 1, capFix: 1, pmFix: 1, wm128: 1, dr: R.slice(), pid, pname: p.name, diff, len, season: 1, idx: 0, titles: 0, majors: 0, results: [], hist: [], tour: null, side: [], pros, me: { id: pid, name: p.name, me: true, sk: 0, cs: 1, m: zeros(), c: nat || '' } };
     try { nc.rkS = { 1: rkEnc(nc, rankBy(nc, oom)) }; } catch (e) {}
+    if (ret) return nc;
     if (S.inDuo) { if (!ME_UID || S.guest) return; nc.duo = { a: { uid: ME_UID }, b: null }; nc.rev = 0; S.duo = nc; S.duoBase = -1; S.duoLast = ''; saveDuo(); return; }
     S.data.careers[S.data.cslot] = nc;
     saveData();
@@ -4980,7 +4980,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v193</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v194</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5877,6 +5877,7 @@ const L = (function () {
     if (S.bk || S.bkL) return; S.bkL = 1; const L = [];
     try { (lsGet('trash') || []).forEach(x => { if (x && x.career) L.push({ src: 'Papierkorb', ts: x.ts, c: x.career }); }); } catch (e) {}
     try { const x = lsGet('career.pre'); if (x && x.pid) L.push({ src: 'Lokale Sicherung', ts: 0, c: x }); } catch (e) {}
+    try { const pv = lsGet('data.prev'); ((pv && pv.careers) || []).forEach(c => { if (c && !c.sim && c.pid) L.unshift({ src: 'Vorheriger Stand dieses Geräts', ts: 0, c }); }); } catch (e) {}
     const fin = () => { S.bkL = 0; const seen = {}; S.bk = L.filter(x => { const k = (x.c.cid || '') + ':' + x.c.season + ':' + x.c.idx; if (seen[k]) return false; seen[k] = 1; return true; }); if (!S.g && S.view === 'career' && S.cv === 'slots') render(); };
     if (!db) { fin(); return; }
     Promise.all(['backup/deleted', 'backup/pre-replay'].map(p => db.doc(DBP + p).get().then(s => s.exists ? s.data() : null).catch(() => null))).then(([a, b]) => {
