@@ -1941,7 +1941,7 @@ const L = (function () {
   }
   function migCareer(c) {
     if (!c || [2, 3, 4, 5, 6, 7, 8].indexOf(c.v) < 0) return null;
-    if (c.v === 8) { cal28(padM(c)); boostGP(c); return c; }
+    if (c.v === 8) { cal28(padM(c)); boostGP(c); if (!c.skN) { c.skN = 1; try { skNorm(c, 1, 1); } catch (e) {} } try { boostBE(c); } catch (e) {} return c; }
     if (c.v === 7) return toPC64(c);
     if (c.v === 6) return toPC64(reCal(c, V6MAP, 7));
     if (c.v === 5) return toPC64(toCal19(c));
@@ -3924,7 +3924,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v190</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v192</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4009,7 +4009,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v190) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v192) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4157,7 +4157,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '190' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '192' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4490,8 +4490,8 @@ const L = (function () {
   }
   function formWith(c, fn) { /* beim Auslosen spielen die Profis mit ihrer aktuellen Form */
     const P = (c && c.pros || []).filter(p => !p.hu && !p.ph && p.fm), old = P.map(p => p.sk);
-    P.forEach(p => { p.sk = fmR(p.sk + p.fm); });
-    try { return fn(); } finally { P.forEach((p, i) => { p.sk = old[i]; }); }
+    P.forEach(p => { p.sk = fmR(p.sk + p.fm); }); const tmp = P.map(p => p.sk);
+    try { return fn(); } finally { P.forEach((p, i) => { p.sk = p.sk === tmp[i] ? old[i] : r1(old[i] + p.sk - tmp[i]); }); }
   }
 
   /* ---------- Rivalitäten ---------- */
@@ -4872,6 +4872,16 @@ const L = (function () {
     c.tour = null; c.side = []; c.idx++; if (cqHook(c, idx)) return; adoptNext(c);
     if (c.idx >= NSLOT && c.len !== 'pre') endSeason(c);
   }
+  var BOOSTN = { 'Mike De Decker': 7, 'Dimitri Van den Bergh': 9 };
+  function skCurve(c, i) { const R2 = (DIFF[c.diff] || DIFF.mid)[1], n = Math.max(2, c.pros.filter(p => !p.ph).length); return R2[1] - (R2[1] - R2[0]) * Math.pow(Math.min(1, i / (n - 1)), 0.8); }
+  function boostBE(c) { /* einmalig: Belgier hochstufen, auch in laufenden Turnieren */
+    if (!c || c.beB || !c.pros) return; c.beB = 1;
+    c.pros.forEach(p => { if (BOOSTN[p.name] === undefined || p.hu) return; p.sk = r1(Math.max(p.sk, skCurve(c, BOOSTN[p.name]))); [c.tour, c.next && c.next.tour].forEach(t => { if (t && t.players) t.players.forEach(q => { if (q.id === p.id && q.bot) q.bot = p.sk; }); }); });
+  }
+  function skNorm(c, w, jit) { /* Stärken nach Rang auf die Start-Verteilung ziehen; Reihenfolge bleibt, Spitze bleibt dünn */
+    const R2 = (DIFF[c.diff] || DIFF.mid)[1], P = c.pros.filter(p => !p.ph).sort((a, b) => b.sk - a.sk), n = P.length; if (n < 2) return;
+    P.forEach((p, i) => { const t = R2[1] - (R2[1] - R2[0]) * Math.pow(i / (n - 1), 0.8); p.sk = r1(Math.max(R2[0] - 3, Math.min(R2[1], w * t + (1 - w) * p.sk + (jit ? Math.random() * 2 - 1 : 0)))); if (BOOSTN[p.name] !== undefined && !p.hu) p.sk = r1(Math.max(p.sk, skCurve(c, 16))); });
+  }
   function endSeason(c) {
     const R = rankBy(c, oom), rk = R.findIndex(x => x.p.me) + 1, R2 = DIFF[c.diff][1], used = {};
     c.pros.forEach(p => { used[p.name] = 1; });
@@ -4885,6 +4895,7 @@ const L = (function () {
       if (!x.p.me) x.p.sk = r1(Math.max(R2[0], Math.min(R2[1], x.p.sk + Math.random() * 6 - 3)));
     });
     c.pros.forEach(p => { p.sk = r1(Math.max(R2[0] - 3, Math.min(R2[1], p.sk + Math.random() * 4 - 2))); });
+    try { skNorm(c, 0.5); } catch (e) {}
     if (c.arch && Object.keys(c.arch).length) { (c.archOld || (c.archOld = {}))[c.season] = c.arch; } c.arch = {}; trimArch(c);
     if (!c.tw) { c.tw = twBuild(c); c.twv = 2; } else twWM(c); Object.keys(c.tw).forEach(k => { const a = c.tw[k]; a[3] = a[4] = a[5] = 0; });
     c.season++; c.idx = 0; c.results = []; try { (c.rkS || (c.rkS = {}))[c.season] = rkEnc(c, rankBy(c, oom)); const ks = Object.keys(c.rkS).map(Number).sort((a, b) => a - b); while (ks.length > 3) delete c.rkS[ks.shift()]; } catch (e) {}
@@ -4893,11 +4904,11 @@ const L = (function () {
     const R = DIFF[diff][1], p = S.data.players.find(x => x.id === pid), W = EVENTS.map(e => (e.wma || e.uko || e.et5 || e.sm || e.cot ? 0 : { pc: 1, et: 2, mj: 4, wm: 12, gs: 4, wc: 0, pl: 0, plf: 0 }[e.t] || 0)), sw = sum(W);
     const F = realFactor(), split = M => W.map(w => Math.round(M * F / 2 * w / sw / 250) * 250);
     const pros = ROSTER.map((r, i) => {
-      const u = r[2] > 0 ? i / 126 : 0.45 + Math.random() * 0.5;
+      const u = BOOSTN[r[0]] !== undefined ? BOOSTN[r[0]] / 126 : r[2] > 0 ? i / 126 : 0.45 + Math.random() * 0.5;
       return { id: 'pro:' + i, name: r[0], sk: r1(Math.max(R[0], Math.min(R[1], R[1] - (R[1] - R[0]) * Math.pow(u, 0.8) + (i < 3 ? 0 : Math.random() * 4 - 2)))), cs: r[2] > 0 ? 0 : 1, m: [split(r[2]), split(r[2])] };
     });
     if (S.inDuo) pros.push({ id: 'pro:127', name: 'Mitspieler', sk: r1(R[0] + (R[1] - R[0]) * 0.25), cs: 1, m: zeros(), ph: 1 }); /* Platz für den zweiten Spieler, bis zum Beitritt ein Bot */
-    const nc = { cid: uid(), injInit: 1, injFix2: 1, injFix3: 1, v: 8, cal28: 1, cal29: 1, cal30: 1, cal31: 1, cal32: 1, cal33: 1, cal34: 1, cal35: 1, plr6: 1, b50: 1, capFix: 1, pmFix: 1, wm128: 1, dr: R.slice(), pid, pname: p.name, diff, len, season: 1, idx: 0, titles: 0, majors: 0, results: [], hist: [], tour: null, side: [], pros, me: { id: pid, name: p.name, me: true, sk: 0, cs: 1, m: zeros(), c: nat || '' } };
+    const nc = { cid: uid(), skN: 1, beB: 1, injInit: 1, injFix2: 1, injFix3: 1, v: 8, cal28: 1, cal29: 1, cal30: 1, cal31: 1, cal32: 1, cal33: 1, cal34: 1, cal35: 1, plr6: 1, b50: 1, capFix: 1, pmFix: 1, wm128: 1, dr: R.slice(), pid, pname: p.name, diff, len, season: 1, idx: 0, titles: 0, majors: 0, results: [], hist: [], tour: null, side: [], pros, me: { id: pid, name: p.name, me: true, sk: 0, cs: 1, m: zeros(), c: nat || '' } };
     try { nc.rkS = { 1: rkEnc(nc, rankBy(nc, oom)) }; } catch (e) {}
     if (S.inDuo) { if (!ME_UID || S.guest) return; nc.duo = { a: { uid: ME_UID }, b: null }; nc.rev = 0; S.duo = nc; S.duoBase = -1; S.duoLast = ''; saveDuo(); return; }
     S.data.careers[S.data.cslot] = nc;
@@ -4968,7 +4979,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v190</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v192</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
