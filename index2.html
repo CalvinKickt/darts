@@ -3936,7 +3936,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v204</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v205</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4021,7 +4021,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v204) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v205) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4169,7 +4169,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '204' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '205' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4952,6 +4952,50 @@ const L = (function () {
     return h + '</div><div class="row c"><button class="btn pri" data-a="mNo">Weiter</button></div>';
   }
 
+  /* ---------- Autodarts (Kamera-Ring): Würfe vom lokalen Board Manager übernehmen ---------- */
+  const AD = { url: (() => { try { return localStorage.getItem('darts.adUrl') || 'http://localhost:3180'; } catch (e) { return 'http://localhost:3180'; } })(), n: -1, st: '', err: '', ok: 0, busy: 0, ws: null, wsTried: 0, last: '' };
+  function adOn() { const g = S.g; return !!(g && !g.over && S.view === 'game' && curInput() === 'ad'); }
+  function adTurn() { return adOn() && !botTurn() && !(typeof remoteTurn === 'function' && remoteTurn()); }
+  const adLbl = (n, m) => (n === 0 ? 'Miss' : n === 25 ? (m === 2 ? 'Bull' : '25') : (m === 3 ? 'T' : m === 2 ? 'D' : '') + n);
+  function adText() {
+    if (AD.err) return '⚠️ Keine Verbindung zu Autodarts (' + AD.url + ') – ' + AD.err;
+    if (!AD.ok) return '🎯 Verbinde mit Autodarts …';
+    const st = { throw: 'Wirf!', takeout: 'Darts ziehen …', 'takeout in progress': 'Darts werden gezogen …' }[String(AD.st || '').toLowerCase()] || AD.st || '';
+    return '🎯 Autodarts verbunden · ' + (adTurn() ? st : 'Gegner wirft') + (AD.last ? ' · zuletzt ' + AD.last : '');
+  }
+  function adBar() { return '<div class="cambar adbar"><span id="adbs">' + esc(adText()) + '</span><button class="btn sm" data-a="adUrl">⚙️ Adresse</button></div>'; }
+  function adShow() { const e = document.getElementById('adbs'); if (e) e.textContent = adText(); }
+  function adHandle(s) {
+    if (!s || !Array.isArray(s.throws)) return;
+    AD.ok = 1; AD.err = ''; AD.st = s.status || '';
+    const T = s.throws, L = T.length;
+    if (AD.n < 0) { AD.n = L; adShow(); return; } /* was beim Einschalten schon steckt, zählt nicht */
+    if (L < AD.n) AD.n = 0; /* Darts gezogen */
+    for (let i = AD.n; i < L; i++) {
+      const d = T[i] || {}, n = !d.points || !d.segmentNumber ? 0 : d.segmentNumber, m = n === 0 ? 1 : d.multiplier || 1;
+      if (adTurn()) { AD.last = adLbl(n, m); try { dart(n, m); } catch (e) {} }
+    }
+    AD.n = L; adShow();
+  }
+  function adWs() { /* Ersatzweg, falls der Browser die Abfrage blockiert */
+    if (AD.ws || AD.wsTried) return; AD.wsTried = 1;
+    try {
+      const ws = new WebSocket(AD.url.replace(/^http/, 'ws').replace(/\/$/, '') + '/api/events'); AD.ws = ws;
+      ws.onmessage = ev => { try { const o = JSON.parse(ev.data); adHandle(o.data && o.data.throws ? o.data : o); } catch (e) {} };
+      ws.onclose = () => { AD.ws = null; }; ws.onerror = () => {};
+    } catch (e) { AD.ws = null; }
+  }
+  function adReset() { AD.n = -1; AD.err = ''; AD.ok = 0; AD.wsTried = 0; AD.last = ''; try { AD.ws && AD.ws.close(); } catch (e) {} AD.ws = null; }
+  setInterval(() => {
+    if (!adOn()) { if (AD.n !== -1 || AD.ws) adReset(); return; }
+    if (AD.busy || (AD.ws && AD.ws.readyState === 1)) return; AD.busy = 1;
+    const ac = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 2500);
+    fetch(AD.url.replace(/\/$/, '') + '/api/state', { cache: 'no-store', signal: ac ? ac.signal : undefined })
+      .then(r => r.json()).then(s => { adHandle(s); })
+      .catch(e => { AD.err = (e && e.name === 'AbortError') ? 'keine Antwort' : 'Browser blockiert die Verbindung oder Autodarts Desktop läuft nicht'; adWs(); adShow(); })
+      .finally(() => { clearTimeout(to); AD.busy = 0; });
+  }, 300);
+
   function startEvent(c) { const evF = EVENTS[c.idx]; let im = {};
     try { injRoll(c); im = injMap(c); } catch (e) {}
     window.__injNow = Object.keys(im).length ? im : null; window.__injP = 0.011;
@@ -5111,8 +5155,8 @@ const L = (function () {
   }
   function inputModes() {
     const m = S.g.mode;
-    if (m === 'x01') return ['pad', 'board', 'sum'].concat(navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? ['cam'] : [], ['camr']);
-    if (m === 'cricket' || m === 'tr-score' || m === 'tr-co') return ['pad', 'board'];
+    if (m === 'x01') return ['pad', 'board', 'sum'].concat(navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? ['cam'] : [], ['camr', 'ad']);
+    if (m === 'cricket' || m === 'tr-score' || m === 'tr-co') return ['pad', 'board', 'ad'];
     return ['pad'];
   }
   function curInput() { const o = inputModes(); return o.indexOf(S.inp) >= 0 ? S.inp : 'pad'; }
@@ -5174,7 +5218,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v204</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v205</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5554,13 +5598,13 @@ const L = (function () {
     } catch (e) { return ''; }
   }
   function vGame() {
-    const g = S.g, m = g.mode, ims = inputModes(), nm = { pad: 'Tasten', board: 'Scheibe', sum: 'Summe', cam: '📷 Kamera', camr: '📱 Handy-Kamera' };
+    const g = S.g, m = g.mode, ims = inputModes(), nm = { pad: 'Tasten', board: 'Scheibe', sum: 'Summe', cam: '📷 Kamera', camr: '📱 Handy-Kamera', ad: '🎯 Autodarts' };
     let b;
     if (m === 'x01') b = sbOn(g) ? boardSB(g) : g.tour && g.tour.major && g.ps.length === 2 ? boardTV(g) : boardX01(g); else if (m === 'cricket') b = boardCricket(g); else if (m === 'atc') b = boardAtc(g); else b = boardTr(g);
     return '<div class="game ' + (curInput() === 'board' ? 'wb' : '') + (g.over ? ' gover' : '') + (plCtx(g) ? ' gpl' : '') + '"><header class="top"><button class="ic" data-a="menu" aria-label="Menü">☰</button><h1 class="sm' + (g.tour ? ' gtt' : '') + '">' + gTourHead(g) + '<span class="gcf">' + esc(cfgLabel(g.cfg)) + (!isTr(m) && !sbOn(g) && (g.legNo > 1 || (g.cfg.sets || 1) > 1) ? ' <span class="mut">· ' + ((g.cfg.sets || 1) > 1 ? 'Satz ' + (g.ps.reduce((s, p) => s + (p.sets || 0), 0) + 1) + ' · Leg ' + (g.ps.reduce((s, p) => s + (p.legs || 0), 0) + 1) : 'Leg ' + g.legNo) + '</span>' : '') + '</span></h1>' +
       (ims.length > 1 && !g.over ? '<div class="inpw"><button class="btn sm" data-a="inp"><span class="inl">Eingabe: </span>' + nm[curInput()] + ' ▾</button>' + (S.inpMenu ? '<div class="inpm">' + ims.map(k => '<button class="' + (k === curInput() ? 'on' : '') + '" data-a="inpSet" data-k="' + k + '">' + nm[k] + '</button>').join('') + '</div>' : '') + '</div>' : '') + '</header>' +
       '<div class="sb">' + b + plPanel(g) + ticker(g, 'tmain') + (['x01', 'cricket', 'tr-score', 'tr-co'].indexOf(m) >= 0 && curInput() !== 'board' ? '<div class="stage">' + liveBoard(g) + '</div>' : '') + '</div>' +
-      (g.over ? resultBox(g).replace(/^<div class="result">/, x => x + ticker(g, 'tside')) : pad(g).replace(/^<div class="pad[^"]*">/, x => x + ticker(g, 'tside') + (camIn() ? camBar() : '') + '<div class="padh"><b>' + esc(thr(g.ps[g.cur])) + '</b><span>' + (m === 'tr-bob' ? 'Treffer mit 3 Darts' : curInput() === 'sum' ? (S.sumErr ? '<em class="serr">' + esc(S.sumErr) + '</em>' : 'Aufnahme eingeben') : 'Dart ' + (g.turn.length + 1) + ' von 3') + '</span></div>')) + '</div>';
+      (g.over ? resultBox(g).replace(/^<div class="result">/, x => x + ticker(g, 'tside')) : pad(g).replace(/^<div class="pad[^"]*">/, x => x + ticker(g, 'tside') + (camIn() ? camBar() : '') + (curInput() === 'ad' ? adBar() : '') + '<div class="padh"><b>' + esc(thr(g.ps[g.cur])) + '</b><span>' + (m === 'tr-bob' ? 'Treffer mit 3 Darts' : curInput() === 'sum' ? (S.sumErr ? '<em class="serr">' + esc(S.sumErr) + '</em>' : 'Aufnahme eingeben') : 'Dart ' + (g.turn.length + 1) + ' von 3') + '</span></div>')) + '</div>';
   }
 
   /* --- Statistik, Spieler, Einstellungen --- */
@@ -6663,6 +6707,7 @@ const L = (function () {
     mod(d) { S.mod = S.mod === +d.m ? 1 : +d.m; render(); },
     bob(d) { if (S.g.over || botTurn()) return; snap(); after(L.bobHits(S.g, +d.n)); },
     undo() { if (S.mod && S.mod !== 1 && S.g && !S.g.over) { S.mod = 1; render(); return; } undo(); },
+    adUrl() { const v = window.prompt('Adresse von Autodarts Desktop (Board Manager)', AD.url); if (v === null) return; AD.url = (v.trim() || 'http://localhost:3180').replace(/\/$/, ''); if (!/^https?:\/\//.test(AD.url)) AD.url = 'http://' + AD.url; try { localStorage.setItem('darts.adUrl', AD.url); } catch (e) {} adReset(); render(); },
     inpSet(d) { if (S.modal && S.modal.t === 'camhelp') S.modal = null; S.inp = d.k; S.inpMenu = false; S.sum = ''; S.sumErr = ''; S.mod = 1; render(); },
     inp() { S.inpMenu = !S.inpMenu; render(); return; const o = inputModes(); S.inp = o[(o.indexOf(curInput()) + 1) % o.length]; S.sum = ''; S.mod = 1; render(); },
     sumD(d) { S.sumErr = ''; const v = parseInt(S.sum + d.n, 10); if (S.sum.length < 3 && v <= 180) S.sum = String(v); else S.sumErr = 'Höchstens 180'; render(); },
