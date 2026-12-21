@@ -1861,9 +1861,9 @@ const L = (function () {
     { t: 'mj', name: 'Checkout Championship', q: 'coc', cot: 1, lg: { pre: [1, 1, 1, 1, 1], short: [3, 4, 4, 5, 6], mid: [4, 5, 6, 7, 8], real: [6, 7, 8, 9, 11] }, prize: [5000, 7500, 12500, 20000, 35000, 75000] },
     { t: 'mj', name: 'Champions League – Endrunde', q: 'clf', cl: 1, lg: { pre: [1, 1, 1, 1, 1], short: [6, 7, 8, 9, 11], mid: [6, 7, 8, 9, 11], real: [6, 7, 8, 9, 11] }, prize: [20000, 40000, 75000, 125000, 250000, 500000] },
     { t: 'wm', name: 'Weltmeisterschaft', q: 'wm', prize: [10000, 15000, 25000, 35000, 60000, 100000, 200000, 400000, 1000000] },
-    { t: 'qs', qs: 1, n: 1, name: 'Q-School – Tag 1', q: 'qs', lg: { pre: [1, 1, 1, 1, 1, 1], short: [2, 2, 2, 2, 3, 3], mid: [3, 3, 3, 3, 4, 5], real: [6, 6, 6, 6, 7, 8] }, prize: [0, 0, 0, 0, 0, 0, 0] },
-    { t: 'qs', qs: 1, n: 2, name: 'Q-School – Tag 2', q: 'qs', lg: { pre: [1, 1, 1, 1, 1, 1], short: [2, 2, 2, 2, 3, 3], mid: [3, 3, 3, 3, 4, 5], real: [6, 6, 6, 6, 7, 8] }, prize: [0, 0, 0, 0, 0, 0, 0] },
-    { t: 'qs', qs: 1, n: 3, name: 'Q-School – Tag 3', q: 'qs', lg: { pre: [1, 1, 1, 1, 1, 1], short: [2, 2, 2, 2, 3, 3], mid: [3, 3, 3, 3, 4, 5], real: [6, 6, 6, 6, 7, 8] }, prize: [0, 0, 0, 0, 0, 0, 0] }];
+    { t: 'qs', qs: 1, n: 1, name: 'Q-School – Tag 1', q: 'qs', lg: { pre: [1, 1, 1, 1, 1, 1, 1], short: [2, 2, 2, 2, 2, 3, 3], mid: [3, 3, 3, 3, 3, 4, 5], real: [5, 5, 6, 6, 6, 7, 8] }, prize: [0, 0, 0, 0, 0, 0, 0, 0] },
+    { t: 'qs', qs: 1, n: 2, name: 'Q-School – Tag 2', q: 'qs', lg: { pre: [1, 1, 1, 1, 1, 1, 1], short: [2, 2, 2, 2, 2, 3, 3], mid: [3, 3, 3, 3, 3, 4, 5], real: [5, 5, 6, 6, 6, 7, 8] }, prize: [0, 0, 0, 0, 0, 0, 0, 0] },
+    { t: 'qs', qs: 1, n: 3, name: 'Q-School – Tag 3', q: 'qs', lg: { pre: [1, 1, 1, 1, 1, 1, 1], short: [2, 2, 2, 2, 2, 3, 3], mid: [3, 3, 3, 3, 3, 4, 5], real: [5, 5, 6, 6, 6, 7, 8] }, prize: [0, 0, 0, 0, 0, 0, 0, 0] }];
   /* Was eine Saison im Spiel insgesamt ausschüttet, um die echten Preisgelder darauf umzurechnen */
   function seasonPay() {
     const cnt = { 32: [16, 8, 4, 2, 1, 1], 64: [32, 16, 8, 4, 2, 1, 1], 128: [32, 32, 32, 16, 8, 4, 2, 1, 1], 48: [16, 16, 8, 4, 2, 1, 1] }, tot = (pr, n) => pr.reduce((s, v, i) => s + v * cnt[n][i], 0);
@@ -2561,7 +2561,7 @@ const L = (function () {
   /* ---------- Karriere (PDC-System, vereinfacht) ---------- */
   const zeros = () => [EVENTS.map(() => 0), EVENTS.map(() => 0)];
   const par = c => ((c.season % 2) + 2) % 2;
-  const allP = c => (c.sim ? c.pros.slice() : c.pros.concat([c.me]));
+  const allP = c => { const P = c.pros.filter(p => !p.off); return c.sim || c.noCard === c.season ? P : P.concat([c.me]); };
   const oom = p => sum(p.m[0]) + sum(p.m[1]);
   const upTo = c => cqBase(c) + (S.liveCalc && !(c.cq && c.cq.on) ? 1 : 0); /* während der Live-Anzeige zählt das laufende Turnier mit */
   function protour(c, p) { const k = par(c), u = upTo(c); let s = 0; EVENTS.forEach((e, i) => { if (e.t === 'pc' || e.t === 'et') s += i < u ? p.m[k][i] : p.m[1 - k][i]; }); return s; }
@@ -2741,7 +2741,7 @@ const L = (function () {
     return q;
   }
   function qualify0(c, ev) {
-    if (ev.q === 'qs') { let M = {}; try { M = injMap(c) || {}; } catch (e) {} const O = rankBy(c, oom).map(x => x.p).filter(p => !p.me && !p.hu && !M[p.id]); return { field: qsElig(c) ? [c.me].concat(O.slice(Math.max(0, O.length - 63))) : O.slice(Math.max(0, O.length - 64)), lists: [] }; }
+    if (ev.q === 'qs') return { field: c.idx >= QS0 && EVENTS[c.idx] === ev ? qsField(c) : [], lists: [] };
     if (isPL(ev)) {
       const P = plGet(c, false), T = plTable(c, P), mi = T.findIndex(x => x.p === c.me), fin = ev.t === 'plf';
       const O = rankBy(c, oom).map(x => x.p), rest = O.filter(p => P.ids.indexOf(p.id) < 0);
@@ -3935,7 +3935,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v200</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v202</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4020,7 +4020,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v200) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v202) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4168,7 +4168,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '200' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '202' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4815,27 +4815,91 @@ const L = (function () {
 
   /* ---------- Q-School: wer die Tour Card verliert (oder keine hat), spielt am Saisonende um eine neue ---------- */
   function qsState(c) { if (!c.qs || c.qs.se !== c.season) c.qs = { se: c.season, pts: {}, tb: {}, w: [], won: 0, done: 0 }; return c.qs; }
+  function qsLive(c) { return !!(c && !c.sim && !c.duo && c.len !== 'pre' && QS0 >= 0); }
+  function qsLosers(c) { /* wer nach dieser Saison seine Tour Card verliert */
+    const R = rankBy(c, oom), L = R.filter((x, i) => i >= 64 && c.season - x.p.cs >= 1 && !x.p.hu && !x.p.ph).map(x => x.p);
+    if (c.noCard === c.season && L.indexOf(c.me) < 0) L.push(c.me); return L;
+  }
   function qsElig(c) {
-    if (!c || c.sim || c.duo || !c.me || c.len === 'pre' || QS0 < 0) return false;
-    if (c.qs && c.qs.se === c.season && (c.qs.won || c.qs.done)) return false;
+    if (!qsLive(c) || !c.me) return false;
+    const Q = c.qs && c.qs.se === c.season ? c.qs : null;
+    if (Q && (Q.won || Q.done)) return false;
+    if (Q && Q.los) return Q.los.indexOf(c.me.id) >= 0;
     if (c.noCard === c.season) return true;
     if (c.season - c.me.cs < 1) return false;
     try { const R = rankBy(c, oom), rk = R.findIndex(x => x.p.me) + 1; return rk > 64; } catch (e) { return false; }
   }
   function ncNow(c) { return !!(c && !c.sim && c.noCard === c.season && c.idx < QS0); }
+  const QSNM = {
+    en: [['Jack', 'Harry', 'Charlie', 'Oliver', 'George', 'Alfie', 'Freddie', 'Archie', 'Theo', 'Lewis', 'Kieran', 'Ryan', 'Josh', 'Callum', 'Liam', 'Ethan', 'Mason', 'Tyler'], ['Turner', 'Walsh', 'Hughes', 'Parker', 'Bennett', 'Fletcher', 'Marsh', 'Riley', 'Holt', 'Barker', 'Sutton', 'Dixon', 'Wilde', 'Spencer', 'Ashworth', 'Pearce', 'Hammond', 'Bradshaw']],
+    nl: [['Jesse', 'Bram', 'Stijn', 'Luuk', 'Thijs', 'Daan', 'Sem', 'Ruben', 'Niels', 'Jorn', 'Milan', 'Tygo'], ['de Jong', 'Bakker', 'Visser', 'Smit', 'Meijer', 'van Dijk', 'Mulder', 'de Wit', 'Bos', 'Kok', 'Hendriks', 'van Leeuwen']],
+    de: [['Lukas', 'Leon', 'Finn', 'Jonas', 'Niklas', 'Moritz', 'Tim', 'Jannik', 'Paul', 'Felix'], ['Becker', 'Hoffmann', 'Schulz', 'Wagner', 'Krüger', 'Hartmann', 'Lange', 'Brandt', 'Vogel', 'Kaiser']],
+    be: [['Wout', 'Senne', 'Jarne', 'Arne', 'Lowie', 'Robbe', 'Kobe', 'Thibo', 'Nand', 'Mathis'], ['Peeters', 'Janssens', 'Maes', 'Claes', 'Wouters', 'Goossens', 'De Smet', 'Verhoeven', 'Mertens', 'Willems']],
+    sc: [['Callum', 'Fraser', 'Euan', 'Ross', 'Lewis', 'Kyle'], ['MacLeod', 'Campbell', 'Munro', 'Sinclair', 'Ferguson', 'Gillies']],
+    wa: [['Rhys', 'Dylan', 'Gethin', 'Owain', 'Iwan'], ['Jones', 'Evans', 'Morgan', 'Pritchard', 'Howells']],
+    ie: [['Cian', 'Oisín', 'Darragh', 'Seán', 'Conor'], ['Byrne', 'Doyle', 'Kelly', 'Murphy', 'Brennan']],
+    pl: [['Kacper', 'Jakub', 'Filip', 'Szymon'], ['Nowak', 'Kowalski', 'Wiśniewski', 'Zieliński']],
+    at: [['Florian', 'Fabian', 'Matthias', 'Simon'], ['Gruber', 'Huber', 'Bauer', 'Pichler']],
+    au: [['Brody', 'Kai', 'Jett', 'Cooper'], ['Mitchell', 'Walker', 'Harris', 'Lawson']]
+  };
+  const QSNAT = ['en', 'en', 'en', 'en', 'nl', 'nl', 'nl', 'de', 'de', 'be', 'be', 'sc', 'wa', 'ie', 'pl', 'at', 'au'];
+  function qsNewP(c, o) { /* neuer Spieler ohne Tour Card (Nachwuchs) */
+    const n = c.pros.reduce((m, p) => Math.max(m, pnum(p.id)), 127) + 1, used = {}; c.pros.forEach(p => { used[p.name] = 1; });
+    let nat = o && o.c, name = o && o.name;
+    for (let g = 0; !name && g < 50; g++) { nat = QSNAT[Math.floor(Math.random() * QSNAT.length)]; const N = QSNM[nat], x = N[0][Math.floor(Math.random() * N[0].length)] + ' ' + N[1][Math.floor(Math.random() * N[1].length)]; if (!used[x]) name = x; }
+    if (!name) name = 'Talent ' + n;
+    const tal = o ? 0 : Math.random(), sk = o && o.sk ? o.sk : skCurve(c, 96 + Math.random() * 40) - Math.random() * 4 + (tal > 0.9 ? 6 : 0);
+    const p = { id: 'pro:' + n, name, c: nat || 'en', sk: r1(sk), cs: 0, m: zeros(), off: 1, ny: c.season, yng: o && o.yng ? o.yng : tal > 0.85 ? 2 + Math.floor(Math.random() * 4) : 0 };
+    c.pros.push(p); return p;
+  }
+  function qsLex(c) { /* belgisches Top-Talent: kommt einmal in die Q-School */
+    if (c.lexIn || c.pros.some(p => p.name === 'Lex Paeshuyse')) { c.lexIn = 1; return; } c.lexIn = 1;
+    qsNewP(c, { name: 'Lex Paeshuyse', c: 'be', sk: skCurve(c, 36), yng: 6 });
+  }
+  function qsPrep(c) { /* beim ersten Q-School-Tag: wer verliert seine Karte, wie viele Karten gibt es */
+    const Q = qsState(c); if (Q.los) return Q;
+    Q.los = qsLosers(c).map(p => p.id); Q.n = Q.los.filter(id => !(id === c.me.id && c.noCard === c.season)).length; /* ohne Karte belege ich keinen Tour-Platz */ Q.cards = []; qsLex(c); return Q;
+  }
+  function qsField(c) {
+    const Q = qsPrep(c); let M = {}; try { M = injMap(c) || {}; } catch (e) {}
+    const by = id => (id === c.me.id ? c.me : c.pros.find(p => p.id === id)), F = [];
+    Q.los.forEach(id => { const p = by(id); if (p && Q.cards.indexOf(id) < 0 && !M[id] && F.length < 128) F.push(p); });
+    c.pros.filter(p => p.off && !p.hu && !p.ph && Q.cards.indexOf(p.id) < 0 && !M[p.id] && F.indexOf(p) < 0).sort((a, b) => b.sk - a.sk).forEach(p => { if (F.length < 128) F.push(p); });
+    while (F.length < 128) F.push(qsNewP(c));
+    return F;
+  }
   function qsWins(t, i) { let n = 0; (t.rounds || []).forEach(R => (R || []).forEach(m => { if (m && m.w === i && m.a >= 0 && m.b >= 0) n++; })); return n; }
-  function qsTable(c) { const Q = qsState(c); return Object.keys(Q.pts).map(id => ({ id, v: Q.pts[id], dw: Q.w.indexOf(id) >= 0 })).sort((a, b) => (a.dw === b.dw ? 0 : a.dw ? -1 : 1) || b.v - a.v || (Q.tb[a.id] || 0) - (Q.tb[b.id] || 0)); }
+  function qsTable(c) { /* Rangliste; card = schon sicher, pr = nach jetzigem Stand Karte über die Rangliste */
+    const Q = qsState(c), C = Q.cards || [], rows = Object.keys(Q.pts).map(id => ({ id, v: Q.pts[id], card: C.indexOf(id) >= 0 }));
+    rows.sort((a, b) => (a.card === b.card ? 0 : a.card ? -1 : 1) || b.v - a.v || (Q.tb[a.id] || 0) - (Q.tb[b.id] || 0));
+    let left = Math.max(0, (Q.n || 0) - C.length); rows.forEach(x => { if (!x.card && left > 0) { x.pr = 1; left--; } }); return rows;
+  }
+  function qsFinal(c) { const Q = qsState(c); if (!Q.los) return; qsTable(c).forEach(x => { if (x.pr && Q.cards.length < Q.n) Q.cards.push(x.id); }); Q.done = 1; if (Q.cards.indexOf(c.me.id) >= 0) Q.won = 1; }
   function qsDay(c, t, idx) {
-    const Q = qsState(c), ev = EVENTS[idx], me = c.me.id, mi = t.players.findIndex(p => p.id === me);
+    const Q = qsPrep(c), ev = EVENTS[idx], me = c.me.id, mi = t.players.findIndex(p => p.id === me);
     t.players.forEach((p, i) => { Q.pts[p.id] = (Q.pts[p.id] || 0) + qsWins(t, i); if (Q.tb[p.id] === undefined) Q.tb[p.id] = Math.random(); });
     const ch = t.players[t.champ]; if (ch && Q.w.indexOf(ch.id) < 0) Q.w.push(ch.id);
-    if (ch && ch.id === me) { Q.won = 1; Q.how = 'Tagessieg an Tag ' + ev.n; S.pcMsg = '<p class="note pcm good">🎓 Q-School Tag ' + ev.n + ' gewonnen – du hast wieder eine Tour Card!</p>'; return; }
-    const T = qsTable(c).filter(x => !x.dw), pos = T.findIndex(x => x.id === me) + 1, pts = Q.pts[me] || 0;
+    const RR = t.rounds || [], sf = RR.length >= 2 ? RR[RR.length - 2] : [], fin = RR[RR.length - 1] || [], dir = [];
+    if (ch) dir.push(ch.id); fin.forEach(m => [m.a, m.b].forEach(i => { if (i >= 0 && t.players[i]) dir.push(t.players[i].id); })); sf.forEach(m => [m.a, m.b].forEach(i => { if (i >= 0 && t.players[i]) dir.push(t.players[i].id); }));
+    dir.forEach(id => { if (Q.cards.length < Q.n && Q.cards.indexOf(id) < 0) Q.cards.push(id); }); /* alle Halbfinalisten bekommen sofort eine Karte */
+    if (ev.n >= QSN) qsFinal(c);
+    if (mi < 0) { S.pcMsg = ''; return; }
+    if (dir.indexOf(me) >= 0 && Q.cards.indexOf(me) >= 0) { Q.won = 1; Q.how = (ch && ch.id === me ? 'Tagessieg' : 'Halbfinale') + ' an Tag ' + ev.n; S.pcMsg = '<p class="note pcm good">🎓 Q-School Tag ' + ev.n + ': ' + (ch && ch.id === me ? 'gewonnen' : 'Halbfinale erreicht') + ' – du hast wieder eine Tour Card!</p>'; return; }
+    const T = qsTable(c), pos = T.filter(x => !x.card).findIndex(x => x.id === me) + 1, pts = Q.pts[me] || 0, left = Math.max(0, Q.n - Q.cards.length);
     if (ev.n >= QSN) {
-      Q.done = 1; Q.pos = pos; if (pos >= 1 && pos <= 4) Q.won = 1, Q.how = 'Platz ' + pos + ' der Q-School-Rangliste';
-      S.pcMsg = Q.won ? '<p class="note pcm good">🎓 Q-School geschafft: Platz ' + pos + ' der Rangliste – du hast wieder eine Tour Card!</p>' : '<p class="note pcm">🎓 Q-School vorbei: Platz ' + pos + ' der Rangliste (' + pts + ' Punkte). Für eine Tour Card hätte Platz 4 gereicht. Nächste Saison spielst du ohne Tour Card.</p>';
-    } else S.pcMsg = '<p class="note pcm">🎓 Q-School Tag ' + ev.n + ' vorbei · du hast ' + pts + (pts === 1 ? ' Punkt' : ' Punkte') + ' · Platz ' + pos + ' der Rangliste (Platz 1–4 bekommt eine Tour Card). Noch ' + (QSN - ev.n) + (QSN - ev.n === 1 ? ' Tag' : ' Tage') + '.</p>';
-    if (mi < 0) S.pcMsg = '';
+      Q.pos = pos; if (Q.won && !Q.how) Q.how = 'Platz ' + pos + ' der Q-School-Rangliste';
+      S.pcMsg = Q.won ? '<p class="note pcm good">🎓 Q-School geschafft – du hast wieder eine Tour Card!</p>' : '<p class="note pcm">🎓 Q-School vorbei: ' + pts + ' Punkte, das reicht nicht für eine der ' + Q.n + ' Tour Cards. Nächste Saison spielst du ohne Tour Card.</p>';
+    } else S.pcMsg = '<p class="note pcm">🎓 Q-School Tag ' + ev.n + ' vorbei · du hast ' + pts + (pts === 1 ? ' Punkt' : ' Punkte') + ' · Platz ' + pos + ' der Rangliste · noch ' + left + ' von ' + Q.n + ' Tour Cards offen.</p>';
+  }
+  function qsSeason(c, Q) { /* Saisonende: Karten verteilen, Verlierer in den Pool */
+    if (!Q.done) qsFinal(c);
+    const by = id => c.pros.find(p => p.id === id);
+    Q.los.forEach(id => { const p = by(id); if (!p) return; p.m = zeros(); if (Q.cards.indexOf(id) >= 0) { p.cs = c.season + 1; p.off = 0; } else { p.off = 1; p.cs = 0; } });
+    Q.cards.forEach(id => { const p = by(id); if (!p || Q.los.indexOf(id) >= 0) return; p.off = 0; p.cs = c.season + 1; p.m = zeros(); });
+  }
+  function qsGrow(c) { /* Nachwuchs entwickelt sich, Spieler ohne Karte bauen eher ab */
+    const R2 = (DIFF[c.diff] || DIFF.mid)[1];
+    c.pros.forEach(p => { if (p.hu || p.ph) return; if (p.yng > 0) { p.sk = r1(Math.min(R2[1], p.sk + 1 + Math.random() * 3)); p.yng--; } else if (p.off) p.sk = r1(Math.max(R2[0] - 6, p.sk - Math.random() * 1.5)); });
   }
   function qsBox(c) {
     const ev = EVENTS[c.idx] || {}, nc = ncNow(c), Q = c.qs && c.qs.se === c.season ? c.qs : null;
@@ -4847,26 +4911,22 @@ const L = (function () {
     }
     const me = qsElig(c) || (c.tour && (c.tour.players || []).some(p => p.id === c.me.id));
     if (!me) {
-      h += '<small>Die Q-School läuft: 64 Spieler ohne Tour Card kämpfen um die Karten für die neue Saison – du bist nicht dabei und kannst zuschauen. Jeder Tagessieger holt sofort eine Tour Card, nach Tag ' + QSN + ' auch Platz 1–4 der Q-School-Rangliste.</small>';
-    } else h += '<small>64 Spieler ohne Tour Card · jeder Tag ein K.-o.-Turnier · <em class="qse">Tagessieger holt sofort eine Tour Card</em> · nach Tag ' + QSN + ' bekommen außerdem die <em class="qse">besten 4 der Q-School-Rangliste</em> (ohne Tagessieger) eine Karte · 1 Punkt pro gewonnenem Match</small>';
+      h += '<small>Die Q-School läuft: 128 Spieler ohne Tour Card kämpfen um ' + qsCards(c) + (qsCards(c) === 1 ? ' Tour Card' : ' Tour Cards') + ' für die neue Saison – du bist nicht dabei und kannst zuschauen. Wer an einem Tag das Halbfinale erreicht, holt sofort eine Karte, die übrigen gehen nach Tag ' + QSN + ' an die Besten der Q-School-Rangliste.</small>';
+    } else h += '<small>128 Spieler ohne Tour Card · ' + qsCards(c) + (qsCards(c) === 1 ? ' Tour Card' : ' Tour Cards') + ' zu vergeben · jeder Tag ein K.-o.-Turnier · <em class="qse">Halbfinale = sofort eine Karte</em> · die übrigen Karten gehen nach Tag ' + QSN + ' an die Besten der Q-School-Rangliste · 1 Punkt pro gewonnenem Match</small>';
     if (Q && Object.keys(Q.pts).length) {
       const T = qsTable(c), me = c.me.id; let k = 0; const nm = id => { if (id === me) return flag(c.me.c) + esc(c.pname); const p = c.pros.find(x => x.id === id); return p ? fl(id) + esc(p.name) : '?'; };
-      const rows = T.map(x => { const card = x.dw ? '🎫 Tagessieg' : (++k <= 4 ? '🎫 Platz ' + k : ''); return { x, k: x.dw ? 0 : k, html: '<div class="qsr' + (x.id === me ? ' me' : '') + '"><div class="qn">' + nm(x.id) + '</div><div class="qp">' + x.v + '</div><div class="qsc">' + card + '</div></div>' }; });
-      const mine = rows.find(r => r.x.id === me), show = rows.filter(r => r.x.dw || r.k <= 6); if (mine && show.indexOf(mine) < 0) show.push(mine);
+      const rows = T.map(x => { const card = x.card ? '🎫 Karte sicher' : x.pr ? '🎫 Platz ' + (++k) : ''; return { x, k: x.card ? 0 : x.pr ? k : 999, html: '<div class="qsr' + (x.id === me ? ' me' : '') + '"><div class="qn">' + nm(x.id) + '</div><div class="qp">' + x.v + '</div><div class="qsc">' + card + '</div></div>' }; });
+      const mine = rows.find(r => r.x.id === me), show = rows.slice(0, Math.max(8, Math.min(14, (Q.n || 0) + 2))); if (mine && show.indexOf(mine) < 0) show.push(mine);
       h += '<div class="qst"><div class="qsh">Q-School-Rangliste · Punkte</div>' + show.map(r => r.html).join('') + '</div>';
     }
     if (!me) h += '<div class="row c"><button class="btn pri" data-a="qsWatch">' + (c.tour ? '🌳 Zum Turnierbaum' : '👀 Tag ' + ev.n + ' anschauen') + '</button><button class="btn" data-a="qsSkip">⏩ Q-School überspringen</button></div>';
     else h += '<div class="row c">' + (c.tour ? '<button class="btn pri" data-a="cTour">Zum Turnierbaum</button>' : '<button class="btn pri" data-a="cStart">Tag ' + ev.n + ' spielen</button>') + (typeof wdBtn === 'function' ? wdBtn(c) : '') + '</div>';
     return h + '</div>';
   }
+  function qsCards(c) { try { return qsPrep(c).n; } catch (e) { return '?'; } }
   function ncRun(c) { /* Saison ohne Tour Card: alle Termine bis zur Q-School ohne mich */
     const se = c.season; let g = 0;
-    while (c.season === se && c.idx < QS0 && g++ < 200) {
-      const i0 = c.idx; if (!c.tour) startEvent(c);
-      const t = c.tour;
-      if (t) { t.injs = Object.assign({}, t.injs || {}); t.injs[c.me.id] = 1; (t.players || []).forEach(p => { if (p && (p.mem || []).indexOf(c.me.id) >= 0) t.injs[p.id] = 1; }); for (let k = 0; k < 600 && !t.done; k++) L.tourAdvance(t); if (!t.done) break; finishEvent(c); }
-      if (c.idx === i0 && c.season === se && !c.tour) break;
-    }
+    while (c.season === se && c.idx < QS0 && g++ < 200) { const i0 = c.idx; const x = simOne(c); if (!x || (c.idx === i0 && c.season === se && !c.tour)) break; }
     try { const k = par(c); if (c.season === se) c.me.m[k] = c.me.m[k].map(() => 0); } catch (e) {} /* ohne Tour Card kein Preisgeld */
     S.gain = null; S.modal = null; S.plShow = 0; S.pcMsg = '';
   }
@@ -4976,13 +5036,13 @@ const L = (function () {
     if (c.idx >= NSLOT && c.len !== 'pre') endSeason(c);
   }
   var BOOSTN = { 'Mike De Decker': 7, 'Dimitri Van den Bergh': 9 };
-  function skCurve(c, i) { const R2 = (DIFF[c.diff] || DIFF.mid)[1], n = Math.max(2, c.pros.filter(p => !p.ph).length); return R2[1] - (R2[1] - R2[0]) * Math.pow(Math.min(1, i / (n - 1)), 0.8); }
+  function skCurve(c, i) { const R2 = (DIFF[c.diff] || DIFF.mid)[1], n = Math.max(2, c.pros.filter(p => !p.ph && !p.off).length); return R2[1] - (R2[1] - R2[0]) * Math.pow(Math.min(1, i / (n - 1)), 0.8); }
   function boostBE(c) { /* einmalig: Belgier hochstufen, auch in laufenden Turnieren */
     if (!c || c.beB || !c.pros) return; c.beB = 1;
     c.pros.forEach(p => { if (BOOSTN[p.name] === undefined || p.hu) return; p.sk = r1(Math.max(p.sk, skCurve(c, BOOSTN[p.name]))); [c.tour, c.next && c.next.tour].forEach(t => { if (t && t.players) t.players.forEach(q => { if (q.id === p.id && q.bot) q.bot = p.sk; }); }); });
   }
   function skNorm(c, w, jit) { /* Stärken nach Rang auf die Start-Verteilung ziehen; Reihenfolge bleibt, Spitze bleibt dünn */
-    const R2 = (DIFF[c.diff] || DIFF.mid)[1], P = c.pros.filter(p => !p.ph).sort((a, b) => b.sk - a.sk), n = P.length; if (n < 2) return;
+    const R2 = (DIFF[c.diff] || DIFF.mid)[1], P = c.pros.filter(p => !p.ph && !p.off).sort((a, b) => b.sk - a.sk), n = P.length; if (n < 2) return;
     P.forEach((p, i) => { const t = R2[1] - (R2[1] - R2[0]) * Math.pow(i / (n - 1), 0.8); p.sk = r1(Math.max(R2[0] - 3, Math.min(R2[1], w * t + (1 - w) * p.sk + (jit ? Math.random() * 2 - 1 : 0)))); if (BOOSTN[p.name] !== undefined && !p.hu) p.sk = r1(Math.max(p.sk, skCurve(c, 16))); });
   }
   function endSeason(c) {
@@ -4996,13 +5056,17 @@ const L = (function () {
     const qsW = !!(c.qs && c.qs.se === c.season && c.qs.won), ncS = c.noCard === c.season, qsr = !c.sim && QS0 >= 0 && (lost || ncS) ? (qsW ? 'won' : 'fail') : '';
     if (qsr && S.seasonEnd && c === curCar()) { S.seasonEnd.qsr = qsr; S.seasonEnd.qsHow = (c.qs && c.qs.how) || ''; S.seasonEnd.qsPos = (c.qs && c.qs.pos) || 0; }
     if (qsr) { const H = c.hist[c.hist.length - 1]; if (H) H.qsr = qsr; }
+    const QD = qsLive(c) && c.qs && c.qs.se === c.season && c.qs.los ? c.qs : null;
+    if (QD) qsSeason(c, QD);
     R.forEach((x, i) => {
+      if (QD && !x.p.me) return;
       if (i < 64 || c.season - x.p.cs < 1) return;
       x.p.m = zeros(); x.p.cs = c.season + 1;
       if (!x.p.me) x.p.sk = r1(Math.max(R2[0], Math.min(R2[1], x.p.sk + Math.random() * 6 - 3)));
     });
     c.pros.forEach(p => { p.sk = r1(Math.max(R2[0] - 3, Math.min(R2[1], p.sk + Math.random() * 4 - 2))); });
     try { skNorm(c, 0.5); } catch (e) {}
+    try { qsGrow(c); } catch (e) {}
     if (qsr) { c.me.m = zeros(); c.me.cs = c.season + 1; c.noCard = qsr === 'won' ? 0 : c.season + 1; }
     if (c.arch && Object.keys(c.arch).length) { (c.archOld || (c.archOld = {}))[c.season] = c.arch; } c.arch = {}; trimArch(c);
     if (!c.tw) { c.tw = twBuild(c); c.twv = 2; } else twWM(c); Object.keys(c.tw).forEach(k => { const a = c.tw[k]; a[3] = a[4] = a[5] = 0; });
@@ -5089,7 +5153,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v200</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v202</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -6071,7 +6135,7 @@ const L = (function () {
     const RO = rankBy(c, oom), meA = RO.findIndex(x => x.p.me) + 1, me = RO.findIndex(x => x.p === myP) + 1, RP = rankBy(c, p => protour(c, p)), mp = RP.findIndex(x => x.p === myP) + 1, ev = EVENTS[c.idx], last = c.hist[c.hist.length - 1];
     const safe = c.season - (myP.cs || 0) < 1;
     h += '<section class="cs s-ov">';
-    if (c.sim) h += simTop(c); else h += '<div class="tiles big"><div class="tile gold clk" data-a="pRk" data-id="' + myP.id + '" data-l="w"><b>' + me + '.</b><span>Weltrangliste (von 128) ›</span></div><div class="tile clk" data-a="pMoney" data-id="' + myP.id + '"><b>' + gbp(oom(myP)) + '</b><span>Preisgeld, 2 Saisons ›</span></div><div class="tile clk" data-a="pRk" data-id="' + myP.id + '" data-l="p"><b>' + mp + '.</b><span>ProTour-Rangliste ›</span></div>' +
+    if (c.sim) h += simTop(c); else h += '<div class="tiles big"><div class="tile gold clk" data-a="pRk" data-id="' + myP.id + '" data-l="w"><b>' + (me ? me + '.' : '–') + '</b><span>' + (me ? 'Weltrangliste (von 128) ›' : 'Ohne Tour Card') + '</span></div><div class="tile clk" data-a="pMoney" data-id="' + myP.id + '"><b>' + gbp(oom(myP)) + '</b><span>Preisgeld, 2 Saisons ›</span></div><div class="tile clk" data-a="pRk" data-id="' + myP.id + '" data-l="p"><b>' + mp + '.</b><span>ProTour-Rangliste ›</span></div>' +
       '<div class="tile ' + (safe || me <= 64 ? '' : 'warn') + '"><b>' + (safe ? 'Sicher' : me <= 64 ? 'Top 64' : 'In Gefahr') + '</b><span>Tour Card ' + (safe ? 'bis Ende Saison ' + ((myP.cs || 0) + 1) : me <= 64 ? 'wird verlängert' : 'geht ohne Top 64 verloren') + '</span></div></div>';
     if (c.duo) { const db9 = c.duo.b, pb = db9 ? c.pros.find(x => x.id === db9.pid) : null, rb = pb ? RO.findIndex(x => x.p === pb) + 1 : 0; h += '<h2>Gemeinsame Karriere</h2><div class="tiles">' + tile(esc(c.pname) + ' · Weltrangliste', meA + '. <small>' + gbp(oom(c.me)) + '</small>') + tile((pb ? esc(pb.name) : 'Mitspieler') + ' · Weltrangliste', pb ? rb + '. <small>' + gbp(oom(pb)) + '</small>' : '–') + (c.duo.x || []).map(m => { const p3 = c.pros.find(x => x.id === m.pid), r3 = p3 ? RO.findIndex(x => x.p === p3) + 1 : 0; return tile(esc(m.name) + ' · Weltrangliste', p3 ? r3 + '. <small>' + gbp(oom(p3)) + '</small>' : '–'); }).join('') + '</div>' + (pb ? '' : '<p class="note">Teile den Link zu dieser Seite mit deinem Mitspieler. Er öffnet „Karriere“ und tritt der gemeinsamen Karriere bei.</p>') + ''; }
     if (last && c.idx === 0 && !c.tour && !c.sim && last.qsr) h += '<p class="lead">Saison ' + last.season + ' beendet. ' + (last.qsr === 'won' ? 'Über die Q-School hast du dir eine neue Tour Card geholt – du startest wieder bei £0.' : 'Bei der Q-School hat es nicht gereicht: diese Saison spielst du ohne Tour Card.') + '</p>';
@@ -6107,7 +6171,7 @@ const L = (function () {
       if (c.sim) rt = r && !r.skip ? (r.champ && r.champ !== true ? '<span>Sieger ' + esc(r.champ) + '</span>' : '') : i === c.idx ? 'Als Nächstes' : '';
       if (e.qs) rt = r && !r.skip ? '' : i === c.idx ? 'Als Nächstes' : qsElig(c) ? '<span class="am">Tour Card in Gefahr</span>' : 'Zuschauen';
       else if (ncNow(c) && !r) rt = '<span class="am">Ohne Tour Card</span>';
-      const how = e.qs ? 'Q-School für Spieler ohne Tour Card · 64 Spieler K.-o. · Tagessieger holt sofort eine Tour Card · nach Tag 3 auch Platz 1–4 der Q-School-Rangliste' : e.t === 'cl' ? 'Alle 128 Spieler · ein Match First to ' + clTo(c) + ' · 5/4/3/2/1/0 Punkte · £1.000 pro Sieg' : e.t === 'clp' ? 'Runde 1: Platz 33–64 (33 gegen 64 …) · Runde 2: die Sieger gegen Platz 17–32 · Platz 1–16 direkt in der Endrunde' : e.q === 'clf' ? 'Top 16 der Tabelle gesetzt + 16 Playoff-Sieger' : e.t === 'pc' ? 'Offen für alle mit Tour Card' : e.q === 'et' ? 'Top 16 Weltrangliste + 16 ProTour + 16 Qualifikanten' : e.q === 'ec' ? 'Top 32 der European-Tour-Rangliste' : e.q === 'pcf' ? 'Top 32 der Players-Championship-Rangliste' : e.q === 'coc' ? 'Top 32 der Checkout-Tour-Rangliste · jedes Leg gleicher Checkout (101–170) für beide' : e.q === 'co' ? 'Top 16 Weltrangliste + Top 48 ProTour · Auslosung komplett zufällig · jedes Leg starten beide auf dem gleichen Checkout (101–170), wer zuerst auf 0 ist, gewinnt das Leg' : e.q === 'sm' ? 'Top 64 der ProTour-Rangliste · 301 Double Out · Top 16 gesetzt' : e.q === 'wm' ? 'Top 64 ab Runde 2 bzw. Letzte 64 · Platz 65–128 ab Runde 1' : e.q === 'pl' ? '10 Spieler: Top 4 der Weltrangliste, Major-Sieger und Wildcards · jeder gegen jeden, ein Match First to 4 · 7 bis 0 Punkte je nach Ergebnis' : e.q === 'plf' ? 'Play-offs der besten sechs der Tabelle · Platz 1 und 2 im Halbfinale gesetzt · kein Preisgeld' : e.q === 'wc' ? 'Die zwei besten Spieler jedes Landes · Doppel · kein Preisgeld' : e.q === 'uk' ? 'Offen für alle mit Tour Card · Top 32 steigen in den Letzten 64 ein, Platz 33–64 in Runde 2' : e.q === 'gs' ? '64 Spieler: Major-Finalisten und Turniersieger, Weltrangliste, 16 über die ProTour · Sieger ' + gbp(e.prize[e.prize.length - 1]) : 'Top 16 Weltrangliste + 16 ProTour' + (e.din ? ' · Double In' : '');
+      const how = e.qs ? 'Q-School für Spieler ohne Tour Card · 64 Spieler K.-o. · Halbfinale an einem Tag = sofort eine Tour Card · übrige Karten nach Tag 3 über die Q-School-Rangliste' : e.t === 'cl' ? 'Alle 128 Spieler · ein Match First to ' + clTo(c) + ' · 5/4/3/2/1/0 Punkte · £1.000 pro Sieg' : e.t === 'clp' ? 'Runde 1: Platz 33–64 (33 gegen 64 …) · Runde 2: die Sieger gegen Platz 17–32 · Platz 1–16 direkt in der Endrunde' : e.q === 'clf' ? 'Top 16 der Tabelle gesetzt + 16 Playoff-Sieger' : e.t === 'pc' ? 'Offen für alle mit Tour Card' : e.q === 'et' ? 'Top 16 Weltrangliste + 16 ProTour + 16 Qualifikanten' : e.q === 'ec' ? 'Top 32 der European-Tour-Rangliste' : e.q === 'pcf' ? 'Top 32 der Players-Championship-Rangliste' : e.q === 'coc' ? 'Top 32 der Checkout-Tour-Rangliste · jedes Leg gleicher Checkout (101–170) für beide' : e.q === 'co' ? 'Top 16 Weltrangliste + Top 48 ProTour · Auslosung komplett zufällig · jedes Leg starten beide auf dem gleichen Checkout (101–170), wer zuerst auf 0 ist, gewinnt das Leg' : e.q === 'sm' ? 'Top 64 der ProTour-Rangliste · 301 Double Out · Top 16 gesetzt' : e.q === 'wm' ? 'Top 64 ab Runde 2 bzw. Letzte 64 · Platz 65–128 ab Runde 1' : e.q === 'pl' ? '10 Spieler: Top 4 der Weltrangliste, Major-Sieger und Wildcards · jeder gegen jeden, ein Match First to 4 · 7 bis 0 Punkte je nach Ergebnis' : e.q === 'plf' ? 'Play-offs der besten sechs der Tabelle · Platz 1 und 2 im Halbfinale gesetzt · kein Preisgeld' : e.q === 'wc' ? 'Die zwei besten Spieler jedes Landes · Doppel · kein Preisgeld' : e.q === 'uk' ? 'Offen für alle mit Tour Card · Top 32 steigen in den Letzten 64 ein, Platz 33–64 in Runde 2' : e.q === 'gs' ? '64 Spieler: Major-Finalisten und Turniersieger, Weltrangliste, 16 über die ProTour · Sieger ' + gbp(e.prize[e.prize.length - 1]) : 'Top 16 Weltrangliste + 16 ProTour' + (e.din ? ' · Double In' : '');
       const ar = r && c.arch && c.arch[i];
       if (i < cqBase(c) && !(c.cq && c.cq.list.indexOf(i) >= 0 && !(r && !r.skip))) return ''; /* gespielte Turniere stehen unten bei den Turnierbäumen */
       let rc = ''; if (r && !r.skip && !r.nq && !r.wc && r.total) { const fe = r.champ === true ? 0 : (e.t === 'gs' ? r.total - 1 : r.total) - (r.stage || 0); rc = fe === 0 ? 'aw' : fe === 1 ? 'af' : isPL(e) ? '' : fe === 2 ? 'as' : fe === 3 ? 'aq' : ''; }
@@ -6325,7 +6389,7 @@ const L = (function () {
     const s = S.seasonEnd, c = curCar(); if (!s || !c) return '';
     const played = s.results.filter(r => r && !r.nq && !r.skip), wins = played.filter(r => r.champ).length, mj = s.results.filter((r, i) => r && !r.nq && !r.skip && (EVENTS[i].t === 'mj' || EVENTS[i].t === 'wm')).length;
     const card = s.qsr === 'won' ? ['good', 'Tour Card über die Q-School', 'Du hast dir bei der Q-School (' + esc(s.qsHow || '') + ') eine neue Tour Card geholt und startest nächste Saison wieder bei £0.'] : s.qsr === 'fail' ? ['bad', 'Keine Tour Card', 'Bei der Q-School hat es nicht gereicht' + (s.qsPos ? ' (Platz ' + s.qsPos + ' der Rangliste)' : '') + '. Nächste Saison spielst du keine Turniere – am Saisonende wartet die nächste Q-School.'] : s.rank <= 64 ? ['good', 'Tour Card gesichert', 'Du stehst in den Top 64 und behältst deine Tour Card.'] : s.safe ? ['am', 'Tour Card gilt noch eine Saison', 'Am Ende der nächsten Saison musst du in den Top 64 stehen.'] : ['bad', 'Tour Card verloren', 'Du standest nach zwei Saisons nicht in den Top 64. Über die Q-School holst du eine neue Karte und startest wieder bei £0.'];
-    let h = '<div class="gn"><span class="gk">Saison ' + s.season + ' beendet</span><div class="gpz">Platz ' + s.rank + '</div><p class="gw">der Weltrangliste</p>' +
+    let h = '<div class="gn"><span class="gk">Saison ' + s.season + ' beendet</span><div class="gpz">' + (s.rank ? 'Platz ' + s.rank : 'Ohne Karte') + '</div><p class="gw">der Weltrangliste</p>' +
       '<div class="gst"><div><small>Preisgeld diese Saison</small><b>' + gbp(s.earned) + '</b></div><div><small>Preisgeld, 2 Saisons</small><b>' + gbp(s.money) + '</b></div><div><small>Turniersiege</small><b>' + wins + '</b></div></div>' +
       '<div class="gcard ' + card[0] + '"><b>' + card[1] + '</b><span>' + card[2] + '</span></div>' + (c.rev && c.rev[s.season] ? revHtml(c.rev[s.season], c) : '') +
       '<h2>Deine Saison · ' + played.length + ' Turniere gespielt, davon ' + mj + ' Majors</h2><div class="list sm">' + EVENTS.map((e, i) => {
