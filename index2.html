@@ -2556,6 +2556,13 @@ const L = (function () {
   function etom(c, p) { const k = par(c), u = upTo(c); let s = 0; EVENTS.forEach((e, i) => { if (e.t === 'et' && i < u) s += p.m[k][i]; }); return s; }
   function coom(c, p) { const k = par(c), u = upTo(c); let s = 0; EVENTS.forEach((e, i) => { if (e.t === 'co' && i < u) s += p.m[k][i]; }); return s; }
   function pcom(c, p) { const k = par(c), u = upTo(c); let s = 0; EVENTS.forEach((e, i) => { if (e.t === 'pc' && i < u) s += p.m[k][i]; }); return s; }
+  function rkHist(c, se, i) { /* Weltrangliste vor Turnier i in Saison se: Preisgeld dieser Saison bis dahin + ganze Vorsaison */
+    try { const k = par(c), cur = se === c.season, P = allP(c), sum0 = a => (a || []).reduce((s, v) => s + (v || 0), 0);
+      const row = (p, s2) => (s2 === c.season ? p.m[k] : s2 === c.season - 1 ? p.m[1 - k] : mhGet(c, s2, p));
+      if (!cur && !(c.mh && c.mh[se])) return null;
+      const L2 = P.map(p => { const a = row(p, se) || [], b = row(p, se - 1) || []; return { p, v: sum0(a.slice(0, i)) + sum0(b), w: 0 }; });
+      L2.forEach(x => { x.w = x.v; }); return L2.sort((x, y) => y.v - x.v || (x.p.me ? 1 : y.p.me ? -1 : y.p.sk - x.p.sk)); } catch (e) { return null; }
+  }
   function rankBy(c, f) { return allP(c).map(p => ({ p, v: f(p), w: oom(p) })) /* gleiches Preisgeld: Weltrangliste entscheidet */.sort((x, y) => y.v - x.v || y.w - x.w || (x.p.me ? 1 : y.p.me ? -1 : y.p.sk - x.p.sk)); }
   /* ---------- Ranking-Verlauf: Platz jedes Spielers nach jedem Turnier (laufende Saison) und am Saisonende ---------- */
   /* Kompakt gespeichert: je Spieler 2 Zeichen (Basis 36), Position = Profi-Nummer, eigener Spieler ganz hinten */
@@ -3913,7 +3920,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v185</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v186</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3998,7 +4005,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v185) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v186) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4146,7 +4153,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '185' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '186' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4885,7 +4892,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v185</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v186</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5667,7 +5674,7 @@ const L = (function () {
     if (duoT && !t.done) { DV = duoView(t); if (DV) { if (DV.ch) setTimeout(saveData, 0); if (!DV.out) t = Object.assign({}, t, { rounds: DV.V.slice(0, DV.cur + 1).map(R => { const a = new Array(R.length); R.forEach((m, i) => { if (m.a >= 0 && m.b >= 0) a[i] = m; }); return a; }) }); } } /* nur bis zur eigenen Runde zeigen, keine Ergebnisse von weiter vorne */
     const BA = S.brA && S.brA.key === brKey(t) ? S.brA : null;
     const total = L.tourTotal(t), pend = DV && !DV.out ? DV.play || DV.at : L.tourPending(t), car = S.tv === 'career' || S.tv === 'next' || S.tv === 'arch' || S.tv === 'side', isA = S.tv === 'arch' || S.tv === 'side';
-    const cc = car ? curCar() : null, RK = cc && !t.wc ? rankBy(cc, oom) : null, A = L.agg(cc ? carGames(cc) : S.games), pcl = car && !t.wc, md = t.gr ? t.gr.md : 0;
+    const cc = car ? curCar() : null, RKH = cc && !t.wc && S.tv === 'arch' ? rkHist(cc, S.archS || cc.season, S.archI) : null, RK = cc && !t.wc ? RKH || rankBy(cc, oom) : null, A = L.agg(cc ? carGames(cc) : S.games), pcl = car && !t.wc, md = t.gr ? t.gr.md : 0;
     const rkOf = i => (RK ? RK.findIndex(x => x.p.id === t.players[i].id) + 1 : 0);
     const avOf = i => { const p = t.players[i]; if (p.bot) return p.bot.toFixed(1); const x = A[p.id]; return x && x.x.darts ? (x.x.points / x.x.darts * 3).toFixed(1) : '–'; };
     const vsCard = i => {
@@ -5692,7 +5699,7 @@ const L = (function () {
       h += '<div class="tact bra"><span><em class="lvd">●</em> ' + (t.watch ? 'Der Abend läuft – du bist nicht dabei' : 'Das Turnier läuft weiter') + '</span><b>' + rn(BA.r) + '</b><small class="archn">' + (BA.ph === 'adv' ? 'Die Sieger rücken vor' : lenTxt(L.tourCfg(t, BA.r))) + '</small><button class="btn" data-a="brSkip">Überspringen</button></div>';
     } else if (t.done) {
       const meWon = t.qk ? (t.rounds[t.qk - 1] || []).some(m => { const p9 = t.players[m.w]; return p9 && p9.id === myPid(); }) : !t.players[t.champ].bot;
-      h += '<div class="tact"><span>' + (t.qual ? (meWon ? 'Qualifiziert für das Hauptfeld!' : 'Qualifikation verpasst') : t.clx ? (meWon ? 'Match gewonnen!' : 'Spieltag beendet') : t.pl === 1 && t.qk ? 'Spieltag beendet' : t.pl === 1 ? (meWon ? 'Spieltag gewonnen!' : 'Spieltag beendet') : meWon ? 'Turniersieg!' : 'Turnier beendet') + '</span>' + (t.pl === 1 && t.qk ? '' : '<b>' + (t.qual ? '' : '🏆 ') + nm(t.champ) + '</b>') + (t.arch ? '<small class="archn">' + (t.side ? 'Parallele Staffel dieses Turniers' : 'Archiv') + (!t.side && S.archS ? ' · Saison ' + S.archS : '') + (t.cut ? ' · ab Viertelfinale' : '') + ' · Ranglistenplätze zeigen den heutigen Stand</small>' + '' : S.tv === 'next' ? '<small class="archn">Wird verbucht, sobald das laufende Turnier beendet ist.</small>' : car ? '<button class="btn pri" data-a="cFinish">' + (t.qual ? (meWon ? 'Weiter zum Hauptfeld' : 'Weiter') : t.pl ? 'Weiter zur Tabelle' : 'Preisgeld verbuchen und weiter') + '</button>' : '<button class="btn pri" data-a="tClose">Turnier schließen</button>') + '</div>';
+      h += '<div class="tact"><span>' + (t.qual ? (meWon ? 'Qualifiziert für das Hauptfeld!' : 'Qualifikation verpasst') : t.clx ? (meWon ? 'Match gewonnen!' : 'Spieltag beendet') : t.pl === 1 && t.qk ? 'Spieltag beendet' : t.pl === 1 ? (meWon ? 'Spieltag gewonnen!' : 'Spieltag beendet') : meWon ? 'Turniersieg!' : 'Turnier beendet') + '</span>' + (t.pl === 1 && t.qk ? '' : '<b>' + (t.qual ? '' : '🏆 ') + nm(t.champ) + '</b>') + (t.arch ? '<small class="archn">' + (t.side ? 'Parallele Staffel dieses Turniers' : 'Archiv') + (!t.side && S.archS ? ' · Saison ' + S.archS : '') + (t.cut ? ' · ab Viertelfinale' : '') + (cc && !t.wc && rkHist(cc, S.archS || cc.season, S.archI) ? ' · Weltrangliste: Stand vor diesem Turnier' : ' · Ranglistenplätze zeigen den heutigen Stand') + '</small>' + '' : S.tv === 'next' ? '<small class="archn">Wird verbucht, sobald das laufende Turnier beendet ist.</small>' : car ? '<button class="btn pri" data-a="cFinish">' + (t.qual ? (meWon ? 'Weiter zum Hauptfeld' : 'Weiter') : t.pl ? 'Weiter zur Tabelle' : 'Preisgeld verbuchen und weiter') + '</button>' : '<button class="btn pri" data-a="tClose">Turnier schließen</button>') + '</div>';
     } else if (pend && duoT && !(DV && DV.play)) {
       const M = t.rounds[pend.r] && t.rounds[pend.r][pend.m], kn = M && M.a >= 0 && M.b >= 0;
       h += '<div class="tact"><span>' + rn(pend.r) + '</span><b>Warten auf deinen Mitspieler</b><small>' + (DV && !DV.out ? 'Dein nächster Gegner steht erst fest, wenn auf der anderen Seite des Turnierbaums gespielt ist. Dein Mitspieler muss dort erst seine Runde spielen.' : kn ? nm(M.a) + ' gegen ' + nm(M.b) + ' wird gerade gespielt. Danach geht das Turnier automatisch weiter.' : 'Dein Mitspieler spielt gerade seine Runde. Danach geht das Turnier automatisch weiter.') + '</small>' + liveBtns() + (S.tv === 'career' && cc ? duoNextBtn(cc) : '') + '</div>';
