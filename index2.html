@@ -947,6 +947,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .simsum{display:grid;gap:4px;margin:10px 0}.ssr{display:grid;grid-template-columns:70px 1fr 1.2fr 1fr;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);align-items:center}.ssr small{color:var(--mu)}.ssh{background:none;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:.06em}.simtot{margin:12px 0;padding:12px 14px;border-radius:12px;background:rgba(245,197,66,.07)}.simtot p{margin:4px 0}@media (max-width:700px){.ssr{grid-template-columns:44px 1fr;}.ssr span:nth-child(n+3){grid-column:2}}
 .hof tr.wm th{background:linear-gradient(90deg,rgba(245,197,66,.10),rgba(245,197,66,.03)),var(--pn)}
 .qsb .qst{margin:14px auto 6px;width:100%;max-width:520px;text-align:left}.qsb .qsh{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700}.qsr{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;font-size:15px;color:var(--tx)}.qsr:nth-child(even){background:rgba(255,255,255,.035)}.qsr .qn{flex:1}.qsr .qp{font-weight:800;min-width:28px;text-align:right}.qsr .qsc{min-width:92px;font-size:12px;color:var(--gd)}.qsr.me{background:rgba(52,211,153,.12);color:var(--ac)}.pcm.good{color:var(--ac)}.qse{font-style:normal;color:var(--tx);font-weight:700}
+.qsh2{margin:16px 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}.qday{margin:0 0 10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03)}.qdt{font-weight:800;margin:0 0 4px;color:var(--gd)}.qsr .ql{min-width:92px;color:var(--mu);font-size:13px}.qok{font-style:normal;color:var(--ac);font-size:12px}.qno{font-style:normal;color:var(--mu)}.qcut{margin:8px 0;padding:6px 10px;border-top:2px dashed rgba(239,68,68,.6);color:#f87171;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -2914,7 +2915,7 @@ const L = (function () {
   function twBuild(c, skipIdx) { /* aus Protokoll, Archiv und Ergebnissen nachtragen */
     const seen = {}, T = {}, nm = {}; c.pros.forEach(p => { nm[p.name] = p.id; });
     const idOf = n => (n < 0 ? c.me.id : 'pro:' + n);
-    const add = (se, idx, id) => { const e = EVENTS[idx]; if (!e || !id || e.t === 'wc' || e.t === 'pl' || isCLx(e) || (se === c.season && idx === skipIdx)) return; const k = se + ':' + idx + ':' + id; if (seen[k]) return; seen[k] = 1; const a = T[id] || (T[id] = [0, 0, 0, 0, 0, 0, 0]), ty = twType(e); a[ty]++; if (se === c.season) a[3 + ty]++; if (e.t === 'wm') a[6]++; };
+    const add = (se, idx, id) => { const e = EVENTS[idx]; if (!e || !id || e.qs || e.t === 'wc' || e.t === 'pl' || isCLx(e) || (se === c.season && idx === skipIdx)) return; const k = se + ':' + idx + ':' + id; if (seen[k]) return; seen[k] = 1; const a = T[id] || (T[id] = [0, 0, 0, 0, 0, 0, 0]), ty = twType(e); a[ty]++; if (se === c.season) a[3 + ty]++; if (e.t === 'wm') a[6]++; };
     (c.log || []).forEach(x => { const e = EVENTS[x[1]]; if (e && !isCLx(e) && x[2] < 100 && x[2] === evTot(e, x[0]) - 1) add(x[0], x[1], idOf(x[7] === 0 ? x[3] : x[4])); });
     const arch = (o, se) => Object.keys(o || {}).forEach(i => { const a = o[i]; if (a && a.p && a.c >= 0) add(se, +i, idOf(a.p[a.c])); });
     arch(c.arch, c.season); Object.keys(c.archOld || {}).forEach(se => arch(c.archOld[se], +se));
@@ -3935,7 +3936,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v202</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v204</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4020,7 +4021,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v202) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v204) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4168,7 +4169,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '202' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '204' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4585,6 +4586,7 @@ const L = (function () {
     }
     if (c.season === se && c.results[idx]) { c.results[idx].wd = 1; c.results[idx].prize = 0; }
     if (S.gain) S.gain.wd = 1;
+    if (S.qsFinal) { S.qsFinal = 0; S.qsNext = 1; S.modal = { t: 'qstab' }; }
     saveData(); S.view = 'career'; render();
   }
 
@@ -4869,8 +4871,8 @@ const L = (function () {
     return F;
   }
   function qsWins(t, i) { let n = 0; (t.rounds || []).forEach(R => (R || []).forEach(m => { if (m && m.w === i && m.a >= 0 && m.b >= 0) n++; })); return n; }
-  function qsTable(c) { /* Rangliste; card = schon sicher, pr = nach jetzigem Stand Karte über die Rangliste */
-    const Q = qsState(c), C = Q.cards || [], rows = Object.keys(Q.pts).map(id => ({ id, v: Q.pts[id], card: C.indexOf(id) >= 0 }));
+  function qsTable(c, Qx) { /* Rangliste; card = schon sicher, pr = nach jetzigem Stand Karte über die Rangliste */
+    const Q = Qx || qsState(c), C = Q.cards || [], rows = Object.keys(Q.pts).map(id => ({ id, v: Q.pts[id], card: C.indexOf(id) >= 0 }));
     rows.sort((a, b) => (a.card === b.card ? 0 : a.card ? -1 : 1) || b.v - a.v || (Q.tb[a.id] || 0) - (Q.tb[b.id] || 0));
     let left = Math.max(0, (Q.n || 0) - C.length); rows.forEach(x => { if (!x.card && left > 0) { x.pr = 1; left--; } }); return rows;
   }
@@ -4882,6 +4884,9 @@ const L = (function () {
     const RR = t.rounds || [], sf = RR.length >= 2 ? RR[RR.length - 2] : [], fin = RR[RR.length - 1] || [], dir = [];
     if (ch) dir.push(ch.id); fin.forEach(m => [m.a, m.b].forEach(i => { if (i >= 0 && t.players[i]) dir.push(t.players[i].id); })); sf.forEach(m => [m.a, m.b].forEach(i => { if (i >= 0 && t.players[i]) dir.push(t.players[i].id); }));
     dir.forEach(id => { if (Q.cards.length < Q.n && Q.cards.indexOf(id) < 0) Q.cards.push(id); }); /* alle Halbfinalisten bekommen sofort eine Karte */
+    try { const fm = fin[0], fi = fm ? [fm.a, fm.b].find(i => i >= 0 && i !== t.champ) : -1, sfl = []; sf.forEach(m => { [m.a, m.b].forEach(i => { if (i >= 0 && m.w >= 0 && i !== m.w && t.players[i]) sfl.push(t.players[i].id); }); });
+      (Q.days || (Q.days = [])).push({ n: ev.n, w: ch ? ch.id : '', f: fi >= 0 && t.players[fi] ? t.players[fi].id : '', sf: sfl }); } catch (e) {}
+    if (ev.n >= QSN && c === curCar()) S.qsFinal = 1;
     if (ev.n >= QSN) qsFinal(c);
     if (mi < 0) { S.pcMsg = ''; return; }
     if (dir.indexOf(me) >= 0 && Q.cards.indexOf(me) >= 0) { Q.won = 1; Q.how = (ch && ch.id === me ? 'Tagessieg' : 'Halbfinale') + ' an Tag ' + ev.n; S.pcMsg = '<p class="note pcm good">🎓 Q-School Tag ' + ev.n + ': ' + (ch && ch.id === me ? 'gewonnen' : 'Halbfinale erreicht') + ' – du hast wieder eine Tour Card!</p>'; return; }
@@ -4919,8 +4924,8 @@ const L = (function () {
       const mine = rows.find(r => r.x.id === me), show = rows.slice(0, Math.max(8, Math.min(14, (Q.n || 0) + 2))); if (mine && show.indexOf(mine) < 0) show.push(mine);
       h += '<div class="qst"><div class="qsh">Q-School-Rangliste · Punkte</div>' + show.map(r => r.html).join('') + '</div>';
     }
-    if (!me) h += '<div class="row c"><button class="btn pri" data-a="qsWatch">' + (c.tour ? '🌳 Zum Turnierbaum' : '👀 Tag ' + ev.n + ' anschauen') + '</button><button class="btn" data-a="qsSkip">⏩ Q-School überspringen</button></div>';
-    else h += '<div class="row c">' + (c.tour ? '<button class="btn pri" data-a="cTour">Zum Turnierbaum</button>' : '<button class="btn pri" data-a="cStart">Tag ' + ev.n + ' spielen</button>') + (typeof wdBtn === 'function' ? wdBtn(c) : '') + '</div>';
+    if (!me) h += '<div class="row c"><button class="btn pri" data-a="qsWatch">' + (c.tour ? '🌳 Zum Turnierbaum' : '👀 Tag ' + ev.n + ' anschauen') + '</button><button class="btn" data-a="qsSkip">⏩ Q-School überspringen</button><button class="btn" data-a="qsTab">📋 Tabelle</button></div>';
+    else h += '<div class="row c">' + (c.tour ? '<button class="btn pri" data-a="cTour">Zum Turnierbaum</button>' : '<button class="btn pri" data-a="cStart">Tag ' + ev.n + ' spielen</button>') + (typeof wdBtn === 'function' ? wdBtn(c) : '') + '<button class="btn" data-a="qsTab">📋 Tabelle</button></div>';
     return h + '</div>';
   }
   function qsCards(c) { try { return qsPrep(c).n; } catch (e) { return '?'; } }
@@ -4929,6 +4934,22 @@ const L = (function () {
     while (c.season === se && c.idx < QS0 && g++ < 200) { const i0 = c.idx; const x = simOne(c); if (!x || (c.idx === i0 && c.season === se && !c.tour)) break; }
     try { const k = par(c); if (c.season === se) c.me.m[k] = c.me.m[k].map(() => 0); } catch (e) {} /* ohne Tour Card kein Preisgeld */
     S.gain = null; S.modal = null; S.plShow = 0; S.pcMsg = '';
+  }
+
+  function qsTabHtml(c) {
+    const Q = c && c.qs; let h = '<div class="pfh"><div><b style="font-size:22px">🎓 Q-School' + (Q ? ' · Saison ' + Q.se : '') + '</b><small>' + (Q && Q.los ? Q.n + (Q.n === 1 ? ' Tour Card' : ' Tour Cards') + ' zu vergeben · ' + (Q.done ? 'abgeschlossen' : 'läuft') : 'Noch keine Q-School') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
+    if (!Q || !Q.los) return h + '<p class="note">Die Q-School findet am Saisonende nach der WM statt.</p>';
+    const me = c.me.id, C = Q.cards || [], nm = id => { if (id === me) return flag(c.me.c) + esc(c.pname); const p = c.pros.find(x => x.id === id); return p ? fl(id) + esc(p.name) : '?'; };
+    const card = id => (C.indexOf(id) >= 0 ? '<i class="qok">🎫 Tour Card</i>' : '<i class="qno">–</i>');
+    const row = (lab, id) => id ? '<div class="qsr' + (id === me ? ' me' : '') + '"><div class="ql">' + lab + '</div><div class="qn">' + nm(id) + '</div><div class="qsc">' + card(id) + '</div></div>' : '';
+    h += '<h3 class="qsh2">Direkt über die Turniere (Halbfinale = Tour Card)</h3>';
+    (Q.days || []).forEach(d => { h += '<div class="qday"><div class="qdt">Tag ' + d.n + '</div>' + row('🏆 Sieger', d.w) + row('🥈 Finale', d.f) + (d.sf || []).map(id => row('Halbfinale', id)).join('') + '</div>'; });
+    if (!(Q.days || []).length) h += '<p class="note">Noch kein Tag gespielt.</p>';
+    const dirIds = {}; (Q.days || []).forEach(d => [d.w, d.f].concat(d.sf || []).forEach(id => { if (id) dirIds[id] = 1; }));
+    const T = qsTable(c, Q).filter(x => !dirIds[x.id]); let k = 0, cut = false;
+    h += '<h3 class="qsh2">Q-School-Rangliste · Punkte aus allen Tagen</h3><div class="qst">';
+    T.forEach(x => { const has = C.indexOf(x.id) >= 0 || x.pr; if (!has && !cut) { cut = true; h += '<div class="qcut">' + (Q.done ? 'Ab hier keine Tour Card' : 'Nach jetzigem Stand keine Tour Card') + '</div>'; } h += '<div class="qsr' + (x.id === me ? ' me' : '') + '"><div class="ql">' + (++k) + '.</div><div class="qn">' + nm(x.id) + '</div><div class="qp">' + x.v + '</div><div class="qsc">' + (has ? '<i class="qok">🎫 ' + (C.indexOf(x.id) >= 0 ? 'Tour Card' : 'nach jetzigem Stand') + '</i>' : '') + '</div></div>'; });
+    return h + '</div><div class="row c"><button class="btn pri" data-a="mNo">Weiter</button></div>';
   }
 
   function startEvent(c) { const evF = EVENTS[c.idx]; let im = {};
@@ -5153,7 +5174,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v202</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v204</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -5843,7 +5864,7 @@ const L = (function () {
     const H = {}, nm = {}; c.pros.forEach(p => { nm[p.name] = p.id; }); nm[c.pname] = c.me.id;
     Object.keys(CN).forEach(k => { nm[CN[k]] = 'team:' + k; });
     const idOf = n => (n < 0 ? c.me.id : 'pro:' + n);
-    const add = (se, idx, id) => { const e = EVENTS[idx]; if (!e || !id || e.t === 'pl' || isCLx(e)) return; if (c.tour && se === c.season && idx === c.idx) return; const a = (H[se] || (H[se] = {}))[idx] || (H[se][idx] = []); if (a.indexOf(id) < 0) a.push(id); };
+    const add = (se, idx, id) => { const e = EVENTS[idx]; if (!e || !id || e.qs || e.t === 'pl' || isCLx(e)) return; if (c.tour && se === c.season && idx === c.idx) return; const a = (H[se] || (H[se] = {}))[idx] || (H[se][idx] = []); if (a.indexOf(id) < 0) a.push(id); };
     const arch = (o, se) => Object.keys(o || {}).forEach(i => { const a = o[i]; if (!a || !a.p || !(a.c >= 0)) return; add(se, +i, a.w ? 'team:' + a.p[a.c] : idOf(a.p[a.c])); (a.o || []).forEach(b => { if (b && b.p && b.c >= 0) add(se, +i, idOf(b.p[b.c])); }); });
     arch(c.arch, c.season); Object.keys(c.archOld || {}).forEach(se => arch(c.archOld[se], +se));
     (c.log || []).forEach(x => { const e = EVENTS[x[1]]; if (e && e.t !== 'wc' && !isCLx(e) && x[2] < 100 && x[2] === evTot(e, x[0]) - 1) add(x[0], x[1], idOf(x[7] === 0 ? x[3] : x[4])); });
@@ -5945,7 +5966,7 @@ const L = (function () {
       const p = t.players[i], rk = rkOf(i), r = rk ? RK[rk - 1] : null;
       return '<div class="vsc ' + (p.bot ? '' : 'me') + (pcl ? ' clk" data-a="prof" data-id="' + p.id : '') + '"><b>' + fl(p.id) + esc(p.name) + '</b>' + (p.mn ? '<small class="nat">' + esc(p.mn.join(' & ')) + '</small>' : natOf(p.id) ? '<small class="nat">' + CN[natOf(p.id)] + '</small>' : '') + '<div><span><em>' + avOf(i) + '</em>' + (p.bot ? 'Average' : 'Dein Average') + '</span>' + (rk ? '<span><em>' + rk + '.</em>Weltrangliste</span><span><em>' + gbp(r.v) + '</em>Preisgeld</span>' : '') + '</div></div>';
     };
-    const ord = t.players.map((p, i) => i).filter(i => RK || t.players[i].bot).sort((x, y) => (RK ? rkOf(x) - rkOf(y) : t.players[y].bot - t.players[x].bot)).slice(0, t.players.length >= 16 ? 8 : 4), topN = {}; /* große Felder: Top 8, kleine: Top 4 */
+    const ord = t.players.map((p, i) => i).filter(i => RK || t.players[i].bot).sort((x, y) => (RK ? (rkOf(x) || 1e9) - (rkOf(y) || 1e9) || t.players[y].bot - t.players[x].bot : t.players[y].bot - t.players[x].bot)).slice(0, t.players.length >= 16 ? 8 : 4), topN = {}; /* große Felder: Top 8, kleine: Top 4 */
     ord.forEach((i, k) => { topN[i] = k + 1; });
     const tbl = i => (t.sd ? (i < t.sd ? '(' + (i + 1) + ')' : '') : '★' + topN[i]); /* mit Setzliste: Setzplatz statt Stern */
     const myN = cc && !t.wc ? cc.me.c || '' : '', cmp = i => !!(myN && t.players[i].bot && natOf(t.players[i].id) === myN);
@@ -5973,7 +5994,7 @@ const L = (function () {
         (S.split && S.split.tv === S.tv && !dl ? '' : run ? '<button class="btn pri" data-a="resume" data-k="' + rk + '">Laufendes Match fortsetzen</button>' : '<button class="btn pri" data-a="tPlay">' + (live ? 'Live-Duell beitreten' : dl ? 'Live-Duell starten' : 'Match starten') + '</button>') + (dl ? '<small>Ihr spielt gleichzeitig, jeder trägt an seinem Gerät die eigenen Würfe ein.</small>' : '') + (dm ? liveBtns() : '') + (S.tv === 'career' && !run ? wdBtn(curCar()) : '') + (S.split && S.split.tv === S.tv ? '<button class="btn pri spbtn" data-a="splitGo">⊞ Splitscreen fortsetzen</button>' : splitOk() ? '<button class="btn spbtn" data-a="splitStart">⊞ Alle ' + splitPend(t).length + ' Matches gleichzeitig (Splitscreen)</button><small>Jeder Spieler bekommt ein eigenes Feld mit eigener Tastatur.</small>' : '') + '</div>';
     }
     h += '</section><section class="cs s-f">';
-    if (!t.qual) h += '<div class="fav"><span>Top ' + ord.length + ' im Feld</span>' + ord.map((i, k) => '<b ' + (pcl ? 'class="clk" data-a="prof" data-id="' + t.players[i].id + '"' : '') + '>' + (tbl(i) ? '<i class="tb">' + tbl(i) + '</i>' : '') + nm(i) + '<small>' + (RK ? '#' + rkOf(i) + ' · ' : '') + 'Ø ' + avOf(i) + '</small></b>').join('') + '</div>';
+    if (!t.qual) h += '<div class="fav"><span>Top ' + ord.length + ' im Feld</span>' + ord.map((i, k) => '<b ' + (pcl ? 'class="clk" data-a="prof" data-id="' + t.players[i].id + '"' : '') + '>' + (tbl(i) ? '<i class="tb">' + tbl(i) + '</i>' : '') + nm(i) + '<small>' + (RK ? (rkOf(i) ? '#' + rkOf(i) : 'ohne Platz') + ' · ' : '') + 'Ø ' + avOf(i) + '</small></b>').join('') + '</div>';
     { /* Teilnehmerfeld, nach Rangliste bzw. Stärke geordnet (auf dem Handy ein eigener Bereich) */
       const lim = pend ? pend.r : total, out = {}, miF = t.players.findIndex(p => !p.bot);
       t.rounds.forEach((Rr, r) => { if (r >= lim || (t.gr && r < md)) return; Rr.forEach(M => { if (M.w < 0) return; out[M.w === M.a ? M.b : M.a] = r; }); });
@@ -6033,7 +6054,7 @@ const L = (function () {
               if (sc.over) { M = M0; fin = BA.k === q.length; } else M = { a: M0.a, b: M0.b, w: -1, s: st ? sc.s : sc.l, lv: st ? sc.l : null }; }
           }
         }
-        const row = (i, o) => '<div ' + (pcl ? 'data-a="prof" data-id="' + t.players[i].id + '" ' : '') + 'class="' + (pcl ? 'clk ' : '') + (M.w === i ? 'w' : M.w >= 0 ? 'l' : '') + (t.players[i].bot ? '' : ' me') + (topN[i] ? ' top' : '') + (cmp(i) ? ' cmp' : '') + '"><span>' + (topN[i] && !t.sd ? '<i class="tb">★' + topN[i] + '</i>' : '') + nm(i) + (t.injs && t.injs[t.players[i].id] ? ' <em class="injm" title="Krank/Verletzt – Gegner kampflos weiter">🏥</em>' : '') + (t.sd && i < t.sd ? ' <em class="sdn">(' + (i + 1) + ')</em>' : '') + ' <small>' + [RK ? '#' + rkOf(i) : '', M.v && M.v[o] ? 'Ø ' + (M.v[o] / 10).toFixed(1) : t.players[i].bot ? 'Stärke ' + t.players[i].bot.toFixed(1) : ''].filter(Boolean).join(' · ') + '</small>' + '</span><b' + (up === o ? ' class="up"' : '') + '>' + (M.s ? M.s[o] : '') + (M.lv ? '<i class="lvl">' + M.lv[o] + '</i>' : '') + '</b></div>';
+        const row = (i, o) => '<div ' + (pcl ? 'data-a="prof" data-id="' + t.players[i].id + '" ' : '') + 'class="' + (pcl ? 'clk ' : '') + (M.w === i ? 'w' : M.w >= 0 ? 'l' : '') + (t.players[i].bot ? '' : ' me') + (topN[i] ? ' top' : '') + (cmp(i) ? ' cmp' : '') + '"><span>' + (topN[i] && !t.sd ? '<i class="tb">★' + topN[i] + '</i>' : '') + nm(i) + (t.injs && t.injs[t.players[i].id] ? ' <em class="injm" title="Krank/Verletzt – Gegner kampflos weiter">🏥</em>' : '') + (t.sd && i < t.sd ? ' <em class="sdn">(' + (i + 1) + ')</em>' : '') + ' <small>' + [RK && rkOf(i) ? '#' + rkOf(i) : '', M.v && M.v[o] ? 'Ø ' + (M.v[o] / 10).toFixed(1) : t.players[i].bot ? 'Stärke ' + t.players[i].bot.toFixed(1) : ''].filter(Boolean).join(' · ') + '</small>' + '</span><b' + (up === o ? ' class="up"' : '') + '>' + (M.s ? M.s[o] : '') + (M.lv ? '<i class="lvl">' + M.lv[o] + '</i>' : '') + '</b></div>';
         h += M ? '<div data-k="' + r + ':' + k + '" class="bm ' + (nx ? 'next' : '') + (M.nw ? ' nw' : '') + (fin ? ' fin' : '') + (BA && r === BA.r && BA.ph === 'play' && M.w < 0 ? ' lv' : '') + '">' + row(M.a, 0) + row(M.b, 1) + '</div>' : t.seeds && r === 1 && t.seeds[k] !== undefined ? (M = { a: t.seeds[k], b: -1, w: -1 }, '<div data-k="' + r + ':' + k + '" class="bm sdw">' + row(M.a, 0) + '<div class="wt"><span>Sieger aus Runde 1</span></div></div>') : t.seeds2 && r === 2 && t.seeds2[k] !== undefined ? (M = { a: t.seeds2[k], b: -1, w: -1 }, '<div data-k="' + r + ':' + k + '" class="bm sdw">' + row(M.a, 0) + '<div class="wt"><span>Sieger aus Runde 2</span></div></div>') : '<div data-k="' + r + ':' + k + '" class="bm tbd"><div><span>offen</span></div><div><span>offen</span></div></div>';
       }
       h += '</div></div>';
@@ -6175,7 +6196,7 @@ const L = (function () {
       const ar = r && c.arch && c.arch[i];
       if (i < cqBase(c) && !(c.cq && c.cq.list.indexOf(i) >= 0 && !(r && !r.skip))) return ''; /* gespielte Turniere stehen unten bei den Turnierbäumen */
       let rc = ''; if (r && !r.skip && !r.nq && !r.wc && r.total) { const fe = r.champ === true ? 0 : (e.t === 'gs' ? r.total - 1 : r.total) - (r.stage || 0); rc = fe === 0 ? 'aw' : fe === 1 ? 'af' : isPL(e) ? '' : fe === 2 ? 'as' : fe === 3 ? 'aq' : ''; }
-      return '<div class="li ' + (i === c.idx ? 'cur' : '') + (r && !r.skip ? ' past' : '') + (rc ? ' ' + rc : '') + (ar ? ' clk" data-a="cArch" data-i="' + i : '') + '">' + evLogo(e) + '<div class="evtx"><b>' + e.name + (r && r.stf ? ' – S' + r.stf : i === c.idx && c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + (ar ? ' <em class="arl">Turnierbaum ›</em>' : '') + '</b><span>' + how + (e.t === 'wc' || e.t === 'gs' || isPL(e) || isCLx(e) ? '' : ' · Sieger ' + gbp(e.t === 'pc' ? PCPRIZE[6] : e.prize[e.prize.length - 1])) + '</span></div><div class="rq">' + (e.t !== 'wc' || true ? '<button class="ic qic' + (fmtGet(c, e) ? ' fown' : '') + '" data-a="fmtOpen" data-i="' + i + '" aria-label="Turnierformat" title="Turnierformat: Runden, Legs/Sätze, Preisgeld">🌳</button>' : '') + (isCLA(e) ? '<button class="ic qic" data-a="clTab" aria-label="Champions-League-Tabelle" title="Champions-League-Tabelle">📋</button>' : '') + (e.t !== 'wc' && !isPL(e) && !isCLx(e) ? '<button class="ic qic" data-a="cPrize" data-i="' + i + '" aria-label="Preisgeld pro Runde" title="Preisgeld pro Runde">💷</button>' : '') + (e.t !== 'pc' && e.t !== 'cl' && c.len !== 'pre' && (!r || (c.arch && c.arch[i] && !c.arch[i].k)) ? '<button class="ic qic" data-a="cQual" data-i="' + i + '" aria-label="Qualifikationsrennen" title="Qualifikationsrennen">🏁</button>' : '') + (isPL(e) && c.pl && c.pl.se === c.season ? '<button class="ic qic" data-a="plTab" aria-label="Premier-League-Tabelle" title="Premier-League-Tabelle">📋</button>' : '') + '<div class="r">' + rt + '</div></div></div>';
+      return '<div class="li ' + (i === c.idx ? 'cur' : '') + (r && !r.skip ? ' past' : '') + (rc ? ' ' + rc : '') + (ar ? ' clk" data-a="cArch" data-i="' + i : '') + '">' + evLogo(e) + '<div class="evtx"><b>' + e.name + (r && r.stf ? ' – S' + r.stf : i === c.idx && c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + (ar ? ' <em class="arl">Turnierbaum ›</em>' : '') + '</b><span>' + how + (e.t === 'wc' || e.t === 'gs' || isPL(e) || isCLx(e) ? '' : ' · Sieger ' + gbp(e.t === 'pc' ? PCPRIZE[6] : e.prize[e.prize.length - 1])) + '</span></div><div class="rq">' + (e.t !== 'wc' || true ? '<button class="ic qic' + (fmtGet(c, e) ? ' fown' : '') + '" data-a="fmtOpen" data-i="' + i + '" aria-label="Turnierformat" title="Turnierformat: Runden, Legs/Sätze, Preisgeld">🌳</button>' : '') + (e.qs ? '<button class="ic qic" data-a="qsTab" aria-label="Q-School-Tabelle" title="Q-School-Tabelle">📋</button>' : '') + (isCLA(e) ? '<button class="ic qic" data-a="clTab" aria-label="Champions-League-Tabelle" title="Champions-League-Tabelle">📋</button>' : '') + (e.t !== 'wc' && !isPL(e) && !isCLx(e) ? '<button class="ic qic" data-a="cPrize" data-i="' + i + '" aria-label="Preisgeld pro Runde" title="Preisgeld pro Runde">💷</button>' : '') + (e.t !== 'pc' && e.t !== 'cl' && c.len !== 'pre' && (!r || (c.arch && c.arch[i] && !c.arch[i].k)) ? '<button class="ic qic" data-a="cQual" data-i="' + i + '" aria-label="Qualifikationsrennen" title="Qualifikationsrennen">🏁</button>' : '') + (isPL(e) && c.pl && c.pl.se === c.season ? '<button class="ic qic" data-a="plTab" aria-label="Premier-League-Tabelle" title="Premier-League-Tabelle">📋</button>' : '') + '<div class="r">' + rt + '</div></div></div>';
     }).join('') + '</div>';
     h += '</section><section class="cs s-arch"><button class="btn hofb" data-a="hof">🏆 Ehrentafel – alle Turniersieger</button>';
     const olds = Object.keys(c.archOld || {}).map(Number).filter(n => n !== c.season).sort((x, y) => y - x);
@@ -6430,6 +6451,7 @@ const L = (function () {
     if (m.t === 'cltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vCLTab() + '</div></div>';
     if (m.t === 'lgavg') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vLgAvg(m.lg) + '</div></div>';
     if (m.t === 'lgm') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vLgM(m.lg, m.id) + '</div></div>';
+    if (m.t === 'qstab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + qsTabHtml(curCar()) + '</div></div>';
     if (m.t === 'simsum') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + simSumHtml(m) + '</div></div>';
     if (m.t === 'plani') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + plAnimHtml(curCar()) + '</div></div>';
     if (m.t === 'pltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vPLTab() + '</div></div>';
@@ -6574,7 +6596,8 @@ const L = (function () {
       S.modal = { t: 'confirm', text: esc(x.c.pname || 'Karriere') + ' (Saison ' + x.c.season + ', Termin ' + (x.c.idx + 1) + ') in Slot ' + (i + 1) + ' wiederherstellen?', yes: 'Wiederherstellen', fn() { let c = clone(x.c); try { c = migCareer(c) || c; } catch (e) {} S.data.careers[i] = c; saveData(); S.bk = null; } }; render();
     },
     qsWatch() { const c = curCar(); if (!c || !(EVENTS[c.idx] || {}).qs) return; if (!c.tour) { S.gain = null; startEvent(c); } if (c.tour) { delete c.tour.shown; S.tv = 'career'; S.view = 'tour'; } saveData(); render(); },
-    qsSkip() { const c = curCar(); if (!c) return; const se = c.season; let g = 0; while (c.season === se && (EVENTS[c.idx] || {}).qs && !qsElig(c) && g++ < 10) { if (!c.tour) startEvent(c); const t = c.tour; if (!t) break; for (let k = 0; k < 300 && !t.done; k++) L.tourAdvance(t); finishEvent(c); } S.gain = null; S.plShow = 0; saveData(); S.view = 'career'; render(); },
+    qsSkip() { const c = curCar(); if (!c) return; const se = c.season; let g = 0; while (c.season === se && (EVENTS[c.idx] || {}).qs && !qsElig(c) && g++ < 10) { if (!c.tour) startEvent(c); const t = c.tour; if (!t) break; for (let k = 0; k < 300 && !t.done; k++) L.tourAdvance(t); finishEvent(c); } S.gain = null; S.plShow = 0; if (S.qsFinal) { S.qsFinal = 0; S.qsNext = 1; S.modal = { t: 'qstab' }; } saveData(); S.view = 'career'; render(); },
+    qsTab() { S.modal = { t: 'qstab' }; render(); },
     ncRun() { const c = curCar(); if (!c || !ncNow(c)) return; ncRun(c); saveData(); S.view = 'career'; render(); try { window.scrollTo(0, 0); } catch (e) {} },
     simSeas(d) { const c = curCar(); if (!c || !c.sim) return; simSeasons(c, +d.n || 5); render(); },
     simWatch() { const c = curCar(); if (!c || !c.sim) return; S.seasonEnd = null; if (simWatch(c)) { S.tv = 'career'; S.view = 'tour'; } render(); },
@@ -6662,6 +6685,7 @@ const L = (function () {
     camNow() { camNow(); },
     camPhone() { camPhoneStart(); },
     mNo() {
+      if (S.modal && S.modal.t === 'qstab' && S.qsNext) { S.qsNext = 0; S.modal = S.gain ? { t: 'gain' } : S.seasonEnd ? { t: 'season' } : null; render(); return; }
       if (S.modal && S.modal.t === 'gain' && S.seasonEnd) { S.modal = { t: 'season' }; render(); return; }
       if (S.modal && S.modal.t === 'season') S.seasonEnd = null;
       S.modal = null; render();
@@ -6800,7 +6824,7 @@ const L = (function () {
     cStart() { S.pcMsg = ''; const c = curCar(); if (c.tour) return; S.gain = null; startEvent(c); saveData(); duoQuiet(c); if (c.tour) { S.tv = 'career'; S.view = 'tour'; } else if (S.gain) S.modal = { t: 'gain' }; else if (S.seasonEnd) S.modal = { t: 'season' }; render(); },
     cTour() { const a = wmReseed(curCar()), b = etReseed(curCar()), d = mpFix(curCar()) | legFix(curCar()), e2 = duoClose(curCar()), e3 = wcFix(curCar()); if (a || b || d || e2 || e3) saveData(); S.tv = 'career'; S.view = 'tour'; render(); },
     cArch(d) { const c = curCar(), sn = d.s ? +d.s : 0, src = c && (sn ? c.archOld && c.archOld[sn] : c.arch); if (!src || !src[d.i]) return; S.tv = 'arch'; S.archS = sn; S.archI = +d.i; S.archSt = 0; S.view = 'tour'; render(); try { window.scrollTo(0, 0); } catch (e) {} },
-    cFinish() { const c = curCar(); if (!c.tour || !c.tour.done) return; if (c.sim) { simFin(c); S.view = 'career'; render(); return; } S.gain = null; S.adopted = 0; finishEvent(c); saveData(); duoQuiet(c); if (c.tour && !S.adopted) { S.tv = 'career'; S.view = 'tour'; } else { S.view = 'career'; if (S.plShow) { S.plShow = 0; S.modal = { t: 'pltab' }; } else if (S.gain) { S.modal = { t: 'gain' }; if (S.gain.res && S.gain.res.champ) boom('Titel!', 'gold', S.gain.ev, true); } else if (S.seasonEnd) S.modal = { t: 'season' }; } render(); },
+    cFinish() { const c = curCar(); if (!c.tour || !c.tour.done) return; if (c.sim) { simFin(c); S.view = 'career'; render(); return; } S.gain = null; S.adopted = 0; finishEvent(c); saveData(); duoQuiet(c); if (c.tour && !S.adopted) { S.tv = 'career'; S.view = 'tour'; } else { S.view = 'career'; if (S.qsFinal) { S.qsFinal = 0; S.qsNext = 1; S.modal = { t: 'qstab' }; } else if (S.plShow) { S.plShow = 0; S.modal = { t: 'pltab' }; } else if (S.gain) { S.modal = { t: 'gain' }; if (S.gain.res && S.gain.res.champ) boom('Titel!', 'gold', S.gain.ev, true); } else if (S.seasonEnd) S.modal = { t: 'season' }; } render(); },
     cReset() { if (S.simOn) { ACT.simDel(); return; } S.modal = { t: 'confirm', text: 'Karriere löschen und neu beginnen? Rangliste und Preisgeld gehen verloren.', yes: 'Neu beginnen', dng: true, fn() { if (S.inDuo) { duoDelete(); return; } trashPut(S.data.careers[S.data.cslot]); S.data.careers[S.data.cslot] = null; S.cs = null; dropKey('c' + S.data.cslot); saveData(); } }; render(); },
     delP(d) {
       const p = S.data.players.find(x => x.id === d.id);
