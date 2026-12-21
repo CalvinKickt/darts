@@ -931,6 +931,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 @media (max-width:560px){.sblog span{font-size:12px;padding:3px 6px}.sblog span:nth-last-child(n+6){display:none}}
 
 .cltab tr.z3 td:first-child{box-shadow:inset 3px 0 0 #60a5fa}.cltab tr.cutr.c15 td{color:#34d399!important}.cltab tr.cutr.c31 td{color:#60a5fa!important}.cltab tr.cutr.c63 td{color:#f5c542!important}
+.clsu{font-style:normal;font-weight:900;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:11px;color:#0b0f15;vertical-align:1px}.clsu.s1{background:#34d399}.clsu.s2{background:#60a5fa}.clsu.s3{background:#f5c542}
 </style>
 </head>
 <body>
@@ -3565,6 +3566,10 @@ const L = (function () {
     const f = () => { const R = r.getBoundingClientRect(), D = d.getBoundingClientRect(); b.classList.toggle('hid', R.top >= D.top && R.bottom <= D.bottom); };
     if (!d.__clo) { d.__clo = 1; d.addEventListener('scroll', f, { passive: true }); } f();
   }
+  function clSure(T) { /* sicher unter den Top N: weniger als N andere können noch gleichziehen oder vorbeiziehen (max. 5 Punkte pro offenem Spieltag) */
+    const mx = T.map(x => x.pts + 5 * Math.max(0, 10 - x.m));
+    return T.map((x, i) => { let n = 0; for (let j = 0; j < T.length; j++) if (j !== i && mx[j] >= x.pts) n++; return n < 16 ? 1 : n < 32 ? 2 : n < 64 ? 3 : 0; });
+  }
   function vCLTab() {
     const c = curCar(); if (!c) return '';
     const C = clEnsure(c), T = clTable(c), mi = clMyIdx(c), by = clBy(c), played = Object.keys(C.md).length;
@@ -3579,7 +3584,9 @@ const L = (function () {
       h += '<details class="clpl"><summary>Dein Spielplan · Gegner im Schnitt Platz ' + avg.toFixed(1).replace('.', ',') + ' zu Saisonbeginn</summary>' + rows.join('') + '</details>';
     }
     h += '<p class="note">Platz 1–16: direkt in der Endrunde · 17–32: Playoff-Runde 2 · 33–64: Playoff-Runde 1 (33 gegen 64 …) · ab 65: ausgeschieden (65–96 £6.000, 97–128 £3.000). Playoff-Verlierer: Runde 1 £10.000, Runde 2 £15.000. Bei Punktgleichheit zählt die Legdifferenz.</p>';
-    h += '<table class="rtab cltab"><tr><th>#</th><th>Spieler</th><th>Sp</th><th>S</th><th>Legs</th><th>Diff.</th><th>Pkt</th></tr>' + T.map((x, r) => '<tr class="clk ' + (r < 16 ? 'z1' : r < 32 ? 'z3' : r < 64 ? 'z2' : '') + (isMine(c, x.p) ? ' me' : clHum(x.p) ? ' mate' : '') + '" data-a="lgM" data-lg="cl" data-id="' + x.id + '"><td>' + (r + 1) + '</td><td>' + clF(x.p) + esc(x.p.name) + ' <small>(' + (x.i + 1) + '.)</small></td><td>' + x.m + '</td><td>' + x.w + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>' + (r === 15 || r === 31 || r === 63 ? '<tr class="cutr c' + r + '"><td colspan="7">' + (r === 15 ? '▲ Endrunde' : r === 31 ? '▲ Playoff-Runde 2' : '▲ Playoff-Runde 1') + '</td></tr>' : '')).join('') + '</table>';
+    const SU = clSure(T);
+    h += '<p class="note"><i class="clsu s1">✓</i> Endrunde sicher · <i class="clsu s2">✓</i> mindestens Playoff-Runde 2 sicher · <i class="clsu s3">✓</i> Playoffs sicher</p>';
+    h += '<table class="rtab cltab"><tr><th>#</th><th>Spieler</th><th>Sp</th><th>S</th><th>Legs</th><th>Diff.</th><th>Pkt</th></tr>' + T.map((x, r) => '<tr class="clk ' + (r < 16 ? 'z1' : r < 32 ? 'z3' : r < 64 ? 'z2' : '') + (isMine(c, x.p) ? ' me' : clHum(x.p) ? ' mate' : '') + '" data-a="lgM" data-lg="cl" data-id="' + x.id + '"><td>' + (r + 1) + '</td><td>' + clF(x.p) + esc(x.p.name) + ' <small>(' + (x.i + 1) + '.)</small>' + (SU[r] ? '<i class="clsu s' + SU[r] + '" title="' + ['', 'Endrunde sicher', 'Playoff-Runde 2 sicher', 'Playoffs sicher'][SU[r]] + '">✓</i>' : '') + '</td><td>' + x.m + '</td><td>' + x.w + '</td><td>' + x.lf + ':' + x.la + '</td><td>' + (x.lf - x.la > 0 ? '+' : '') + (x.lf - x.la) + '</td><td><b>' + x.pts + '</b></td></tr>' + (r === 15 || r === 31 || r === 63 ? '<tr class="cutr c' + r + '"><td colspan="7">' + (r === 15 ? '▲ Endrunde' : r === 31 ? '▲ Playoff-Runde 2' : '▲ Playoff-Runde 1') + '</td></tr>' : '')).join('') + '</table>';
     setTimeout(clObs, 30);
     void played; return h + '<button class="rkme clme" data-a="clMe" aria-label="Zu meinem Platz">↓ Zu mir</button></div>';
   }
@@ -3898,7 +3905,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v181</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v182</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -3983,7 +3990,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v181) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v182) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4131,7 +4138,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '181' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '182' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4820,7 +4827,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v181</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v182</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
