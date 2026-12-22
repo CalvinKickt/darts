@@ -949,6 +949,7 @@ details.more{margin:-4px 0 14px;color:var(--mu);font-size:14px}details.more summ
 .qsb .qst{margin:14px auto 6px;width:100%;max-width:520px;text-align:left}.qsb .qsh{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700}.qsr{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;font-size:15px;color:var(--tx)}.qsr:nth-child(even){background:rgba(255,255,255,.035)}.qsr .qn{flex:1}.qsr .qp{font-weight:800;min-width:28px;text-align:right}.qsr .qsc{min-width:92px;font-size:12px;color:var(--gd)}.qsr.me{background:rgba(52,211,153,.12);color:var(--ac)}.pcm.good{color:var(--ac)}.qse{font-style:normal;color:var(--tx);font-weight:700}
 .qsh2{margin:16px 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}.qday{margin:0 0 10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03)}.qdt{font-weight:800;margin:0 0 4px;color:var(--gd)}.qsr .ql{min-width:92px;color:var(--mu);font-size:13px}.qok{font-style:normal;color:var(--ac);font-size:12px}.qno{font-style:normal;color:var(--mu)}.qcut{margin:8px 0;padding:6px 10px;border-top:2px dashed rgba(239,68,68,.6);color:#f87171;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .cldbg{display:block;font-size:10px;opacity:.55;margin-top:2px}
+.duoloc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.15)}.duoloc span{flex:1}.duoloc.on{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.4)}
 </style>
 </head>
 <body>
@@ -2023,7 +2024,21 @@ const L = (function () {
     const b = c.duo && duoMems(c).find(m => m.pid === myPid()); if (b && b.lp && myPid() === b.pid) { doc.ps.forEach(p => { if (p.id === b.pid) p.id = b.lp; }); if (doc.winner === b.pid) doc.winner = b.lp; } /* Mitspieler: Spiele unter seinem eigenen Spieler verbuchen */
   }
   /* ---------- Gemeinsame Karriere: zwei Spieler in einer Tour, gespeichert unter shared/ (nie in den privaten Spielständen) ---------- */
-  function myPid() { const D = S.duo; if (!D || !D.duo || !ME_UID) return null; if (D.duo.a && D.duo.a.uid === ME_UID) return D.me.id; if (D.duo.b && D.duo.b.uid === ME_UID) return D.duo.b.pid; const xm = (D.duo.x || []).find(z => z.uid === ME_UID); return xm ? xm.pid : null; }
+  function duoLocOn() { const D = S.duo; if (!D || !D.duo) return false; try { return localStorage.getItem('darts.duoLoc') === String(D.cid || D.duo.a.uid); } catch (e) { return false; } }
+  function duoIds(D) { return [D.me.id].concat(duoMems(D).map(m => m.pid)).filter(Boolean); }
+  function duoNm(D, id) { if (id === D.me.id) return flag(D.me.c) + esc(D.pname); const m = duoMems(D).find(z => z.pid === id); return m ? flag(m.c) + esc(m.name) : '?'; }
+  function myPid() { const p0 = myPid0(); if (!p0 || !S.duoAs || !duoLocOn()) return p0; return duoIds(S.duo).indexOf(S.duoAs) >= 0 ? S.duoAs : p0; }
+  function duoAuto() { /* zu zweit an einem Gerät: automatisch zu dem Spieler wechseln, der ein Match offen hat */
+    const D = S.duo; if (!duoLocOn() || !D || !D.tour || D.tour.done || !myPid0()) return; const t = D.tour, cur = myPid();
+    try { if (duoPend(t)) return; for (const id of duoIds(D)) { if (id === cur) continue; S.duoAs = id; if (duoPend(t)) return; } } catch (e) {}
+    S.duoAs = cur;
+  }
+  function duoLocBar(c) {
+    if (!c || !c.duo || !myPid0() || duoIds(c).length < 2) return '';
+    if (!duoLocOn()) return '<div class="duoloc"><span>🖥️ Ist dein Mitspieler gerade bei dir?</span><button class="btn sm" data-a="duoLoc">Beide an diesem Gerät spielen</button></div>';
+    return '<div class="duoloc on"><span>🖥️ Zu zweit an diesem Gerät · am Zug: <b>' + duoNm(c, myPid()) + '</b></span><button class="btn sm" data-a="duoSw">⇄ Spieler wechseln</button><button class="btn sm" data-a="duoLoc">Ausschalten</button></div>';
+  }
+  function myPid0() { const D = S.duo; if (!D || !D.duo || !ME_UID) return null; if (D.duo.a && D.duo.a.uid === ME_UID) return D.me.id; if (D.duo.b && D.duo.b.uid === ME_UID) return D.duo.b.pid; const xm = (D.duo.x || []).find(z => z.uid === ME_UID); return xm ? xm.pid : null; }
   function duoB(c) { return c && c.duo && c.duo.b ? c.pros.find(p => p.id === c.duo.b.pid && p.hu) || null : null; }
   function duoMems(c) { return c && c.duo ? [c.duo.b].concat(c.duo.x || []).filter(Boolean) : []; } /* alle Mitspieler außer dem Ersteller */
   function duoHum(c) { return duoMems(c).map(m => c.pros.find(p => p.id === m.pid && p.hu)).filter(Boolean); }
@@ -2031,7 +2046,7 @@ const L = (function () {
   function duoFreePro(c) { const inT = {}; [c.tour, c.next && c.next.tour].forEach(t => { if (t) t.players.forEach(p => { inT[p.id] = 1; }); }); const R = rankBy(c, oom).map(x => x.p).filter(p => p && /^pro:/.test(p.id) && !p.hu && !inT[p.id]); return R[R.length - 1] || null; }
   function huIn(c, field) { return field.indexOf(c.me) >= 0 || duoHum(c).some(p => field.indexOf(p) >= 0); }
   const tmOwner = g => { const h = g && g.ps.find(q => q.mem && q.team && !q.team.some(Boolean)); return h ? h.mem[0] : null; };
-  const remoteTurn = () => { if (!(S.g && !S.g.over && S.g.tour && S.g.tour.duel)) return false; const p = S.g.ps[S.g.cur], ow = tmOwner(S.g); if (ow) { if (p.bot) return myPid() !== ow; return (p.mem ? p.mem[(p.tv || 0) % 2] : p.id) !== myPid(); } return p.id !== myPid(); };
+  const remoteTurn = () => { if (!(S.g && !S.g.over && S.g.tour && S.g.tour.duel)) return false; if (duoLocOn()) return false; const p = S.g.ps[S.g.cur], ow = tmOwner(S.g); if (ow) { if (p.bot) return myPid() !== ow; return (p.mem ? p.mem[(p.tv || 0) % 2] : p.id) !== myPid(); } return p.id !== myPid(); };
   function projAhead(t) { /* gemeinsame Karriere: Turnierbaum über die laufende Runde hinaus vorausberechnen; Bot-Matches werden einmal simuliert und in t.ahead gemerkt */
     if (!t || t.done || !t.rounds.length) return { V: t ? t.rounds : [], ch: false };
     const V = t.rounds.map(R => R.map(m => Object.assign({}, m))), md = t.gr ? t.gr.md : 0, total = L.tourTotal(t); let ch = false;
@@ -3960,7 +3975,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v210</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v211</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4045,7 +4060,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v210) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v211) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4193,7 +4208,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '210' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '211' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -5242,7 +5257,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v210</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v211</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -6055,7 +6070,7 @@ const L = (function () {
       h += '<div class="tact"><span>' + (t.qual ? (meWon ? 'Qualifiziert für das Hauptfeld!' : 'Qualifikation verpasst') : t.clx ? (meWon ? 'Match gewonnen!' : 'Spieltag beendet') : t.pl === 1 && t.qk ? 'Spieltag beendet' : t.pl === 1 ? (meWon ? 'Spieltag gewonnen!' : 'Spieltag beendet') : meWon ? 'Turniersieg!' : 'Turnier beendet') + '</span>' + (t.pl === 1 && t.qk ? '' : '<b>' + (t.qual ? '' : '🏆 ') + nm(t.champ) + '</b>') + (t.arch ? '<small class="archn">' + (t.side ? 'Parallele Staffel dieses Turniers' : 'Archiv') + (!t.side && S.archS ? ' · Saison ' + S.archS : '') + (t.cut ? ' · ab Viertelfinale' : '') + (cc && !t.wc && rkHist(cc, S.archS || cc.season, S.archI) ? ' · Weltrangliste: Stand vor diesem Turnier' : ' · Ranglistenplätze zeigen den heutigen Stand') + '</small>' + '' : S.tv === 'next' ? '<small class="archn">Wird verbucht, sobald das laufende Turnier beendet ist.</small>' : car ? '<button class="btn pri" data-a="cFinish">' + (t.qual ? (meWon ? 'Weiter zum Hauptfeld' : 'Weiter') : t.pl ? 'Weiter zur Tabelle' : 'Preisgeld verbuchen und weiter') + '</button>' : '<button class="btn pri" data-a="tClose">Turnier schließen</button>') + '</div>';
     } else if (pend && duoT && !(DV && DV.play)) {
       const M = t.rounds[pend.r] && t.rounds[pend.r][pend.m], kn = M && M.a >= 0 && M.b >= 0;
-      h += '<div class="tact"><span>' + rn(pend.r) + '</span><b>Warten auf deinen Mitspieler</b><small>' + (DV && !DV.out ? 'Dein nächster Gegner steht erst fest, wenn auf der anderen Seite des Turnierbaums gespielt ist. Dein Mitspieler muss dort erst seine Runde spielen.' : kn ? nm(M.a) + ' gegen ' + nm(M.b) + ' wird gerade gespielt. Danach geht das Turnier automatisch weiter.' : 'Dein Mitspieler spielt gerade seine Runde. Danach geht das Turnier automatisch weiter.') + '</small>' + liveBtns() + (S.tv === 'career' && cc ? duoNextBtn(cc) : '') + '</div>';
+      h += (cc && cc.duo ? duoLocBar(cc) : '') + '<div class="tact"><span>' + rn(pend.r) + '</span><b>Warten auf deinen Mitspieler</b><small>' + (DV && !DV.out ? 'Dein nächster Gegner steht erst fest, wenn auf der anderen Seite des Turnierbaums gespielt ist. Dein Mitspieler muss dort erst seine Runde spielen.' : kn ? nm(M.a) + ' gegen ' + nm(M.b) + ' wird gerade gespielt. Danach geht das Turnier automatisch weiter.' : 'Dein Mitspieler spielt gerade seine Runde. Danach geht das Turnier automatisch weiter.') + '</small>' + liveBtns() + (S.tv === 'career' && cc ? duoNextBtn(cc) : '') + '</div>';
     } else if (pend) {
       const dm = duoT, pm = pend, M = t.rounds[pm.r][pm.m], rk = S.tv === 'career' ? 'c' + curSlot() : String(S.tv), run = !!S.res[rk], dl = dm ? duelKeyFor(cc, t, pm) : '', live = dl && S.duel && S.duel.key === dl && S.duel.g && !S.duel.g.over;
       h += '<div class="tact"><span>' + rn(pm.r) + ' · ' + lenTxt(L.tourCfg(t, pm.r)) + (dl ? ' · Live-Duell' : '') + '</span><div class="vs">' + vsCard(M.a) + '<i>vs</i>' + vsCard(M.b) + '</div>' + (S.tv === 'career' && !t.wc && !dm ? hhLine(cc, t, M) : '') +
@@ -6240,6 +6255,7 @@ const L = (function () {
         (inq ? '<button class="btn pri" data-a="cStart">Qualifiziert! Turnier starten</button>' : ev.t === 'et' ? '<p class="am">Nicht direkt qualifiziert. Über die Qualifikation kommst du mit zwei Siegen ins Hauptfeld.</p><button class="btn pri" data-a="cStart">Qualifikation spielen</button>' : (isPL(ev) ? '<p class="bad">Du bist nicht dabei.</p><button class="btn pri" data-a="cStart">' + (ev.t === 'pl' ? 'Spieltag ansehen' : 'Finalabend ansehen') + '</button> <button class="btn" data-a="plTab">Tabelle</button>' : '<p class="bad">' + (ev.t === 'wc' ? 'Nicht nominiert.' : 'Nicht qualifiziert.') + '</p><button class="btn" data-a="cStart">Turnier ohne mich ausspielen lassen</button>'));
     }
     try { act += wdBtn(c); } catch (e) {}
+    if (c.duo) { try { h += duoLocBar(c); } catch (e) {} }
     if (!c.sim && (ncNow(c) || (EVENTS[c.idx] || {}).qs)) h += qsBox(c);
     else if (!c.sim) h += '<div class="tact">' + evLogo(ev, 1) + '<span>' + (c.tour ? 'Läuft gerade' : 'Nächstes Turnier') + ' · Termin ' + (c.idx + 1) + ' von ' + nShow(c.idx) + '</span><b>' + ev.name + (c.tour && c.tour.stf ? ' – S' + c.tour.stf : '') + '</b>' + act + (c.duo ? liveBtns() : '') + '</div>';
     try { h += injNews(c); } catch (e) {}
@@ -6583,6 +6599,7 @@ const L = (function () {
   }
   document.addEventListener('scroll', () => { brStk(); rkVis(); brVis(); }, true);
   function render() {
+    try { if (S.duo && S.inDuo && (S.view === 'career' || S.view === 'tour') && !(S.g && !S.g.over)) duoAuto(); } catch (e) {}
     if (S.inSplit) { S.splitDirty = true; return; }
     if (S._lv !== S.view) { S._lv = S.view; const fx0 = document.getElementById('fx'); if (fx0) fx0.innerHTML = ''; }
     const _k = () => { const d = document.querySelector('.ov .dlg'); if (!d) return ''; const h = d.querySelector('.pfh b'); return (d.className || '') + '|' + (h ? h.textContent.slice(0, 60) : ''); };
@@ -6666,6 +6683,8 @@ const L = (function () {
     qsWatch() { const c = curCar(); if (!c || !(EVENTS[c.idx] || {}).qs) return; if (!c.tour) { S.gain = null; startEvent(c); } if (c.tour) { delete c.tour.shown; S.tv = 'career'; S.view = 'tour'; } saveData(); render(); },
     qsSkip() { const c = curCar(); if (!c) return; const se = c.season; let g = 0; while (c.season === se && (EVENTS[c.idx] || {}).qs && !qsElig(c) && g++ < 10) { if (!c.tour) startEvent(c); const t = c.tour; if (!t) break; for (let k = 0; k < 300 && !t.done; k++) L.tourAdvance(t); finishEvent(c); } S.gain = null; S.plShow = 0; if (S.qsFinal) { S.qsFinal = 0; S.qsNext = 1; S.modal = { t: 'qstab' }; } saveData(); S.view = 'career'; render(); },
     qsTab() { S.modal = { t: 'qstab' }; render(); },
+    duoLoc() { const D = S.duo; if (!D) return; try { if (duoLocOn()) { localStorage.removeItem('darts.duoLoc'); S.duoAs = null; } else localStorage.setItem('darts.duoLoc', String(D.cid || D.duo.a.uid)); } catch (e) {} render(); },
+    duoSw() { const D = S.duo; if (!D) return; const ids = duoIds(D), i = ids.indexOf(myPid()); S.duoAs = ids[(i + 1) % ids.length]; render(); },
     ncRun() { const c = curCar(); if (!c || !ncNow(c)) return; ncRun(c); saveData(); S.view = 'career'; render(); try { window.scrollTo(0, 0); } catch (e) {} },
     simSeas(d) { const c = curCar(); if (!c || !c.sim) return; simSeasons(c, +d.n || 5); render(); },
     simWatch() { const c = curCar(); if (!c || !c.sim) return; S.seasonEnd = null; if (simWatch(c)) { S.tv = 'career'; S.view = 'tour'; } render(); },
@@ -6805,7 +6824,7 @@ const L = (function () {
       const t = tourOf(S.tv), duo = (S.tv === 'career' || S.tv === 'next') && S.inDuo && curCar() && curCar().duo, DV = duo ? duoView(t) : null, p = t && (duo ? DV && DV.play : L.tourPending(t)); if (!p) return;
       if (DV && DV.ch) saveData();
       const VT = DV ? Object.assign({}, t, { rounds: DV.V }) : t, M = VT.rounds[p.r][p.m];
-      const tr = { k: S.tv, r: p.r, m: p.m, s: curSlot() }; if (duo) { tr.pp = [M.a, M.b]; const dk = duelKeyFor(curCar(), VT, p); if (dk) tr.duel = dk; } startGame(L.tourCfg(t, p.r), [t.players[M.a], t.players[M.b]], tr);
+      const tr = { k: S.tv, r: p.r, m: p.m, s: curSlot() }; if (duo) { tr.pp = [M.a, M.b]; const dk = duoLocOn() ? null : duelKeyFor(curCar(), VT, p); if (dk) tr.duel = dk; } startGame(L.tourCfg(t, p.r), [t.players[M.a], t.players[M.b]], tr);
       if (S.tv === 'career') {
         const c = curCar(), ev = EVENTS[c.idx];
         const tvo = (c.opt && c.opt.tv) || 'mj';
