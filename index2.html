@@ -3992,7 +3992,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v216</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v217</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4077,7 +4077,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v216) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v217) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4225,7 +4225,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '216' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '217' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -4351,9 +4351,26 @@ const L = (function () {
      Jedes Feld hat seinen eigenen Spielstand; Aktionen laufen über inSlot().
      ====================================================================== */
   const SPK = ['g', 'hist', 'mod', 'shown', 'pre', 'sum', 'sumErr', 'pc', 'bak', 'mdKey', 'gts', 'inp', 'flash'];
-  function splitPend(t) { if (!t || t.done || !t.rounds || !t.rounds.length) return []; const r = t.rounds.length - 1;
+  function spDuo(tv) { const c = curCar(); return (tv || S.tv) === 'career' && !!(S.inDuo && c && c.duo && duoLocOn()); }
+  function spPendDuo(t) { /* je Spieler an diesem Gerät sein nächstes Match (auch vorausgespielt) */
+    const D = S.duo, keep = S.duoAs, out = [], seen = {}; if (!D || !t || t.done) return out;
+    try { duoIds(D).forEach(pid => { S.duoAs = pid; const V = duoView(t); if (!V || !V.play) return; const M = V.V[V.play.r] && V.V[V.play.r][V.play.m]; if (!M || M.a < 0 || M.b < 0) return;
+      const k = V.play.r + ':' + Math.min(M.a, M.b) + ':' + Math.max(M.a, M.b); if (seen[k]) return; seen[k] = 1; out.push({ M: { a: M.a, b: M.b, w: -1 }, m: V.play.m, r: V.play.r, pp: [M.a, M.b] }); }); } finally { S.duoAs = keep; }
+    return out;
+  }
+  const spKey = g => !g || !g.tour ? '' : g.tour.pp ? 'p' + g.tour.r + ':' + Math.min(g.tour.pp[0], g.tour.pp[1]) + ':' + Math.max(g.tour.pp[0], g.tour.pp[1]) : g.tour.r + ':' + g.tour.m;
+  const xKey = x => x.pp ? 'p' + x.r + ':' + Math.min(x.pp[0], x.pp[1]) + ':' + Math.max(x.pp[0], x.pp[1]) : x.r + ':' + x.m;
+  function spInfo(t, g) { /* passt das Match zum Turnier, und ist es dort schon entschieden? */
+    if (!t || !g || !g.tour || !g.ps || g.ps.length !== 2) return { ok: false, done: false };
+    const r = g.tour.r, pa = g.tour.pp;
+    if (pa) { const A = t.players[pa[0]], B = t.players[pa[1]], ok = !!(A && B && A.id === g.ps[0].id && B.id === g.ps[1].id), R = t.rounds[r];
+      const mm = R && R.find(m => (m.a === pa[0] && m.b === pa[1]) || (m.a === pa[1] && m.b === pa[0])), k = r + ':' + Math.min(pa[0], pa[1]) + ':' + Math.max(pa[0], pa[1]);
+      return { ok, done: !!(t.done || (mm ? mm.w >= 0 : t.ahead && t.ahead[k])) }; }
+    const M = t.rounds[r] && t.rounds[r][g.tour.m]; return { ok: spSame(t, g), done: !!(M && M.w >= 0) };
+  }
+  function splitPend(t, tv) { if (spDuo(tv)) return spPendDuo(t); if (!t || t.done || !t.rounds || !t.rounds.length) return []; const r = t.rounds.length - 1;
     return t.rounds[r].map((M, m) => ({ M, m, r })).filter(x => x.M.w < 0 && (!t.players[x.M.a].bot || !t.players[x.M.b].bot)); }
-  function splitOk() { const tv = S.tv; if (tv === 'career' || tv === 'next' || tv === 'arch' || tv === 'side' || S.inDuo) return false; return splitPend(tourOf(tv)).length >= 2; }
+  function splitOk() { const tv = S.tv; if (spDuo(tv)) return splitPend(tourOf(tv), tv).length >= 2; if (tv === 'career' || tv === 'next' || tv === 'arch' || tv === 'side' || S.inDuo) return false; return splitPend(tourOf(tv)).length >= 2; }
   function inSlot(i, fn) {
     const sl = S.split && S.split.slots[i]; if (!sl) return; const sv = {}; SPK.forEach(k => { sv[k] = S[k]; });
     SPK.forEach(k => { S[k] = k === 'inp' ? 'pad' : sl[k]; }); if (!S.hist) S.hist = []; if (!S.mod) S.mod = 1; S.inSplit = (S.inSplit || 0) + 1; S.slotI = i;
@@ -4364,7 +4381,7 @@ const L = (function () {
   function splitFlush() { if (!S.inSplit && S.splitDirty) { S.splitDirty = false; splitSave(); render(); } }
   function splitSave() { const sp = S.split; if (!sp) { lsSet('split', null); return; } lsSet('split', { tv: sp.tv, slots: sp.slots.map(s => ({ g: s.g })) }); }
   function splitNewGame(t, x) {
-    const cfg = L.tourCfg(t, x.r), g = L.newGame(cfg, [t.players[x.M.a], t.players[x.M.b]]); g.tour = { k: S.tv, r: x.r, m: x.m, s: curSlot() };
+    const cfg = L.tourCfg(t, x.r), g = L.newGame(cfg, [t.players[x.M.a], t.players[x.M.b]]); g.tour = { k: S.split ? S.split.tv : S.tv, r: x.r, m: x.m, s: curSlot() }; if (x.pp) g.tour.pp = x.pp.slice();
     if (cfg.mode === 'x01' && g.ps.length === 2) { const st = Math.random() < 0.5 ? 0 : 1; g.starter = g.sst = g.cur = st;
       const bi = g.ps.findIndex(p => p.bot), hu = g.ps[1 - bi]; if (bi >= 0 && hu && !hu.bot) { try { g.ps[bi].sg = L.fairSigma(cfg, g.ps[bi].bot, myAvg(hu.id)); } catch (e) {} } }
     return g;
@@ -4375,19 +4392,18 @@ const L = (function () {
   }
   function spRepair() { /* Felder mit fremden Matches durch die richtigen ersetzen */
     const sp = S.split; if (!sp) return; const t = tourOf(sp.tv); if (!t) return; let ch = 0;
-    sp.slots.forEach(sl => { if (sl.g && !spSame(t, sl.g)) { const r = sl.g.tour ? sl.g.tour.r : -1, m = sl.g.tour ? sl.g.tour.m : -1, M = t.rounds[r] && t.rounds[r][m];
-      if (M && M.w < 0) { sl.g = splitNewGame(t, { M, m, r }); sl.hist = []; sl.mod = 1; sl.shown = null; sl.pre = []; sl.sum = ''; sl.bak = null; } else sl.g = null; ch = 1; } });
-    const ids = {}; sp.slots = sp.slots.filter(sl => { const k = sl.g && sl.g.tour ? sl.g.tour.r + ':' + sl.g.tour.m : ''; if (!k || ids[k]) { ch = 1; return false; } ids[k] = 1; return true; });
-    const P = splitPend(t); P.forEach(x => { if (sp.slots.length < 4 && !sp.slots.some(sl => sl.g.tour.r === x.r && sl.g.tour.m === x.m)) { sp.slots.push({ g: splitNewGame(t, x), hist: [], mod: 1, shown: null, pre: [], sum: '', bt: 0 }); ch = 1; } });
+    let gone = 0; sp.slots.forEach(sl => { if (sl.g && !spInfo(t, sl.g).ok) { sl.g = null; gone++; } });
+    const ids = {}; sp.slots = sp.slots.filter(sl => { const k = spKey(sl.g); if (!k || ids[k]) { ch = 1; return false; } ids[k] = 1; return true; });
+    if (gone) { ch = 1; splitPend(t, sp.tv).forEach(x => { if (gone > 0 && sp.slots.length < 4 && !sp.slots.some(sl => spKey(sl.g) === xKey(x))) { sp.slots.push({ g: splitNewGame(t, x), hist: [], mod: 1, shown: null, pre: [], sum: '', bt: 0 }); gone--; } }); }
     if (ch) splitSave();
   }
   function splitStart() {
-    const tv = S.tv, t = tourOf(tv), P = splitPend(t).slice(0, 4); if (P.length < 2) return;
-    const old = lsGet('split'), run = S.res[tv] && !S.res[tv].over ? S.res[tv] : null;
+    const tv = S.tv, t = tourOf(tv), P = splitPend(t, tv).slice(0, 4); if (P.length < 2) return;
+    const rk = tv === 'career' ? 'c' + curSlot() : tv, old = lsGet('split'), run = S.res[rk] && !S.res[rk].over ? S.res[rk] : null;
     const slots = P.map(x => {
-      let g = null; const o = old && old.tv === tv && (old.slots || []).find(s => s.g && s.g.tour && s.g.tour.r === x.r && s.g.tour.m === x.m && !s.g.over && spSame(t, s.g));
-      if (o) g = o.g; else if (run && run.tour && run.tour.r === x.r && run.tour.m === x.m && spSame(t, run)) g = run;
-      if (g === run && run) delete S.res[tv];
+      let g = null; const o = old && old.tv === tv && (old.slots || []).find(s => s.g && s.g.tour && spKey(s.g) === xKey(x) && !s.g.over && spInfo(t, s.g).ok);
+      if (o) g = o.g; else if (run && run.tour && spKey(run) === xKey(x) && spInfo(t, run).ok) g = run;
+      if (g === run && run) delete S.res[rk];
       return { g: g || splitNewGame(t, x), hist: [], mod: 1, shown: null, pre: [], sum: '', bt: 0 };
     });
     if (S.g && !S.g.over) park(S.g); S.g = null; S.split = { tv, slots, ad: adPref() }; S.view = 'split'; S.modal = null; splitSave(); saveCurrent(); render(); splitBots();
@@ -4417,7 +4433,7 @@ const L = (function () {
     h += g.ps.map((p, pi) => '<div class="spp' + (pi === g.cur && !g.over ? ' on' : '') + (g.over && g.winner === pi ? ' win' : '') + '"><div class="spt"><b>' + esc(p.name) + '</b>' + (p.bot ? '<small>Bot</small>' : '') + '<i>' + (g.cfg.sets > 1 ? (p.sets || 0) + ' | ' : '') + (p.legs || 0) + '</i></div>' +
       '<div class="spv"><span class="sps">' + (x01 ? p.score : '') + '</span><span class="spa">Ø ' + spAvg(g, p, pi) + '</span></div>' +
       (pi === g.cur && !g.over ? '<div class="spc">' + [0, 1, 2].map(k => '<i class="' + (g.turn[k] ? 'f' : '') + '">' + (g.turn[k] ? camLbl(g.turn[k].n, g.turn[k].m) : '') + '</i>').join('') + '</div>' : '') + '</div>').join('');
-    const M0 = t && t.rounds[g.tour.r] && t.rounds[g.tour.r][g.tour.m], ext = !g.over && M0 && M0.w >= 0;
+    const ext = !g.over && spInfo(t, g).done;
     if (ext) h += '<div class="spres">Dieses Match wurde schon außerhalb des Splitscreens eingetragen.</div>';
     else if (g.over) h += '<div class="spres">🏆 <b>' + esc(g.ps[g.winner].name) + '</b> gewinnt ' + (g.cfg.sets > 1 ? g.ps[g.winner].sets + ':' + g.ps[1 - g.winner].sets : g.ps[g.winner].legs + ':' + g.ps[1 - g.winner].legs) + (sl.bak ? '<button class="btn sm" data-a="undo">↶ Letzten Wurf zurück</button>' : '') + '</div>';
     else h += '<div class="spk">' + pad(g) + '</div>';
@@ -4428,12 +4444,12 @@ const L = (function () {
     const sp = S.split; if (!sp) { S.view = 'tour'; return vTour(); } try { spRepair(); } catch (e) {}
     const t = tourOf(sp.tv), n = sp.slots.length; let h = '<main class="page splitp"><header class="top"><button class="ic" data-a="splitExit" aria-label="Zurück">‹</button><h1 class="sm">' + esc(t ? t.name || 'Turnier' : 'Turnier') + ' <span class="gcf">Splitscreen · ' + n + ' Matches</span></h1><button class="btn sm" data-a="adSplit">🎯 Autodarts ' + (sp.ad ? 'an' : 'aus') + '</button></header>' + (sp.ad ? adBar() : '');
     h += '<div class="splg n' + n + '">'; sp.slots.forEach((_, i) => inSlot(i, () => { h += splitPane(i); })); h += '</div>';
-    const tt = tourOf(sp.tv), dec = s => s.g && (s.g.over || (tt && tt.rounds[s.g.tour.r] && tt.rounds[s.g.tour.r][s.g.tour.m] && tt.rounds[s.g.tour.r][s.g.tour.m].w >= 0));
+    const tt = tourOf(sp.tv), dec = s => s.g && (s.g.over || spInfo(tt, s.g).done);
     if (sp.slots.every(dec)) h += '<div class="spend"><p>Alle Matches dieser Runde sind fertig.</p><div class="row c">' + (splitOkFor(sp.tv) ? '<button class="btn pri" data-a="splitNext">⊞ Nächste Runde im Splitscreen</button>' : '') + '<button class="btn" data-a="splitDone">Zum Turnier</button></div></div>';
     return h + '</main>';
   }
   function splitOkFor(tv) { const k = S.tv; S.tv = tv; const ok = splitOk(); S.tv = k; return ok; }
-  function splitDone() { const tv = S.split ? S.split.tv : S.tv; S.split = null; splitSave(); clearInterval(S.splitBT); S.tv = tv; S.view = 'tour'; render(); }
+  function splitDone() { const tv = S.split ? S.split.tv : S.tv; S.split = null; splitSave(); clearInterval(S.splitBT); S.tv = tv; if (tv === 'career') S.cv = 'career'; S.view = 'tour'; render(); }
 
   /* ---------- Saisonrückblick: am Saisonende zusammengefasst und in c.rev[saison] gespeichert ---------- */
   function revBuild(c) {
@@ -5303,7 +5319,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v216</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v217</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
