@@ -3477,9 +3477,13 @@ const L = (function () {
     return C.ids.map((id, i) => ({ i, id, p: by[id], pts: C.T[i][0], lf: C.T[i][1], la: C.T[i][2], w: C.T[i][3], m: C.T[i][4] })).filter(x => x.p)
       .sort((x, y) => y.pts - x.pts || (y.lf - y.la) - (x.lf - x.la) || y.lf - x.lf || x.i - y.i);
   }
-  function clApply(c, n, res) { /* res = [i, j, Legs i, Legs j] */
-    const C = c.cl, L0 = C.md[n] || (C.md[n] = []), to = clTo(c);
-    if (L0.some(x => (x[0] === res[0] && x[1] === res[1]) || (x[0] === res[1] && x[1] === res[0]))) return;
+  function clUnT(c, x) { const C = c.cl, T = C.T, to = clTo(c), [i, j, a, b] = x; if (!T[i] || !T[j]) return;
+    T[i][0] -= clPts(a, b, to); T[i][1] -= a; T[i][2] -= b; T[i][3] -= a > b ? 1 : 0; T[i][4]--;
+    T[j][0] -= clPts(b, a, to); T[j][1] -= b; T[j][2] -= a; T[j][3] -= b > a ? 1 : 0; T[j][4]--; }
+  function clApply(c, n, res, ov) { /* res = [i, j, Legs i, Legs j]; ov: gespieltes Ergebnis ersetzt ein simuliertes */
+    const C = c.cl, L0 = C.md[n] || (C.md[n] = []), to = clTo(c), hit = x => (x[0] === res[0] && x[1] === res[1]) || (x[0] === res[1] && x[1] === res[0]);
+    if (ov) { const old = L0.filter(x => x[0] === res[0] || x[1] === res[0] || x[0] === res[1] || x[1] === res[1]); old.forEach(x => { clUnT(c, x); L0.splice(L0.indexOf(x), 1); }); }
+    if (L0.some(hit)) return;
     L0.push(res); const [i, j, a, b] = res, T = C.T;
     T[i][0] += clPts(a, b, to); T[i][1] += a; T[i][2] += b; T[i][3] += a > b ? 1 : 0; T[i][4]++;
     T[j][0] += clPts(b, a, to); T[j][1] += b; T[j][2] += a; T[j][3] += b > a ? 1 : 0; T[j][4]++;
@@ -3510,7 +3514,7 @@ const L = (function () {
   }
   function clMdDone(c, t, idx) {
     clEnsure(c); let my = null;
-    t.rounds[0].forEach(m => { if (m.w < 0 || !m.s) return; clApply(c, t.cmd, [t.cix[m.a], t.cix[m.b], m.s[0], m.s[1]]);
+    t.rounds[0].forEach(m => { if (m.w < 0 || !m.s) return; clApply(c, t.cmd, [t.cix[m.a], t.cix[m.b], m.s[0], m.s[1]], !t.players[m.a].bot || !t.players[m.b].bot);
       const sd = isMine(c, t.players[m.a]) ? 0 : isMine(c, t.players[m.b]) ? 1 : -1;
       if (sd >= 0) { const s = sd ? [m.s[1], m.s[0]] : m.s.slice(); my = { s, opp: t.players[sd ? m.a : m.b].name, won: s[0] > s[1] }; } });
     clMdSimRest(c, idx, t.cmd);
@@ -3883,10 +3887,11 @@ const L = (function () {
       if (!a || !a.p || !a.r || !a.r[0]) return; const pi = a.p.indexOf(n); if (pi < 0) return;
       a.r[0].forEach(m => { if (m[0] !== pi && m[1] !== pi) return; const sd = m[0] === pi ? 0 : 1; rows.push({ i, nn: e.n, on: a.p[sd ? m[0] : m[1]], f: m[3 + sd], a: m[4 - sd], won: m[2] === sd, av: m[5 + sd] || 0, oav: m[6 - sd] || 0 }); });
     });
+    const fixOk = lg === 'cl' && (p.me || p.hu) && c.cl && c.cl.s === c.season && !c.sim;
     const w = rows.filter(r => r.won).length, ln = lg === 'pl' ? 'Premier League' : 'Champions League', va = rows.filter(r => r.av > 0), avg = va.length ? (va.reduce((s, r) => s + r.av, 0) / va.length / 10).toFixed(1) : '';
     let h = '<div class="pf"><div class="pfh"><button class="ic" data-a="' + lg + 'Tab" aria-label="Zurück zur Tabelle">‹</button><div><b>' + (p.me ? flag(c.me.c) + esc(c.pname) : fl(p.id) + esc(p.name)) + '</b><small>' + ln + ' · Saison ' + c.season + ' · ' + w + ' : ' + (rows.length - w) + (avg ? ' · Ø ' + avg : '') + '</small></div><button class="ic" data-a="mNo" aria-label="Schließen">✕</button></div>';
     if (!rows.length) h += '<p class="note">In dieser Saison noch kein Spiel in der ' + ln + '.</p>';
-    else h += '<div class="list sm">' + rows.map(r => '<div class="li"><div><b>' + nmOf(r.on) + '</b><span>Spieltag ' + r.nn + '</span></div><div class="r"><span class="' + (r.won ? 'good' : 'bad') + '">' + (r.won ? 'Sieg' : 'Niederlage') + '</span> ' + r.f + ':' + r.a + (r.av ? '<br><span>Ø ' + (r.av / 10).toFixed(1) + ' gegen ' + (r.oav / 10).toFixed(1) + '</span>' : '') + '</div></div>').join('') + '</div>';
+    else h += '<div class="list sm">' + rows.map(r => '<div class="li"><div><b>' + nmOf(r.on) + '</b><span>Spieltag ' + r.nn + '</span></div><div class="r"><span class="' + (r.won ? 'good' : 'bad') + '">' + (r.won ? 'Sieg' : 'Niederlage') + '</span> ' + r.f + ':' + r.a + (r.av ? '<br><span>Ø ' + (r.av / 10).toFixed(1) + ' gegen ' + (r.oav / 10).toFixed(1) + '</span>' : '') + (fixOk && !(c.tour && r.i === c.idx) ? ' <button class="btn sm" data-a="clFixO" data-id="' + esc(id) + '" data-n="' + ((r.nn || 1) - 1) + '" aria-label="Ergebnis korrigieren">✎</button>' : '') + '</div></div>').join('') + '</div>';
     return h + '<div class="row c" style="margin-top:14px"><button class="btn" data-a="prof" data-id="' + p.id + '">Profil öffnen</button></div></div>';
   }
   function vLgAvg(lg) { /* Top-Averages aller Spieltage dieser Saison (PL oder CL) */
@@ -3992,7 +3997,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v218</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v219</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -4077,7 +4082,7 @@ const L = (function () {
     el.addEventListener('click', ev => { const b = ev.target.closest('[data-k]'); if (!b) return;
       if (b.dataset.k === 'redo') { taps = []; txt(); draw(); } else if (b.dataset.k === 'cx') el.remove();
       else if (b.dataset.k === 'ok' && taps.length === CAM_N) { if (window.fbCam) window.fbCam.pub('camc', { j: JSON.stringify(taps), ar, sid: sid || '' }); /* Firestore kann keine verschachtelten Listen */ el.remove(); CAM.msgT = Date.now() + 16000; camMsg('🎯 Gesendet – warte auf Bestätigung vom Handy …'); CAM.ackWait = sid || '*';
-        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v218) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
+        clearTimeout(CAM.ackT); CAM.ackT = setTimeout(() => { if (CAM.ackWait) { CAM.ackWait = null; CAM.msgT = Date.now() + 30000; camMsg('⚠️ Handy hat nicht geantwortet. Seite auf dem Handy neu laden (Versionsnummer muss gleich sein wie hier: v219) und nochmal „🎯 Kalibrieren“.'); } }, 15000); } });
     im.onload = fit; im.src = img; window.addEventListener('resize', fit); txt();
   }
   function camCalReq() { if (!window.fbCam) return camMsg('Nur mit Anmeldung möglich (beide Geräte im selben Konto)'); window.fbCam.pub('camq', { r: 1 }); camMsg('🎯 Warte auf Bild vom Kamera-Handy …'); }
@@ -4225,7 +4230,7 @@ const L = (function () {
       let fq = true, fc = true;
       CAM.uq = window.fbCam.listen('camq', d => { if (fq) { fq = false; return; } if (d) camSnapSend(); });
       CAM.uc = window.fbCam.listen('camc', d => { const fst = fc; fc = false; if (!d) return; const mine = d.sid && (CAM.sids || []).indexOf(d.sid) >= 0; if (!mine && (fst || d.sid)) return; if (d.ts && d.ts <= (CAM.calTs || 0)) return; CAM.calTs = d.ts || 0; let dp = null; try { dp = d && (d.j ? JSON.parse(d.j) : d.p); } catch (e) {} if (dp && (dp.length === 4 || dp.length === 8)) { d.p = dp; CAM.cal = { p: d.p, ar: d.ar }; camSave(); camCalc(); CAM.taps = d.p.slice(); if (CAM.setup) camSetup(false); camMsg('✅ Kalibrierung vom Laptop übernommen'); window.fbCam.pub('camack', { sid: d.sid || '' }); } });
-      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '218' }); CAM.hbP = setInterval(hb, 3000); hb(); }
+      const hb = () => window.fbCam.pub('camh', { m: CAM.msg || '', l: (CAM.plog || []).slice(-6).join(' | '), v: '219' }); CAM.hbP = setInterval(hb, 3000); hb(); }
     if (!window.fbCam) camMsg('Nur mit Anmeldung möglich');
     camStart();
   }
@@ -5098,6 +5103,31 @@ const L = (function () {
       .finally(() => { clearTimeout(to); AD.busy = 0; });
   }, 300);
 
+  function vClFix(m) { /* CL-Ergebnis eines Spieltags von Hand korrigieren */
+    const c = curCar(), C = c && c.cl; if (!C) return ''; const by = clBy(c), me = C.ids.indexOf(m.id), L0 = C.md[m.n] || [], x = L0.find(y => y[0] === me || y[1] === me);
+    const sd = x && x[1] === me ? 1 : 0, oi = x ? x[sd ? 0 : 1] : -1, f = x ? x[2 + sd] : 0, a = x ? x[3 - sd] : 0, P = by[m.id];
+    const nm = q => q ? (q.me ? c.pname : q.name) : '?';
+    const opts = C.ids.map((id, i) => ({ i, p: by[id] })).filter(o => o.p && o.i !== me).sort((A, B) => nm(A.p).localeCompare(nm(B.p)));
+    return '<h2>Spieltag ' + (m.n + 1) + ' korrigieren</h2><p class="note">' + esc(nm(P)) + ' – wähle den Gegner, gegen den wirklich gespielt wurde, und das Ergebnis. Der bisherige Gegner bekommt automatisch das Match des neuen Gegners.</p>' + (m.err ? '<p class="note bad">' + esc(m.err) + '</p>' : '')
+      + '<label class="fl">Gegner<select id="clfo">' + opts.map(o => '<option value="' + o.i + '"' + (o.i === oi ? ' selected' : '') + '>' + esc(nm(o.p)) + '</option>').join('') + '</select></label>'
+      + '<div class="row" style="gap:10px;align-items:center;margin:12px 0"><label class="fl">' + esc(nm(P)) + '<input id="clff" type="number" min="0" max="9" value="' + f + '"></label><b>:</b><label class="fl">Gegner<input id="clfa" type="number" min="0" max="9" value="' + a + '"></label></div>'
+      + '<div class="row c" style="gap:10px"><button class="btn" data-a="lgM" data-lg="cl" data-id="' + esc(m.id) + '">Abbrechen</button><button class="btn pri" data-a="clFixS">Speichern</button></div>';
+  }
+  function clFixDo(c, id, n, xi, f, a) {
+    const C = c.cl; if (!C || !C.md) return; const me = C.ids.indexOf(id); if (me < 0 || xi < 0 || xi === me) return;
+    const L0 = C.md[n] || (C.md[n] = []), eM = L0.find(y => y[0] === me || y[1] === me), eX = L0.find(y => y[0] === xi || y[1] === xi);
+    const by = clBy(c), k = par(c), idx = EVENTS.findIndex(e => e.t === 'cl' && (e.n || 1) - 1 === n), touch = new Set([me, xi]);
+    let O = -1, Y = -1, sy = null;
+    if (eM) { O = eM[0] === me ? eM[1] : eM[0]; touch.add(O); clUnT(c, eM); L0.splice(L0.indexOf(eM), 1); }
+    if (eX && eX !== eM) { Y = eX[0] === xi ? eX[1] : eX[0]; sy = eX[0] === xi ? [eX[2], eX[3]] : [eX[3], eX[2]]; touch.add(Y); clUnT(c, eX); L0.splice(L0.indexOf(eX), 1); }
+    clApply(c, n, [me, xi, f, a]);
+    if (O >= 0 && Y >= 0 && O !== xi && Y !== me) clApply(c, n, [O, Y, sy[0], sy[1]]); /* der alte Gegner übernimmt das Match des neuen */
+    if (idx >= 0) { touch.forEach(i => { const q = by[C.ids[i]]; if (q && q.m && q.m[k]) q.m[k][idx] = 0; });
+      L0.forEach(y => { if (!touch.has(y[0]) && !touch.has(y[1])) return; const q = by[C.ids[y[2] > y[3] ? y[0] : y[1]]]; if (q && q.m && q.m[k]) q.m[k][idx] = 1000; });
+      const mi = C.ids.indexOf(c.me.id), y = L0.find(z => z[0] === mi || z[1] === mi), r = c.results[idx];
+      if (y && r) { const s = y[0] === mi ? [y[2], y[3]] : [y[3], y[2]], o = by[C.ids[y[0] === mi ? y[1] : y[0]]]; Object.assign(r, { s, opp: o ? o.name : '', won: s[0] > s[1], pts: clPts(s[0], s[1], clTo(c)), prize: s[0] > s[1] ? 1000 : 0 }); delete r.sim; } }
+    c.rec = undefined;
+  }
   function startEvent(c) { const evF = EVENTS[c.idx]; let im = {};
     try { injRoll(c); im = injMap(c); } catch (e) {}
     window.__injNow = Object.keys(im).length ? im : null; window.__injP = 0.011;
@@ -5320,7 +5350,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v218</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v219</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -6597,6 +6627,7 @@ const L = (function () {
     if (m.t === 'tavg') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vTAvg() + '</div></div>';
     if (m.t === 'cltab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vCLTab() + '</div></div>';
     if (m.t === 'lgavg') return '<div class="ov" data-a="ovClose"><div class="dlg gdlg" role="dialog" aria-modal="true">' + vLgAvg(m.lg) + '</div></div>';
+    if (m.t === 'clfix') return '<div class="ov" data-a="ovClose"><div class="dlg" role="dialog" aria-modal="true">' + vClFix(m) + '</div></div>';
     if (m.t === 'lgm') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + vLgM(m.lg, m.id) + '</div></div>';
     if (m.t === 'qstab') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + qsTabHtml(curCar()) + '</div></div>';
     if (m.t === 'simsum') return '<div class="ov" data-a="ovClose"><div class="dlg wide" role="dialog" aria-modal="true">' + simSumHtml(m) + '</div></div>';
@@ -6914,6 +6945,12 @@ const L = (function () {
     plAnimGo() { plAnimPlay(); },
     lgAvg(d) { S.modal = { t: 'lgavg', lg: d.lg }; render(); },
     lgM(d) { S.modal = { t: 'lgm', lg: d.lg, id: d.id }; render(); },
+    clFixO(d) { S.modal = { t: 'clfix', id: d.id, n: +d.n }; render(); },
+    clFixS() { const m = S.modal; if (!m || m.t !== 'clfix') return; const xi = +document.getElementById('clfo').value, f = Math.max(0, +document.getElementById('clff').value || 0), a = Math.max(0, +document.getElementById('clfa').value || 0);
+      if (f === a) { m.err = 'Unentschieden gibt es nicht – bitte ein Ergebnis mit Sieger eintragen.'; render(); return; }
+      const c = curCar(); if (!c) return; const rec = cc => clFixDo(cc, m.id, m.n, xi, f, a);
+      if (c.duo && S.inDuo) { rec(S.duo); saveDuo(rec); } else { rec(c); saveData(); }
+      S.modal = { t: 'lgm', lg: 'cl', id: m.id }; render(); },
     clTab() { S.modal = { t: 'cltab' }; render(); },
     tAvg() { S.modal = { t: 'tavg' }; render(); },
     brGo() { const el = brEl(); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
