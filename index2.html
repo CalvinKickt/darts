@@ -2948,9 +2948,9 @@ const L = (function () {
   function twBuild(c, skipIdx) { /* aus Protokoll, Archiv und Ergebnissen nachtragen */
     const seen = {}, T = {}, nm = {}; c.pros.forEach(p => { nm[p.name] = p.id; });
     const idOf = n => (n < 0 ? c.me.id : 'pro:' + n);
-    const add = (se, idx, id) => { const e = EVENTS[idx]; if (!e || !id || e.qs || e.t === 'wc' || e.t === 'pl' || isCLx(e) || (se === c.season && idx === skipIdx)) return; const k = se + ':' + idx + ':' + id; if (seen[k]) return; seen[k] = 1; const a = T[id] || (T[id] = [0, 0, 0, 0, 0, 0, 0]), ty = twType(e); a[ty]++; if (se === c.season) a[3 + ty]++; if (e.t === 'wm') a[6]++; };
-    (c.log || []).forEach(x => { const e = EVENTS[x[1]]; if (e && !isCLx(e) && x[2] < 100 && x[2] === evTot(e, x[0]) - 1) add(x[0], x[1], idOf(x[7] === 0 ? x[3] : x[4])); });
-    const arch = (o, se) => Object.keys(o || {}).forEach(i => { const a = o[i]; if (a && a.p && a.c >= 0) add(se, +i, idOf(a.p[a.c])); });
+    const add = (se, idx, id) => { const e = EVENTS[idx]; if (!e || !id || e.qs || e.t === 'pl' || isCLx(e) || (se === c.season && idx === skipIdx)) return; const k = se + ':' + idx + ':' + id; if (seen[k]) return; seen[k] = 1; const a = T[id] || (T[id] = [0, 0, 0, 0, 0, 0, 0]), ty = twType(e); a[ty]++; if (se === c.season) a[3 + ty]++; if (e.t === 'wm') a[6]++; };
+    (c.log || []).forEach(x => { const e = EVENTS[x[1]]; if (e && e.t !== 'wc' && !isCLx(e) && x[2] < 100 && x[2] === evTot(e, x[0]) - 1) add(x[0], x[1], idOf(x[7] === 0 ? x[3] : x[4])); });
+    const arch = (o, se) => Object.keys(o || {}).forEach(i => { const a = o[i]; if (a && a.w) { if (a.c >= 0 && a.mm) (a.mm[a.c] || []).forEach(n => { if (n === -1) add(se, +i, c.me.id); else if (n >= 0) add(se, +i, 'pro:' + n); }); } else if (a && a.p && a.c >= 0) add(se, +i, idOf(a.p[a.c])); });
     arch(c.arch, c.season); Object.keys(c.archOld || {}).forEach(se => arch(c.archOld[se], +se));
     ((c.rec && c.rec.ti) || []).forEach(x => add(x[0], x[1], c.me.id));
     (c.simH || []).forEach(x => Object.keys(x.w || {}).forEach(i => (x.w[i] || []).forEach(id => add(x.s, +i, id))));
@@ -3997,7 +3997,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v221</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v222</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -5352,7 +5352,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v221</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v222</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -6486,7 +6486,7 @@ const L = (function () {
       if (em.length && isCLx(EVENTS[i])) txt = (lastM.won ? '<span class="good">Sieg ' : 'Niederlage ') + lastM.f + ':' + lastM.a + (lastM.won ? '</span>' : '') + ' · ' + gbp(p.m[k][i]);
       if (!em.length) { /* Spielprotokoll reicht nur 14 Termine zurück: ältere Turniere aus Archiv und Preisgeld ablesen */
         const mon = (p.m[k] && p.m[k][i]) || 0, a0 = c.arch && c.arch[i]; let rn = '';
-        try { [a0].concat((a0 && a0.o) || []).forEach(a => { if (!a || rn) return; if (a.w) { if ((a.mm || []).some(mm => mm.indexOf(n < 0 ? -1 : n) >= 0)) rn = 'Dabei'; return; } const pi = a.p.findIndex(v => (n < 0 ? v < 0 : v === n)); if (pi < 0) return; let dj = -1; a.r.forEach((R, j) => { if (R.some(m => m[0] === pi || m[1] === pi)) dj = j; }); stf = a.s || 0;
+        try { [a0].concat((a0 && a0.o) || []).forEach(a => { if (!a || rn) return; const pi = a.w ? (a.mm || []).findIndex(mm => mm.indexOf(n < 0 ? -1 : n) >= 0) : a.p.findIndex(v => (n < 0 ? v < 0 : v === n)); if (pi < 0) return; let dj = -1; a.r.forEach((R, j) => { if (R.some(m => m[0] === pi || m[1] === pi)) dj = j; }); stf = a.s || 0;
           rn = a.c === pi && !isCLx(EVENTS[i]) ? '<span class="gold">Sieger</span>' : dj >= 0 ? evRn(EVENTS[i], evTot(EVENTS[i]) - a.r.length + dj) : a.g ? 'Gruppenphase' : 'Dabei'; }); } catch (e) {}
         if ((!rn || rn === 'Dabei') && EVENTS[i].t === 'pc' && mon > 0) { const j = PCPRIZE.indexOf(mon); if (j >= 0) rn = j >= 6 ? '<span class="gold">Sieger</span>' : evRn(EVENTS[i], j); }
         const noM = isPL(EVENTS[i]) || EVENTS[i].t === 'wc';
