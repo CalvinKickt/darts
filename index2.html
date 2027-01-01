@@ -2963,7 +2963,7 @@ const L = (function () {
   function twAdd(c, t, idx) {
     if (t.qual || !t.done || t.champ < 0) return;
     if (!c.tw) { c.tw = twBuild(c, idx); c.twv = 2; } else twWM(c, idx);
-    const id = t.players[t.champ].id, a = c.tw[id] || (c.tw[id] = [0, 0, 0, 0, 0, 0, 0]), ty = twType(EVENTS[idx]); a[ty]++; a[3 + ty]++; if (EVENTS[idx].t === 'wm') a[6] = (a[6] || 0) + 1;
+    const cp = t.players[t.champ], ids = t.wc ? (cp.mem || []) : [cp.id], ty = twType(EVENTS[idx]); ids.forEach(id => { const a = c.tw[id] || (c.tw[id] = [0, 0, 0, 0, 0, 0, 0]); a[ty]++; a[3 + ty]++; if (EVENTS[idx].t === 'wm') a[6] = (a[6] || 0) + 1; });
   }
   function award(c, t, idx) {
     if (t.wc) return; /* World Cup: kein Preisgeld, keine Rangliste */
@@ -4006,7 +4006,7 @@ const L = (function () {
     w = document.createElement('div'); w.id = 'camw'; w.className = 'camw';
     w.innerHTML = '<div class="camv"><video playsinline muted autoplay></video><canvas class="camo"></canvas><div class="camtap"></div><div class="camhint"></div></div><div class="camb"><span class="cams">Kamera aus</span><div class="camd"></div>' +
       '<div class="camk"><button data-c="undo" title="Letzten Dart zurücknehmen">↶</button><button data-c="rem" title="Kamera: dieses Gerät oder Handy">📱</button><button data-c="exit" title="Kamera-Modus beenden">✕</button><button data-c="pause" title="Pause">⏸</button><button data-c="setup" title="Kalibrieren">⚙</button><button data-c="big" title="Größer/kleiner">⤢</button></div></div>' +
-      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v224</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
+      '<div class="camsu"><b>📷 Kamera einrichten</b><span class="camver">v225</span><div class="camsp"></div><div class="row"><button class="btn sm" data-c="redo">Neu</button><button class="btn sm pri" data-c="ok">Fertig</button><button class="btn sm" data-c="cx">Abbrechen</button></div><button class="btn sm camlap" data-c="lap">💻 Punkte lieber am Laptop/iPad klicken</button>' +
       '<div class="camzm"></div><label class="camsl">Empfindlichkeit <input type="range" min="0.5" max="2" step="0.1" data-c="sens"></label></div>';
     document.body.appendChild(w);
     CAM.vid = w.querySelector('video'); CAM.ov = w.querySelector('canvas.camo'); CAM.ox = CAM.ov.getContext('2d');
@@ -5361,7 +5361,7 @@ const L = (function () {
     return '<button class="mc ' + (small ? 'sm ' : '') + 'm-' + m + '" data-a="setup" data-m="' + m + '">' + ART[m] + '<b>' + MODES[m].name + '</b><span>' + MODES[m].sub + '</span><em>' + (small ? 'Trainieren' : 'Spielen') + ' ›</em></button>';
   }
   function vHome() {
-    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v224</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
+    let h = '<main class="page home"><section class="hero"><span style="position:absolute;top:10px;right:14px;z-index:2;font:600 12px/1 Barlow,system-ui,sans-serif;color:var(--mu);opacity:.8;letter-spacing:.04em">v225</span><i class="beam b1"></i><i class="beam b2"></i><div class="hbw">' + heroBoard() + '<span class="h180">180!</span></div>' +
       '<div class="htx"><p class="kick">Game on!</p><h1>Darts<br><span>Counter</span></h1><p class="hsub">Wähle ein Spiel und wirf den ersten Dart.</p>' + syncBadge() + '</div></section>';
     resList().forEach(({ k, g }) => {
       const cc = k[0] === 'c' ? carAt(+k.slice(1)) : null;
@@ -6414,6 +6414,7 @@ const L = (function () {
     if (!olds.length) h += '<p class="note monly">Noch keine gespielten Turniere.</p>';
     h += '</section><section class="cs s-rank">';
     try { twWM(c); } catch (e) {}
+    try { if (c.tw) { const B = twBuild(c); Object.keys(B).forEach(id => { const a = c.tw[id] || (c.tw[id] = [0, 0, 0, 0, 0, 0, 0]); for (let k = 0; k < 7; k++) a[k] = Math.max(a[k] || 0, B[id][k] || 0); }); } } catch (e) {}
     try { /* eigene Turniersiege gehen in der Rangliste nie verloren: Abgleich mit dem Titelzähler der Karriere */
       if (c.tw) { const a = c.tw[c.me.id] || (c.tw[c.me.id] = [0, 0, 0, 0, 0, 0, 0]), need = c.titles || 0, cnt = [0, 0, 0];
         (c.ti0 || []).forEach(x => { const e = EVENTS[x[1]]; if (e) cnt[e.t === 'pc' ? 0 : e.t === 'et' ? 1 : 2]++; });
@@ -6490,6 +6491,7 @@ const L = (function () {
     for (let i = 0; i < NSLOT; i++) {
       const done = i < cqBase(c) && !(c.cq && c.cq.list.indexOf(i) >= 0), em = ms.filter(m => m.x[0] === c.season && m.x[1] === i && m.x[2] < 100);
       if (!done) continue;
+      if (evOff(c, EVENTS[i]) && !em.length && !(p.m[k] && p.m[k][i])) continue;
       const a9 = c.arch && c.arch[i], p9 = a9 && !a9.w && a9.p && a9.r && a9.r.length ? a9.p.findIndex(v => (n < 0 ? v < 0 : v === n)) : -1, F9 = p9 >= 0 ? a9.r[a9.r.length - 1] : null, inF9 = !!(F9 && F9.some(m => m[0] === p9 || m[1] === p9) && !isCLx(EVENTS[i]) && !isPL(EVENTS[i]));
       const lastM = em[0], champ = (lastM && lastM.won && !isCLx(EVENTS[i]) && lastM.x[2] === tot(EVENTS[i]) - 1) || (inF9 && a9.c === p9);
       let stf = lastM ? lastM.x[10] : 0, txt = em.length ? (champ ? '<span class="gold">Sieger</span>' : inF9 ? 'Finale' : rnm(lastM.x)) + (isPL(EVENTS[i]) || EVENTS[i].t === 'wc' ? '' : ' · ' + gbp(p.m[k][i])) : '';
